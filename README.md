@@ -16,7 +16,6 @@ Any static web server or file host can serve it — just copy that one file.
 | Your Node server + `node/babycare-api.js` (2 lines, no Python) | Everything, plus accounts and sync — see [node/README.md](node/README.md) |
 | `node/babycare-server.js` (Node, no Python) | Everything, plus accounts, sync, and HTTPS (certs via `scripts/make-certs.sh`) |
 | `server/babycare_server.py` (Windows / Raspberry Pi scripts) | Everything, plus accounts, sync, HTTPS (local CA or Let's Encrypt), and Web Push notifications |
-| Android **LocalHost** app | Everything, after applying the [LocalHost prompt](docs/prompt-ai-studio-localhost.md) in AI Studio |
 
 ## Contents
 
