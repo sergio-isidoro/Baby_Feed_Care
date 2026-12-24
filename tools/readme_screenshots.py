@@ -186,6 +186,10 @@ for (let d = 11; d >= 0; d--) {
   vitdSave(d === 0 ? Math.min(target, Math.max(ds + 60, now - 1800)) : target);
 }
 markSet('diaper_at', now - 5000);
+diaperSyncAllFromDetails();
+markSet('game:milk_catch', { unlocked: 3, stars: [3, 2, 0, 0, 0], best: 185 });
+markSet('game:baby_memory', { unlocked: 2, stars: [3, 0, 0, 0, 0], best: 120 });
+markSet('game:bubble_pop', { unlocked: 2, stars: [2, 0, 0, 0, 0], best: 140 });
 // Diary "photos": drawn here (pastel background, the baby's face, hearts)
 const photo = function (face, colors) {
   const canvas = document.createElement('canvas');
@@ -273,6 +277,10 @@ try:
     shot('52-mood-editor', "logTab = TAB_MOOD; go(SCREEN_HISTORY); moodEditor(more.mood[0]); return 1;", 1.2)
     shot('09-extras', "go(SCREEN_EXTRAS); return 1;")
     shot('10-extras-more', "go(SCREEN_EXTRAS); screenEl.scrollTop = 99999; return 1;")
+    shot('58-games-menu', "go(SCREEN_EXTRAS); gamesMenuShow(); return 1;", 1.0)
+    shot('59-game-catch', "gameOpen('milk_catch', 1); return 1;", 1.2)
+    shot('60-game-memory', "gameOpen('baby_memory', 0); const cards = Array.from(document.querySelectorAll('.mem-card')); const id = cards[0].dataset.pairId; const match = cards.find(function (c, i) { return i > 0 && c.dataset.pairId === id; }); cards[0].click(); if (match) match.click(); return 1;", 0.6)
+    shot('61-game-bubbles', "gameOpen('bubble_pop', 1); return 1;", 1.2)
     shot('11-night-light', "config.light_color = 4; config.light_stars = 1; config.light_level = 85; go(SCREEN_LIGHT); lightPanelShow(true); return 1;", 2.0)
     shot('12-stats', "go(SCREEN_EXTRAS); statTab = 'feeds'; statPeriod = 14; pageId = 'stats'; go(SCREEN_PAGE); return 1;", 2.0)
     shot('13-stats-milk', "statTab = 'milk'; statPeriod = 14; pageId = 'stats'; go(SCREEN_PAGE); return 1;", 2.0)

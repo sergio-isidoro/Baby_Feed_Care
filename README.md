@@ -9,12 +9,13 @@ French, German, and Italian).
 
 **Zero build step, zero dependencies:** clean modular static files — `index.html`, `sw.js`,
 `css/` (`fonts.css`, `app.css`, `print.css`), and `js/` (`manifest.js`, `art.js`, `core.js`,
-`ui.js`, `screens.js`, `voice.js`, `tracking.js`, `reports.js`, `night-sync.js`, `settings.js`) —
-with embedded Fredoka fonts, art, and icons. Any static web server can serve this folder directly.
+`ui.js`, `screens.js`, `voice.js`, `tracking.js`, `reports.js`, `night-sync.js`, `games.js`,
+`settings.js`) — with embedded Fredoka fonts, art, and icons. Any static web server can serve this
+folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v3`) |
+| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v4`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
 | `css/app.css`, `css/print.css` | UI styles and single-page A4 print stylesheet |
 | `js/manifest.js`, `js/art.js` | Dynamic PWA manifest and generated art/icons (`tools/gen_web_art.py`) |
@@ -23,6 +24,7 @@ with embedded Fredoka fonts, art, and icons. Any static web server can serve thi
 | `js/tracking.js` | Reminders (Vitamin D, diapers, vaccines), custom date/time pickers, growth, bottles, pumping, stock, mood, diapers, sleep, diary |
 | `js/reports.js` | Doctor's Report (HTML, CSV, direct A4 PDF), PDF/ZIP writers, and Full History ZIP/PDFs |
 | `js/night-sync.js`, `js/settings.js` | Night light, accounts/sync/offline vault, Web Push, Settings, Wizard, and startup |
+| `js/games.js` | Games menu subwindow and 3 baby-themed leveled games with synced progress |
 | `server/`, `node/`, `scripts/`, `tools/` | Python & Node servers, Windows/Pi/TLS scripts, and asset/screenshot generators |
 
 | Served by | What works |
@@ -76,14 +78,21 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 
 | | | |
 |:-:|:-:|:-:|
-| <img src="docs/screenshots/09-extras.jpg" width="230"><br>Extras by tab: night & comfort (light, lullaby, sleep sounds) | <img src="docs/screenshots/10-extras-more.jpg" width="230"><br>Tracking, memories, and reports | <img src="docs/screenshots/11-night-light.jpg" width="230"><br>Night light with star projector |
+| <img src="docs/screenshots/09-extras.jpg" width="230"><br>Extras by tab: night & comfort (light, lullaby, sleep sounds) | <img src="docs/screenshots/10-extras-more.jpg" width="230"><br>Tracking, Games, memories, and reports | <img src="docs/screenshots/11-night-light.jpg" width="230"><br>Night light with star projector |
+
+### Games
+
+| | |
+|:-:|:-:|
+| <img src="docs/screenshots/58-games-menu.jpg" width="230"><br>Games subwindow: 3 baby-themed games with level & star progress | <img src="docs/screenshots/59-game-catch.jpg" width="230"><br>Catch the Milk: catch warm bottles & Vitamin D drops |
+| <img src="docs/screenshots/60-game-memory.jpg" width="230"><br>Baby Memory: 3D flip pairs with sweet messages | <img src="docs/screenshots/61-game-bubbles.jpg" width="230"><br>Bubble Giggles: pop floating target soap bubbles |
 
 ### Statistics
 
 | | | |
 |:-:|:-:|:-:|
 | <img src="docs/screenshots/12-stats.jpg" width="230"><br>Feeds: averages, left/right balance, charts | <img src="docs/screenshots/14-stats-diapers.jpg" width="230"><br>Diapers | <img src="docs/screenshots/13-stats-milk.jpg" width="230"><br>Bottles and pumped milk |
-| <img src="docs/screenshots/15-medals.jpg" width="230"><br>Medals | | |
+| <img src="docs/screenshots/15-medals.jpg" width="230"><br>59 medals across 11 categories with progress bar and coloured ribbons | | |
 
 ### Growth, milk, and reminders
 
@@ -167,9 +176,15 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 - **Monthly birthdays & birthdays:** party hat, bunting, confetti, an alert, and a 9:00 notification.
 - **Festive days:** Christmas, New Year, Carnival, Easter, Mother's Day (by country), Valentine's Day,
   and Halloween.
-- **Medals:** 7, 100, 200, 365, 500, and 1000 days, and 10, 50, 100, 250, and 500 feeds logged.
+- **Medals (59 across 11 categories):** progress bar, category-tinted ribbons, numeric progress on
+  locked medals, and tappable messages on unlocked ones — covering days together, breastfeeds,
+  **Vitamin D**, diapers, naps/sleep, bottles, pumping, diary moments, growth checks, mood entries,
+  and game levels cleared.
 
 **Extras**
+- **Games:** tap **Games** in Extras to open a subwindow with 3 cute, relaxing baby-themed games
+  (**Catch the Milk**, **Baby Memory**, and **Bubble Giggles**), each with 5 progressive levels,
+  concrete objectives, 1–3 star ratings, encouraging personalized messages, and synced progress.
 - **Lullaby** (4 songs; floating notes, ‹ › arrows) and **Night light** (colour, brightness, rotating
   star projector).
 - **Sleep sounds:** white noise, rain, ocean waves, heartbeat, and shush with timer (15, 30, 60 min,
