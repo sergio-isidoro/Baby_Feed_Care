@@ -758,7 +758,6 @@ img {
 }
 
 /* Full-width action buttons on Home, under the two breast buttons */
-.btn.bottle-btn,
 .btn.home-action-btn {
   grid-column: 1 / -1;
   min-height: 56px;
@@ -903,17 +902,6 @@ img {
 
 .session-ring .huge {
   line-height: 1.05;
-}
-
-.session-baby {
-  position: relative;
-  margin-top: 2px;
-}
-
-.session-baby .hearts {
-  position: absolute;
-  left: 7px;
-  top: 4px;
 }
 
 .session-totals {
@@ -1340,15 +1328,6 @@ img {
 .page-row > .grow {
   flex: 1;
   min-width: 0;
-}
-
-.text-input.small-input {
-  width: 96px;
-  min-width: 0;
-}
-
-.extra.page-link .btn {
-  margin-top: auto;
 }
 
 .extra .muted.small {
@@ -2450,54 +2429,6 @@ textarea.text-input {
   background: var(--soft);
 }
 
-/* ---- Diaper, water: splash and puff */
-
-#fx .ripple {
-  position: absolute;
-  width: 20px;
-  height: 20px;
-  margin: -10px 0 0 -10px;
-  border: 3px solid #7cc8ff;
-  border-radius: 50%;
-  animation: ripple 0.9s ease-out forwards;
-}
-
-@keyframes ripple {
-  from {
-    transform: scale(0.3);
-    opacity: 1;
-  }
-
-  to {
-    transform: scale(4);
-    opacity: 0;
-  }
-}
-
-#fx .puff {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f3f7d9, #c9d79a);
-  opacity: 0;
-  animation: puff 1.6s ease-out forwards;
-}
-
-@keyframes puff {
-  0% {
-    transform: translate(0, 0) scale(0.3);
-    opacity: 0;
-  }
-
-  20% {
-    opacity: 0.9;
-  }
-
-  100% {
-    transform: translate(var(--dx), -70px) scale(1.4);
-    opacity: 0;
-  }
-}
-
 #fx .note-float {
   opacity: 0;
   animation: shower 3.2s ease-out both;
@@ -3538,28 +3469,6 @@ button.log-row:active {
   min-height: 46px;
 }
 
-.extra.extra-water .extra-body {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.extra.extra-water .water-row {
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.extra.extra-water .btn {
-  flex: none;
-  width: auto;
-  min-width: 78px;
-  padding: 0 16px;
-}
-
 .extras-menu {
   display: flex;
   flex-direction: column;
@@ -3621,12 +3530,6 @@ button.log-row:active {
   color: var(--muted);
 }
 
-.count-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
 .btn.count {
   flex-direction: column;
   gap: 0;
@@ -3639,41 +3542,12 @@ button.log-row:active {
   width: 26px;
 }
 
-.nap-now {
-  position: relative;
-  padding-left: 4px;
-}
-
 .nap-zzz {
   position: absolute;
   right: 4px;
   top: -30px;
   width: 28px;
   height: 28px;
-}
-
-.water-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 0 2px;
-}
-
-.water-dots {
-  display: flex;
-  gap: 4px;
-}
-
-.water-dots i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--soft);
-}
-
-.water-dots i.on {
-  background: #78bef5;
 }
 
 .picker-row {
@@ -4276,11 +4150,6 @@ a.btn {
 .row.with-note {
   padding-top: 8px;
   padding-bottom: 10px;
-}
-
-.welcome-faces .mascot {
-  width: 84px;
-  height: 84px;
 }
 
 .done-face .hearts {
@@ -5415,26 +5284,6 @@ body.offline #app {
   gap: 12px;
 }
 
-.welcome-faces {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 4px;
-}
-
-.welcome-faces .cloud {
-  opacity: 0.9;
-}
-
-.welcome-faces .left {
-  margin-top: -18px;
-}
-
-.welcome-faces .right {
-  margin-top: 18px;
-}
-
 .done-face {
   position: relative;
   width: 92px;
@@ -5718,7 +5567,6 @@ const DAY_LENGTH = 400;
 const WEEK_DAYS = 7;
 // The other logs, synced like feeds and naps (each record: id, mt, start = epoch seconds)
 const MORE_LENGTH = { growth: 120, bottles: 600, diary: 60, pump: 400, diapers: 800, mood: 800, vitd: 400 };
-const WATER_GOAL = 8;
 const APP_MIN_NAP_S = 60;
 const APP_MAX_FEED_MIN = 120;
 const SIDE_LEFT = 0;
@@ -6091,6 +5939,7 @@ function babySwitch(id) {
   buzzerSetVolume(config.volume);
   applyTheme();
   applyBrightness();
+  fxClear();
   alertClose();
   if (config.setup_done === 0) {
     wizardStart(true);
@@ -6170,14 +6019,6 @@ function storeSaveState() {
 }
 
 function storeSaveSession() {
-  persist();
-}
-
-function storeAddFeed(record) {
-  history.unshift(record);
-  if (history.length > HISTORY_LENGTH) {
-    history.length = HISTORY_LENGTH;
-  }
   persist();
 }
 
@@ -6508,16 +6349,6 @@ function ageParts(year, month, day) {
     days += clockDaysInMonth(previousYear, previousMonth);
   }
   return { months: totalMonths, days: days };
-}
-
-// Returns the number of whole months when today is a monthly birthday, otherwise -1
-function clockMonthsToday(year, month, day) {
-  const age = ageParts(year, month, day);
-
-  if (age.days !== 0) {
-    return -1;
-  }
-  return age.months;
 }
 
 function wordYear(count) {
@@ -7028,6 +6859,10 @@ const sleepEl = document.getElementById('sleep');
 const dimEl = document.getElementById('dim');
 const fxEl = document.getElementById('fx');
 
+function fxClear() {
+  fxEl.textContent = '';
+}
+
 let screenTick = null;
 let asleep = false;
 let keepAwakeFlag = false;
@@ -7188,32 +7023,6 @@ function holdRepeat(node, step) {
     }
   });
   return node;
-}
-
-// A tap calls `onTap`, a long press calls `onLong` instead (LV_EVENT_LONG_PRESSED)
-function tapOrHold(node, onTap, onLong) {
-  let timer = null;
-  let held = false;
-
-  node.addEventListener('pointerdown', function () {
-    held = false;
-    clearTimeout(timer);
-    timer = setTimeout(function () {
-      held = true;
-      onLong();
-    }, 600);
-  });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
-    node.addEventListener(type, function () {
-      clearTimeout(timer);
-    });
-  }
-  node.addEventListener('contextmenu', preventDefaultCb);
-  node.addEventListener('click', function () {
-    if (!held) {
-      onTap();
-    }
-  });
 }
 
 function preventDefaultCb(event) {
@@ -8752,10 +8561,6 @@ function vibrate() {
   }
 }
 
-function feedDueStartCb() {
-  appFeedStart(feedSuggestedSide());
-}
-
 function feedDueSnoozeCb() {
   buzzerStop();
   alertClose();
@@ -9048,23 +8853,6 @@ function appLogDelete(index) {
   }
 }
 
-function appDiaper(dirty, delta) {
-  const day = storeDay(todayNumber());
-  const key = dirty ? 'dirty' : 'wet';
-
-  day[key] = Math.max(0, Math.min(99, day[key] + delta));
-  day.mt[key] = Date.now();
-  persist();
-}
-
-function appWater(delta) {
-  const day = storeDay(todayNumber());
-
-  day.water = Math.max(0, Math.min(99, day.water + delta));
-  day.mt.water = Date.now();
-  persist();
-}
-
 function appNapToggle() {
   const now = clockNow();
 
@@ -9190,10 +8978,6 @@ function isAppleTouch() {
 }
 
 // Without page fullscreen (iPhone), the app goes without bars when opened from a Home Screen icon
-function needsHomeScreen() {
-  return !fullscreenSupported() && isAppleTouch() && !runningStandalone();
-}
-
 const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ADD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -9365,6 +9149,17 @@ function go(screen) {
 
   micFloatRemove();
   screenTick = null;
+  if (screen !== leaving) {
+    fxClear();
+    clearTimeout(babySmileTimer);
+    babySmileTimer = null;
+    babySmileUntil = 0;
+    if (leaving === SCREEN_HOME) {
+      homeRefs = null;
+    } else if (leaving === SCREEN_SESSION) {
+      sessionRefs = null;
+    }
+  }
   currentScreen = screen;
   lightRefs = null;
   extrasRefs = null;
@@ -9755,6 +9550,7 @@ function babySwitcher(root) {
 // Tapping the baby on Home: a smile, a jelly hop, hearts, and in turn a star burst or soap bubbles
 const BABY_SMILE_MS = 2600;
 let babySmileUntil = 0;
+let babySmileTimer = null;
 let babyTaps = 0;
 
 function babyTapCb() {
@@ -9796,7 +9592,8 @@ function babyTapCb() {
     soapBubbles(refs.center);
   }
   babyTaps++;
-  setTimeout(homeSmileEndCb, BABY_SMILE_MS + 50);
+  clearTimeout(babySmileTimer);
+  babySmileTimer = setTimeout(homeSmileEndCb, BABY_SMILE_MS + 50);
 }
 
 function homeSmileEndCb() {
@@ -10574,11 +10371,6 @@ function showDiapers(summary, list) {
 // "Today", or "Sat, 14 Nov": day numbers count local days from the epoch (clockDayNumber)
 function dayName(number) {
   return dmy(number);
-}
-
-function dayAddCb() {
-  clickSound();
-  dayEditor(todayNumber(), true);
 }
 
 // Diapers of one day: correct or clear the counters
@@ -17258,51 +17050,6 @@ function sleepHomeEditor(existing, index) {
   });
 }
 
-function bottleShow(root) {
-  const box = card(root, 'page-card', 40);
-
-  choiceRow(box, [['breast', T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`)], ['formula', T(`Formula`, `Fórmula`, `Fórmula`, `Lait infantile`, `Pre-Nahrung`, `Latte artificiale`)]], bottleKind, function (value) {
-    bottleKind = value;
-  });
-  mlStepper(box, bottleMl, function (value) {
-    bottleMl = value;
-  });
-  button(box, 'primary', T(`Log bottle now`, `Registar biberão agora`, `Anotar biberón ahora`, `Noter le biberon`, `Fläschchen eintragen`, `Segna biberon ora`), function (event) {
-    moreSave('bottles', { start: clockNow(), ml: bottleMl, kind: bottleKind });
-    bottleChanged();
-    happySound();
-    heartShower(event.currentTarget, 10);
-    setTimeout(refresh, 400);
-  });
-
-  const today = todayNumber();
-  const todayMl = moreList('bottles').filter(function (record) {
-    return clockDayNumber(record.start) === today;
-  }).reduce(function (sum, record) {
-    return sum + record.ml;
-  }, 0);
-
-  label(box, 'small muted center', T(`Today: ${todayMl} ml`, `Hoje: ${todayMl} ml`, `Hoy: ${todayMl} ml`, `Aujourd'hui : ${todayMl} ml`, `Heute: ${todayMl} ml`, `Oggi: ${todayMl} ml`));
-
-  const rows = pop(add(root, el('div', 'log-list')), 60);
-
-  for (const record of moreList('bottles').slice(0, 40)) {
-    const row = logRow(rows, '', function () {
-      confirmDelete(`${shortDate(record.start)} ${timeOf(record.start)} · ${record.ml} ml`, function () {
-        moreDelete('bottles', record.id);
-        bottleChanged();
-      });
-    });
-
-    add(row, el('span', '', `${dayName(clockDayNumber(record.start))} ${timeOf(record.start)}`));
-    add(row, el('span', 'small muted', record.kind === 'formula' ? T(`Formula`, `Fórmula`, `Fórmula`, `Lait infantile`, `Pre-Nahrung`, `Artificiale`) : T(`Breast milk`, `Materno`, `Materna`, `Maternel`, `Muttermilch`, `Materno`)));
-    add(row, el('span', 'total', `${record.ml} ml`));
-  }
-  if (moreList('bottles').length === 0) {
-    emptyState(rows, T(`No bottles yet`, `Ainda sem biberões`, `Aún sin biberones`, `Pas encore de biberon`, `Noch keine Fläschchen`, `Ancora nessun biberon`));
-  }
-}
-
 function pumpShow(root) {
   const box = card(root, 'page-card', 40);
 
@@ -18169,6 +17916,26 @@ function reportCsvCb(rows) {
       }
     }
 
+    const csvVitd = vitdAllEntries().filter(function (item) {
+      return item.day >= firstDay;
+    }).sort(function (a, b) {
+      return a.day - b.day;
+    });
+
+    if (csvVitd.length > 0) {
+      lines.push('');
+      lines.push([
+        T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
+        T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`),
+      ].join(';'));
+      for (const v of csvVitd) {
+        lines.push([
+          v.start ? `${dmy(v.day)} ${timeOf(v.start)}` : dmy(v.day),
+          T(`Vitamin D given`, `Vitamina D dada`, `Vitamina D dada`, `Vitamine D donnée`, `Vitamin D gegeben`, `Vitamina D data`),
+        ].join(';'));
+      }
+    }
+
     const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
 
@@ -18254,7 +18021,7 @@ function reportOpen() {
 
     html += `<tr><td>${T(`Mood & symptoms`, `Disposição e sintomas`, `Ánimo y síntomas`, `Humeur et symptômes`, `Befinden & Symptome`, `Umore e sintomi`)}</td><td><b>${periodMood.length}</b> · ${escapeHtml(periodMoodSum.text + intBit)}${periodMoodSum.warnItems.length > 0 ? `<div class="report-warn">${escapeHtml(T(`Intense / fever: `, `Intenso / febre: `, `Intenso / fiebre: `, `Intense / fièvre : `, `Stark / Fieber: `, `Intenso / febbre: `))}${escapeHtml(periodMoodSum.warnItems.slice(0, 6).join(', '))}</div>` : ''}</td></tr>`;
   }
-  html += `<tr><td>${T(`Vitamin D days`, `Dias com vitamina D`, `Días con vitamina D`, `Jours avec vitamine D`, `Tage mit Vitamin D`, `Giorni con vitamina D`)}</td><td>${sum('vitd')} / ${days.length}</td></tr>`;
+  html += `<tr><td>${T(`Vitamin D days`, `Dias com vitamina D`, `Días con vitamina D`, `Jours avec vitamine D`, `Tage mit Vitamin D`, `Giorni con vitamina D`)}</td><td><b>${sum('vitd')}</b> / ${days.length} (${Math.round((sum('vitd') * 100) / days.length)}%)</td></tr>`;
   if (growth) {
     html += `<tr><td>${T(`Last measurement`, `Última medição`, `Última medición`, `Dernière mesure`, `Letzte Messung`, `Ultima misurazione`)} (${shortDate(growth.start)})</td><td>${[growth.weight ? `${(growth.weight / 1000).toFixed(2)} kg ${growthPercentileText(growth, 'weight')}` : '', growth.length ? `${growth.length / 10} cm ${growthPercentileText(growth, 'length')}` : '', growth.head ? `⌀ ${growth.head / 10} cm ${growthPercentileText(growth, 'head')}` : ''].filter(Boolean).join(' · ')}</td></tr>`;
   }
@@ -18360,6 +18127,23 @@ function reportOpen() {
         : (moodTagsList(m).indexOf('calm') >= 0 ? `<span class="report-badge calm">${escapeHtml(moodTagName('calm'))}</span>` : '');
 
       html += `<tr><td>${escapeHtml(formatWhen(m.start))}</td><td>${escapeHtml(tagsText)}</td><td>${badge}</td><td>${escapeHtml(m.note || '')}</td></tr>`;
+    }
+    html += '</table></div>';
+  }
+
+  // Detailed chronological list of Vitamin D in the period
+  const periodVitd = vitdAllEntries().filter(function (item) {
+    return item.day >= firstDay;
+  });
+
+  if (periodVitd.length > 0) {
+    html += `<h2>${T(`Vitamin D detail`, `Detalhe de Vitamina D`, `Detalle de Vitamina D`, `Détail Vitamine D`, `Vitamin-D-Details`, `Dettaglio Vitamina D`)}</h2><div class="table-scroll"><table><tr>`;
+    html += `<th>${escapeHtml(T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`))}</th>`;
+    html += `<th>${escapeHtml(T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`))}</th>`;
+    html += `<th>${escapeHtml(T(`Status`, `Estado`, `Estado`, `Statut`, `Status`, `Stato`))}</th></tr>`;
+
+    for (const v of periodVitd) {
+      html += `<tr><td>${escapeHtml(dmy(v.day))}</td><td>${escapeHtml(v.start ? timeOf(v.start) : '—')}</td><td>${escapeHtml(T(`Given ✓`, `Dada ✓`, `Dada ✓`, `Donnée ✓`, `Gegeben ✓`, `Data ✓`))}</td></tr>`;
     }
     html += '</table></div>';
   }
@@ -19090,7 +18874,7 @@ function historyMainPdf(face) {
     [T(`Diapers (wet / dirty)`, `Fraldas (xixi / cocó)`, `Pañales (pis / caca)`, `Couches (pipi / selles)`, `Windeln (nass / Stuhl)`, `Pannolini (pipì / cacca)`), `${totalWet} / ${totalDirty} (${(totalWet / daysCount).toFixed(1)} / ${(totalDirty / daysCount).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}) · ${detailDiapers.length} ${T(`detailed`, `detalhadas`, `detallados`, `détaillées`, `detailliert`, `dettagliati`)}`],
     [T(`Poop & pee colours`, `Cores do cocó e xixi`, `Colores caca y pis`, `Couleurs selles/pipi`, `Stuhl- & Urinfarben`, `Colori cacca e pipì`), `${[poopsSum.text ? `${T(`Poop`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`)}: ${poopsSum.text}` : '', peeSum.text ? `${T(`Pee`, `Xixi`, `Pis`, `Pipi`, `Pipi`, `Pipì`)}: ${peeSum.text}` : ''].filter(Boolean).join(' | ') || '-'}`],
     [T(`Mood & symptoms`, `Disposição e sintomas`, `Ánimo y síntomas`, `Humeur et symptômes`, `Befinden & Symptome`, `Umore e sintomi`), allMood.length > 0 ? `${allMood.length} · ${[moodSum.text, moodSum.intensityText].filter(Boolean).join(' | ')}` : '0'],
-    [T(`Vitamin D & vaccines`, `Vitamina D e vacinas`, `Vitamina D y vacunas`, `Vitamine D et vaccins`, `Vitamin D & Impfungen`, `Vitamina D e vaccini`), `${T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`)}: ${vitdDays}/${daysCount} ${T(`days`, `dias`, `días`, `jours`, `Tage`, `giorni`)} · ${T(`Vaccines`, `Vacinas`, `Vacunas`, `Vaccins`, `Impfungen`, `Vaccini`)}: ${vacDone}/${vacDue}`],
+    [T(`Vitamin D & vaccines`, `Vitamina D e vacinas`, `Vitamina D y vacunas`, `Vitamine D et vaccins`, `Vitamin D & Impfungen`, `Vitamina D e vaccini`), `${T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`)}: ${vitdDays}/${daysCount} ${T(`days`, `dias`, `días`, `jours`, `Tage`, `giorni`)} (${Math.round((vitdDays * 100) / daysCount)}%) · ${T(`Vaccines`, `Vacinas`, `Vacunas`, `Vaccins`, `Impfungen`, `Vaccini`)}: ${vacDone}/${vacDue}`],
     [T(`Diary`, `Diário`, `Diario`, `Journal`, `Tagebuch`, `Diario`), `${diaryAll.length} ${T(`moments`, `momentos`, `momentos`, `moments`, `Momente`, `momenti`)} · ${photoCount} ${T(`photos`, `fotos`, `fotos`, `photos`, `Fotos`, `foto`)}`],
   ];
 
@@ -19132,6 +18916,13 @@ function historyMainPdf(face) {
     const monthFeeds = inDays(history, month.first, last);
     const monthBottles = inDays(moreList('bottles'), month.first, last);
     const monthMood = inDays(moreList('mood'), month.first, last);
+    let monthVitdCount = 0;
+
+    for (let vd = month.first; vd <= last; vd++) {
+      if (vitdGiven(vd)) {
+        monthVitdCount++;
+      }
+    }
     const monthDays = days.filter(function (record) {
       return record.day >= month.first && record.day <= last;
     });
@@ -19156,6 +18947,7 @@ function historyMainPdf(face) {
         return record.dirty;
       }) / count).toFixed(1),
       String(monthMood.length),
+      `${monthVitdCount}/${count}`,
     ]);
   }
   report.table([
@@ -19168,7 +18960,8 @@ function historyMainPdf(face) {
     T(`Wet/d`, `Xixi/d`, `Pis/d`, `Pipi/j`, `Nass/T`, `Pipì/g`),
     T(`Dirty/d`, `Cocó/d`, `Caca/d`, `Sel./j`, `St./T`, `Cac./g`),
     T(`Mood`, `Disp.`, `Ánimo`, `Hum.`, `Bef.`, `Um.`),
-  ], monthRows, [0.10, 0.23, 0.09, 0.10, 0.09, 0.11, 0.08, 0.08, 0.12], ['', '', 'r', 'r', 'r', 'r', 'r', 'r', 'r']);
+    T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`),
+  ], monthRows, [0.09, 0.21, 0.085, 0.095, 0.08, 0.105, 0.075, 0.075, 0.085, 0.10], ['', '', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']);
 
   // Growth
   const growth = moreList('growth').slice().reverse();
@@ -19526,6 +19319,21 @@ function historyMonthPdf(k) {
     }), [0.13, 0.11, 0.28, 0.14, 0.34], ['', '', '', '', '']);
   }
 
+  const monthVitdEntries = vitdAllEntries().filter(function (item) {
+    return item.day >= month.first && item.day <= last;
+  }).slice().reverse();
+
+  if (monthVitdEntries.length) {
+    report.heading(`${T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`)} (${monthVitdEntries.length})`);
+    report.table([
+      T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`),
+      T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`),
+      T(`Status`, `Estado`, `Estado`, `Statut`, `Status`, `Stato`),
+    ], monthVitdEntries.map(function (v) {
+      return [dmy(v.day), v.start ? timeOf(v.start) : '-', T(`Given`, `Dada`, `Dada`, `Donnée`, `Gegeben`, `Data`)];
+    }), [0.28, 0.28, 0.44], ['', '', '']);
+  }
+
   if (pumped.length) {
     report.heading(`${T(`Pumping`, `Extrações de leite`, `Extracciones de leche`, `Tirages de lait`, `Abpumpen`, `Estrazioni di latte`)} (${pumped.length})`);
     report.table([
@@ -19695,44 +19503,6 @@ pageRegister('history', {
 
 // ---------------------------------------------------------------- Little effects for the Extras buttons
 
-function rippleFx(node, color) {
-  if (!node || reducedMotion()) {
-    return;
-  }
-
-  const box = node.getBoundingClientRect();
-  const ring = add(fxEl, el('span', 'ripple'));
-
-  ring.style.left = `${(box.left + box.width / 2).toFixed(0)}px`;
-  ring.style.top = `${(box.top + box.height / 2).toFixed(0)}px`;
-  if (color) {
-    ring.style.borderColor = color;
-  }
-  setTimeout(function () {
-    ring.remove();
-  }, 950);
-}
-
-// A dirty diaper: little soft clouds puffing up (cute, not gross)
-function puffFx(node) {
-  if (!node || reducedMotion()) {
-    return;
-  }
-
-  const box = node.getBoundingClientRect();
-
-  for (let i = 0; i < 5; i++) {
-    const puff = add(fxEl, el('span', 'puff'));
-    const size = 12 + Math.random() * 12;
-
-    puff.style.cssText = `left:${(box.left + box.width * (0.25 + Math.random() * 0.5)).toFixed(0)}px;top:${(box.top + 8).toFixed(0)}px;`
-      + `width:${size.toFixed(0)}px;height:${size.toFixed(0)}px;--dx:${((Math.random() - 0.5) * 40).toFixed(0)}px;animation-delay:${(i * 110)}ms`;
-    setTimeout(function () {
-      puff.remove();
-    }, 1900);
-  }
-}
-
 // Music notes rising from a box while the lullaby plays
 function notesFloat(anchor, count) {
   if (!anchor || !anchor.isConnected || reducedMotion() || document.visibilityState === 'hidden') {
@@ -19756,7 +19526,6 @@ function notesFloat(anchor, count) {
 
 // ---------------------------------------------------------------- Night light
 
-let lightPanelTimer = null;
 
 function lightColor() {
   return LIGHT_COLORS[Math.min(config.light_color, LIGHT_COLORS.length - 1)];
@@ -21882,10 +21651,6 @@ function detectLanguage() {
 // Wake Lock exists only on secure pages: iPhone ignores every other trick
 function secureAvailable() {
   return httpsPort > 0 || secureLink !== '';
-}
-
-function needsSecurePage() {
-  return !window.isSecureContext && secureAvailable();
 }
 
 // The public name when the server has one (same app folder), else this host on the https port
