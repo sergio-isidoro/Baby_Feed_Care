@@ -61,6 +61,14 @@ const WEB_ART = {
     + '<path d="M18 16.4c-2.6-1.7-3.6-2.9-3.6-4.1 0-1 .8-1.7 1.7-1.7.8 0 1.4.4 1.9 1.1.5-.7 1.1-1.1 1.9-1.1.9 0 1.7.7 1.7 1.7 0 1.2-1 2.4-3.6 4.1z" fill="#f06292"/>'
     + '<path d="M13 22.5h10M13 25.5h7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
     + '</svg>'],
+  art_games: [32, 32, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    + '<rect x="3" y="9" width="26" height="16" rx="8" fill="#c7b0ff" stroke="#5b4366" stroke-width="1.6"/>'
+    + '<rect x="6" y="12" width="20" height="10" rx="5" fill="#e6dcff"/>'
+    + '<path d="M10.5 14.3v5.4M7.8 17h5.4" stroke="#ff7fa5" stroke-width="2.3" stroke-linecap="round"/>'
+    + '<circle cx="20.6" cy="15.8" r="1.6" fill="#ffd54f" stroke="#5b4366" stroke-width="0.9"/>'
+    + '<circle cx="23.4" cy="18.3" r="1.6" fill="#ff7fa5" stroke="#5b4366" stroke-width="0.9"/>'
+    + '<path d="M16 4.5l1 2.1 2.3.3-1.7 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.7-1.6 2.3-.3z" fill="#ffd54f" stroke="#5b4366" stroke-width="1" stroke-linejoin="round"/>'
+    + '</svg>'],
 };
 
 for (const name of Object.keys(WEB_ART)) {
@@ -947,33 +955,138 @@ function festivalNext(now) {
   return null;
 }
 
-// ---- Medals: days of life and number of feeds logged
+// ---- Medals: days of life and milestones across every log
 
-const MEDAL_DAYS = [7, 100, 200, 365, 500, 1000];
-const MEDAL_FEEDS = [10, 50, 100, 250, 500];
+const MEDAL_DAYS = [7, 30, 100, 180, 200, 365, 500, 1000];
+const MEDAL_FEEDS = [10, 50, 100, 250, 500, 1000];
+const MEDAL_GROUPS = [
+  { kind: 'days', prefix: 'd', list: MEDAL_DAYS, ribbonA: '#ff7fa5', ribbonB: '#4fb3f0' },
+  { kind: 'feeds', prefix: 'f', list: MEDAL_FEEDS, ribbonA: '#ff7fa5', ribbonB: '#ffb8d0' },
+  { kind: 'vitd', prefix: 'v', list: [7, 30, 60, 100, 200, 365], ribbonA: '#ffa93a', ribbonB: '#ffe066' },
+  { kind: 'diapers', prefix: 'p', list: [10, 50, 100, 250, 500, 1000], ribbonA: '#4fb3f0', ribbonB: '#9ad8ff' },
+  { kind: 'sleep', prefix: 's', list: [10, 50, 100, 250, 500], ribbonA: '#9c7cf0', ribbonB: '#cdbaff' },
+  { kind: 'bottles', prefix: 'b', list: [10, 50, 100, 250, 500], ribbonA: '#ff8fb8', ribbonB: '#ffd1e1' },
+  { kind: 'pump', prefix: 'u', list: [5, 25, 50, 100, 250], ribbonA: '#46c39a', ribbonB: '#9ee8ce' },
+  { kind: 'diary', prefix: 'm', list: [1, 5, 10, 25, 50], ribbonA: '#f06292', ribbonB: '#ffd54f' },
+  { kind: 'growth', prefix: 'g', list: [1, 5, 10, 20], ribbonA: '#5cc689', ribbonB: '#b4eccb' },
+  { kind: 'mood', prefix: 'e', list: [5, 25, 50, 100], ribbonA: '#ff9a6b', ribbonB: '#ffd3b8' },
+  { kind: 'games', prefix: 'j', list: [1, 3, 6, 9, 15], ribbonA: '#b07cf0', ribbonB: '#ff7fa5' },
+];
 
-function medalSvg(text) {
+function medalSvg(text, ribbonA, ribbonB) {
+  const a = ribbonA || '#ff7fa5';
+  const b = ribbonB || '#4fb3f0';
+
   return '<svg class="medal" viewBox="0 0 92 112" aria-hidden="true">'
-    + '<path d="M28 0 L46 34 L64 0 L78 0 L52 44 L40 44 L14 0 Z" fill="#ff7fa5"/><path d="M36 0 L46 20 L56 0 Z" fill="#4fb3f0"/>'
+    + `<path d="M28 0 L46 34 L64 0 L78 0 L52 44 L40 44 L14 0 Z" fill="${a}"/><path d="M36 0 L46 20 L56 0 Z" fill="${b}"/>`
     + '<circle cx="46" cy="72" r="34" fill="#ffc94d" stroke="#e0a520" stroke-width="3"/>'
     + '<circle cx="46" cy="72" r="26" fill="#ffd975" stroke="#f0b93a" stroke-width="2"/>'
     + `<text x="46" y="80" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="600" font-size="${text.length > 3 ? 17 : 22}" fill="#a86a00">${text}</text>`
     + '<path class="shine" d="M26 58 Q34 46 46 44" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
 }
 
-// Every medal reached so far, newest last: [{ key, kind, count }]
-function medalsReached() {
-  const list = [];
-  const age = todayNumber() - babyBornDay();
+function medalGroupByKind(kind) {
+  return MEDAL_GROUPS.find(function (group) {
+    return group.kind === kind;
+  }) || MEDAL_GROUPS[0];
+}
 
-  for (const days of MEDAL_DAYS) {
-    if (age >= days) {
-      list.push({ key: 'd' + days, kind: 'days', count: days });
+function medalsDiaperTotal() {
+  const seen = new Set();
+
+  for (const record of days) {
+    if (record && typeof record.day === 'number') {
+      seen.add(record.day);
     }
   }
-  for (const feeds of MEDAL_FEEDS) {
-    if (history.length >= feeds) {
-      list.push({ key: 'f' + feeds, kind: 'feeds', count: feeds });
+  for (const record of moreList('diapers')) {
+    if (record && typeof record.start === 'number') {
+      seen.add(clockDayNumber(record.start));
+    }
+  }
+
+  let total = 0;
+
+  for (const dayNum of seen) {
+    const counts = diaperCountsForDay(dayNum);
+
+    total += counts.wet + counts.dirty;
+  }
+  return total;
+}
+
+function medalCurrentValue(kind) {
+  switch (kind) {
+    case 'days': return Math.max(0, todayNumber() - babyBornDay());
+    case 'feeds': return history.length;
+    case 'vitd': return typeof vitdAllEntries === 'function' ? vitdAllEntries().length : 0;
+    case 'diapers': return medalsDiaperTotal();
+    case 'sleep': return naps.length;
+    case 'bottles': return moreList('bottles').length;
+    case 'pump': return moreList('pump').length;
+    case 'diary': return moreList('diary').length;
+    case 'growth': return moreList('growth').length;
+    case 'mood': return moreList('mood').length;
+    case 'games': return typeof gamesCompletedCount === 'function' ? gamesCompletedCount() : 0;
+    default: return 0;
+  }
+}
+
+function medalCategoryTitle(kind) {
+  switch (kind) {
+    case 'days': return T('Days together', 'Dias juntos', 'Días juntos', 'Jours ensemble', 'Tage zusammen', 'Giorni insieme');
+    case 'feeds': return T('Breastfeeds', 'Mamadas', 'Tomas', 'Tétées', 'Stillen', 'Poppate');
+    case 'vitd': return T('Vitamin D', 'Vitamina D', 'Vitamina D', 'Vitamine D', 'Vitamin D', 'Vitamina D');
+    case 'diapers': return T('Diapers', 'Fraldas', 'Pañales', 'Couches', 'Windeln', 'Pannolini');
+    case 'sleep': return T('Naps & sleep', 'Sestas e sono', 'Siestas y sueño', 'Siestes et sommeil', 'Schläfchen', 'Nanne e sonno');
+    case 'bottles': return T('Bottles', 'Biberões', 'Biberones', 'Biberons', 'Fläschchen', 'Biberon');
+    case 'pump': return T('Pumping', 'Extrações', 'Extracciones', 'Tirages', 'Abpumpen', 'Estrazioni');
+    case 'diary': return T('Diary moments', 'Momentos do diário', 'Momentos del diario', 'Moments du journal', 'Tagebuch-Momente', 'Momenti del diario');
+    case 'growth': return T('Growth checks', 'Medições', 'Mediciones', 'Mesures', 'Messungen', 'Misurazioni');
+    case 'mood': return T('Mood entries', 'Disposição', 'Ánimo', 'Humeur', 'Befinden', 'Umore');
+    case 'games': return T('Games played', 'Jogos concluídos', 'Juegos completados', 'Jeux réussis', 'Spiele geschafft', 'Giochi completati');
+    default: return '';
+  }
+}
+
+function medalUnit(kind) {
+  switch (kind) {
+    case 'days': return T('days', 'dias', 'días', 'jours', 'Tage', 'giorni');
+    case 'feeds': return T('feeds', 'mamadas', 'tomas', 'tétées', 'Mahlzeiten', 'poppate');
+    case 'vitd': return T('doses', 'doses', 'dosis', 'doses', 'Gaben', 'dosi');
+    case 'diapers': return T('diapers', 'fraldas', 'pañales', 'couches', 'Windeln', 'pannolini');
+    case 'sleep': return T('naps', 'sestas', 'siestas', 'siestes', 'Schläfchen', 'nanne');
+    case 'bottles': return T('bottles', 'biberões', 'biberones', 'biberons', 'Fläschchen', 'biberon');
+    case 'pump': return T('sessions', 'extrações', 'sesiones', 'séances', 'Sitzungen', 'sessioni');
+    case 'diary': return T('moments', 'momentos', 'momentos', 'moments', 'Momente', 'momenti');
+    case 'growth': return T('checks', 'medições', 'mediciones', 'mesures', 'Messungen', 'misure');
+    case 'mood': return T('logs', 'registos', 'registros', 'entrées', 'Einträge', 'voci');
+    case 'games': return T('levels', 'níveis', 'niveles', 'niveaux', 'Level', 'livelli');
+    default: return '';
+  }
+}
+
+function medalShortLabel(medal) {
+  return `${medal.count} ${medalUnit(medal.kind)}${medal.kind === 'vitd' ? ' Vit. D' : (medal.kind === 'games' ? ` (${T('games', 'jogos', 'juegos', 'jeux', 'Spiele', 'giochi')})` : '')}`;
+}
+
+// Every medal reached so far: [{ key, kind, count, ribbonA, ribbonB }]
+function medalsReached() {
+  const list = [];
+
+  for (const group of MEDAL_GROUPS) {
+    const current = medalCurrentValue(group.kind);
+
+    for (const count of group.list) {
+      if (current >= count) {
+        list.push({
+          key: group.prefix + count,
+          kind: group.kind,
+          count: count,
+          ribbonA: group.ribbonA,
+          ribbonB: group.ribbonB,
+        });
+      }
     }
   }
   return list;
@@ -982,16 +1095,65 @@ function medalsReached() {
 function medalText(medal) {
   const name = config.name;
 
-  if (medal.kind === 'days') {
-    return {
-      title: T(`${medal.count} days together!`, `${medal.count} dias juntos!`, `¡${medal.count} días juntos!`, `${medal.count} jours ensemble !`, `${medal.count} Tage zusammen!`, `${medal.count} giorni insieme!`),
-      body: T(`${name} has been in your arms for ${medal.count} days. What a journey!`, `Há ${medal.count} dias que ${config.gender === GENDER_GIRL ? 'a' : 'o'} ${name} está nos teus braços. Que caminho lindo!`, `${name} lleva ${medal.count} días en tus brazos. ¡Qué camino tan bonito!`, `${name} est dans tes bras depuis ${medal.count} jours. Quel beau chemin !`, `Seit ${medal.count} Tagen liegt ${name} in deinen Armen. Was für ein Weg!`, `Da ${medal.count} giorni ${name} è tra le tue braccia. Che bel cammino!`),
-    };
+  switch (medal.kind) {
+    case 'days':
+      return {
+        title: T(`${medal.count} days together!`, `${medal.count} dias juntos!`, `¡${medal.count} días juntos!`, `${medal.count} jours ensemble !`, `${medal.count} Tage zusammen!`, `${medal.count} giorni insieme!`),
+        body: T(`${name} has been in your arms for ${medal.count} days. What a journey!`, `Há ${medal.count} dias que ${config.gender === GENDER_GIRL ? 'a' : 'o'} ${name} está nos teus braços. Que caminho lindo!`, `${name} lleva ${medal.count} días en tus brazos. ¡Qué camino tan bonito!`, `${name} est dans tes bras depuis ${medal.count} jours. Quel beau chemin !`, `Seit ${medal.count} Tagen liegt ${name} in deinen Armen. Was für ein Weg!`, `Da ${medal.count} giorni ${name} è tra le tue braccia. Che bel cammino!`),
+      };
+    case 'feeds':
+      return {
+        title: T(`${medal.count} feeds logged!`, `${medal.count} mamadas registadas!`, `¡${medal.count} tomas registradas!`, `${medal.count} tétées notées !`, `${medal.count} Mahlzeiten eingetragen!`, `${medal.count} poppate registrate!`),
+        body: T(`Each one is love, patience and time. You deserve this medal!`, `Cada uma é amor, paciência e tempo. Mereces esta medalha!`, `Cada una es amor, paciencia y tiempo. ¡Te mereces esta medalla!`, `Chacune est amour, patience et temps. Tu mérites cette médaille !`, `Jede ist Liebe, Geduld und Zeit. Diese Medaille hast du verdient!`, `Ognuna è amore, pazienza e tempo. Ti meriti questa medaglia!`),
+      };
+    case 'vitd':
+      return {
+        title: T(`${medal.count} Vitamin D days!`, `${medal.count} dias de Vitamina D!`, `¡${medal.count} días de Vitamina D!`, `${medal.count} jours de Vitamine D !`, `${medal.count} Tage Vitamin D!`, `${medal.count} giorni di Vitamina D!`),
+        body: T(`Sunny drops of care every day for ${name}!`, `Gotinhas de sol e cuidado para ${name}!`, `¡Gotitas de sol y cariño cada día para ${name}!`, `Des petites gouttes de soleil chaque jour pour ${name} !`, `Sonnige Tropfen Fürsorge jeden Tag für ${name}!`, `Gocce di sole e cura ogni giorno per ${name}!`),
+      };
+    case 'diapers':
+      return {
+        title: T(`${medal.count} diapers changed!`, `${medal.count} fraldas registadas!`, `¡${medal.count} pañales registrados!`, `${medal.count} couches notées !`, `${medal.count} Windeln gewechselt!`, `${medal.count} pannolini registrati!`),
+        body: T(`So much love in every tiny change. Fresh, comfy and happy!`, `Tanto amor em cada troca. Bebé sequinho, confortável e feliz!`, `Tanto amor en cada cambio. ¡Limpiecito, cómodo y feliz!`, `Tellement d'amour à chaque change. Tout propre et heureux !`, `So viel Liebe bei jedem Wickeln. Frisch und zufrieden!`, `Tanto amore ad ogni cambio. Pulito, comodo e felice!`),
+      };
+    case 'sleep':
+      return {
+        title: T(`${medal.count} sweet naps!`, `${medal.count} sestas doces!`, `¡${medal.count} dulces siestas!`, `${medal.count} douces siestes !`, `${medal.count} süße Schläfchen!`, `${medal.count} dolci nanne!`),
+        body: T(`Dreamy moments helping ${name} grow strong and rested.`, `Soninhos cheios de paz que ajudam ${name} a crescer feliz.`, `Momentos de calma que ayudan a ${name} a crecer fuerte.`, `Des moments tout doux pour faire grandir ${name} en paix.`, `Ruhige Träume helfen ${name}, groß und stark zu werden.`, `Dolci momenti che aiutano ${name} a crescere sereno.`),
+      };
+    case 'bottles':
+      return {
+        title: T(`${medal.count} bottles logged!`, `${medal.count} biberões registados!`, `¡${medal.count} biberones registrados!`, `${medal.count} biberons notés !`, `${medal.count} Fläschchen eingetragen!`, `${medal.count} biberon registrati!`),
+        body: T(`Warm feeds and full tummies — every drop counts for ${name}!`, `Barriguinha cheia e coração quentinho — cada gota conta!`, `¡Barriguita llena y corazón feliz — cada gota cuenta!`, `Bien au chaud et le ventre plein — chaque goutte compte !`, `Volles Bäuchlein, glückliches Baby — jeder Tropfen zählt!`, `Pancino pieno e tanto amore — ogni goccia conta!`),
+      };
+    case 'pump':
+      return {
+        title: T(`${medal.count} pumping sessions!`, `${medal.count} extrações registadas!`, `¡${medal.count} extracciones registradas!`, `${medal.count} tirages notés !`, `${medal.count} Abpumpsitzungen!`, `${medal.count} estrazioni registrate!`),
+        body: T(`Such dedication and love stored drop by drop for ${name}.`, `Quanta dedicação! Ouro líquido guardado com amor para ${name}.`, `¡Cuánta dedicación! Oro líquido guardado con amor para ${name}.`, `Quelle belle dévotion ! De l'or blanc préparé avec amour.`, `So viel Hingabe und Liebe, Tropfen für Tropfen gesammelt.`, `Quanta dedizione e amore raccolto goccia dopo goccia.`),
+      };
+    case 'diary':
+      return {
+        title: T(`${medal.count} diary moments!`, `${medal.count} memórias no diário!`, `¡${medal.count} recuerdos en el diario!`, `${medal.count} souvenirs dans le journal !`, `${medal.count} Tagebuch-Momente!`, `${medal.count} ricordi nel diario!`),
+        body: T(`Tiny milestones saved forever to treasure with ${name}.`, `Pequenas conquistas guardadas para sempre no coração.`, `Pequeños logros guardados para siempre con ${name}.`, `De précieux souvenirs gardés pour toujours avec ${name}.`, `Kleine Meilensteine für immer mit ${name} bewahrt.`, `Piccoli traguardi custoditi per sempre con ${name}.`),
+      };
+    case 'growth':
+      return {
+        title: T(`${medal.count} growth checks!`, `${medal.count} medições de crescimento!`, `¡${medal.count} mediciones registradas!`, `${medal.count} mesures enregistrées !`, `${medal.count} Wachstumsmessungen!`, `${medal.count} misurazioni di crescita!`),
+        body: T(`Look how wonderfully ${name} is growing every single week!`, `Que alegria acompanhar o crescimento lindo de ${name}!`, `¡Qué alegría ver cómo crece ${name} cada semana!`, `Quel bonheur de voir ${name} grandir semaine après semaine !`, `Wie wunderbar ${name} Woche für Woche wächst!`, `Che gioia veder crescere ${name} settimana dopo settimana!`),
+      };
+    case 'mood':
+      return {
+        title: T(`${medal.count} mood check-ins!`, `${medal.count} registos de disposição!`, `¡${medal.count} registros de ánimo!`, `${medal.count} suivis d'humeur !`, `${medal.count} Befindenseinträge!`, `${medal.count} note di umore!`),
+        body: T(`Listening closely to every cue shows how deeply you care.`, `Ouvir cada sinal mostra todo o teu carinho por ${name}.`, `Escuchar cada señal demuestra cuánto quieres a ${name}.`, `Être attentif à chaque signe montre tout ton amour.`, `Auf jedes Zeichen zu achten zeigt deine große Fürsorge.`, `Ascoltare ogni segnale dimostra quanto ami ${name}.`),
+      };
+    case 'games':
+      return {
+        title: T(`${medal.count} game levels cleared!`, `${medal.count} níveis de jogos concluídos!`, `¡${medal.count} niveles superados!`, `${medal.count} niveaux réussis !`, `${medal.count} Spiel-Level geschafft!`, `${medal.count} livelli di gioco superati!`),
+        body: T(`Fun breaks and giggles matter too! Great job playing!`, `As pausas divertidas e sorrisos também contam! Parabéns!`, `¡Las pausas divertidas y risas también importan! ¡Genial!`, `Les pauses rigolotes comptent aussi ! Bravo pour la partie !`, `Lustige Pausen und Lächeln zählen auch! Super gespielt!`, `Anche le pause divertenti contano! Ottima partita!`),
+      };
+    default:
+      return { title: '', body: '' };
   }
-  return {
-    title: T(`${medal.count} feeds logged!`, `${medal.count} mamadas registadas!`, `¡${medal.count} tomas registradas!`, `${medal.count} tétées notées !`, `${medal.count} Mahlzeiten eingetragen!`, `${medal.count} poppate registrate!`),
-    body: T(`Each one is love, patience and time. You deserve this medal!`, `Cada uma é amor, paciência e tempo. Mereces esta medalha!`, `Cada una es amor, paciencia y tiempo. ¡Te mereces esta medalla!`, `Chacune est amour, patience et temps. Tu mérites cette médaille !`, `Jede ist Liebe, Geduld und Zeit. Diese Medaille hast du verdient!`, `Ognuna è amore, pazienza e tempo. Ti meriti questa medaglia!`),
-  };
 }
 
 // A new medal, once on each phone; the first time a phone looks, older medals are only recorded
@@ -1032,7 +1194,7 @@ function medalCheck() {
   const card = alertBox.querySelector('.modal');
 
   card.classList.add('party');
-  card.insertAdjacentHTML('afterbegin', medalSvg(String(medal.count)));
+  card.insertAdjacentHTML('afterbegin', medalSvg(String(medal.count), medal.ribbonA, medal.ribbonB));
   if (config.buzzer_on !== 0 && !(config.quiet_night !== 0 && isNight())) {
     buzzerPlay(MELODY_HAPPY);
   }
@@ -2315,6 +2477,9 @@ function go(screen) {
 
   micFloatRemove();
   screenTick = null;
+  if (typeof gameCleanup === 'function') {
+    gameCleanup();
+  }
   if (screen !== leaving) {
     fxClear();
     clearTimeout(babySmileTimer);

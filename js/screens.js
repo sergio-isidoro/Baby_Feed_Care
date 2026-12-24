@@ -1518,7 +1518,9 @@ function extrasShow() {
       tabButtons[id].classList.toggle('on', id === extrasTab);
     }
     for (const sec of sections) {
-      sec.hidden = extrasTab !== 'all' && sec.dataset.group !== extrasTab;
+      const grp = sec.dataset.group;
+
+      sec.hidden = extrasTab !== 'all' && grp !== extrasTab && !(extrasTab === 'memory' && grp === 'fun');
     }
   }
 
@@ -1559,13 +1561,35 @@ function extrasShow() {
   const trackIds = ['milk', 'growth', 'reminders', 'stats'];
   const memoryIds = ['diary', 'report', 'history'];
   const restIds = PAGE_ORDER.filter(function (id) {
-    return trackIds.indexOf(id) < 0 && memoryIds.indexOf(id) < 0;
+    return trackIds.indexOf(id) < 0 && memoryIds.indexOf(id) < 0 && id !== 'game';
   });
 
   const trackSec = extrasSection(root, 'track', T('Tracking & health', 'Acompanhamento', 'Seguimiento', 'Suivi et santé', 'Entwicklung & Gesundheit', 'Monitoraggio e salute'));
 
   sections.push(trackSec);
   extrasPageMenu(trackSec, trackIds, 120);
+
+  // ---- Fun & games subwindow button
+  const funSec = extrasSection(root, 'fun', T('Fun & games', 'Diversão', 'Diversión', 'Jeux et détente', 'Spaß & Spiele', 'Giochi e svago'));
+
+  sections.push(funSec);
+  const funMenu = card(funSec, 'extras-menu', 140);
+  const gamesBtn = add(funMenu, el('button', 'extras-item'));
+
+  gamesBtn.type = 'button';
+  gamesBtn.addEventListener('click', function () {
+    clickSound();
+    gamesMenuShow();
+  });
+  image(gamesBtn, 'art_games');
+
+  const gamesText = add(gamesBtn, el('div', 'extras-item-text'));
+
+  add(gamesText, el('span', 'body', T('Games', 'Jogos', 'Juegos', 'Jeux', 'Spiele', 'Giochi')));
+  add(gamesText, el('span', 'small muted', typeof gamesMenuSummary === 'function'
+    ? gamesMenuSummary()
+    : T('3 cute baby games', '3 jogos fofos sobre bebés', '3 juegos tiernos de bebés', '3 jeux mignons sur bébé', '3 süße Baby-Spiele', '3 giochini dolci per bebè')));
+  add(gamesBtn, el('span', 'extras-item-arrow', '›'));
 
   const memSec = extrasSection(root, 'memory', T('Memories & reports', 'Memórias e relatórios', 'Recuerdos e informes', 'Souvenirs et rapports', 'Erinnerungen & Berichte', 'Ricordi e resoconti'));
 
@@ -2214,22 +2238,79 @@ function statsMilk(root, days) {
 }
 
 function statsMedals(root) {
-  const box = card(root, 'page-card', 40);
-  const grid = add(box, el('div', 'medal-grid'));
-  const reached = medalsReached().map(function (medal) {
+  const reachedList = medalsReached();
+  const reachedSet = new Set(reachedList.map(function (medal) {
     return medal.key;
-  });
+  }));
+  const totalCount = MEDAL_GROUPS.reduce(function (sum, group) {
+    return sum + group.list.length;
+  }, 0);
+  const earnedCount = reachedList.length;
+  const pct = totalCount > 0 ? Math.round((earnedCount * 100) / totalCount) : 0;
 
-  for (const [kind, list] of [['days', MEDAL_DAYS], ['feeds', MEDAL_FEEDS]]) {
-    for (const count of list) {
-      const key = (kind === 'days' ? 'd' : 'f') + count;
-      const cell = add(grid, el('div', reached.indexOf(key) >= 0 ? '' : 'locked'));
+  const summary = card(root, 'page-card medal-summary', 30);
+  const sumTop = add(summary, el('div', 'medal-cat-head'));
 
-      cell.insertAdjacentHTML('beforeend', medalSvg(String(count)));
-      label(cell, 'small muted', kind === 'days'
-        ? T(`days`, `dias`, `días`, `jours`, `Tage`, `giorni`)
-        : T(`feeds`, `mamadas`, `tomas`, `tétées`, `Mahlzeiten`, `poppate`));
+  add(sumTop, el('span', 'body', T('Your medals', 'As tuas medalhas', 'Tus medallas', 'Tes médailles', 'Deine Medaillen', 'Le tue medaglie')));
+  add(sumTop, el('span', 'body primary-text', `${earnedCount} / ${totalCount}`));
+
+  const bar = add(summary, el('div', 'medal-progress-bar'));
+  const fill = add(bar, el('div', 'medal-progress-fill'));
+
+  fill.style.width = `${pct}%`;
+  label(summary, 'small muted', T(
+    `${pct}% unlocked · tap any shining medal to read its message`,
+    `${pct}% desbloqueadas · toca numa medalha para ler a mensagem`,
+    `${pct}% desbloqueadas · toca una medalla para leer su mensaje`,
+    `${pct}% débloquées · touche une médaille pour lire son message`,
+    `${pct}% freigeschaltet · tippe eine Medaille an`,
+    `${pct}% sbloccate · tocca una medaglia per leggere il messaggio`
+  ));
+
+  let delay = 50;
+
+  for (const group of MEDAL_GROUPS) {
+    const current = medalCurrentValue(group.kind);
+    const groupEarned = group.list.filter(function (count) {
+      return reachedSet.has(group.prefix + count);
+    }).length;
+    const box = card(root, 'page-card medal-cat-card', Math.min(delay, 220));
+    const head = add(box, el('div', 'medal-cat-head'));
+
+    add(head, el('span', 'body', medalCategoryTitle(group.kind)));
+    add(head, el('span', 'small muted', `${groupEarned} / ${group.list.length}`));
+
+    const grid = add(box, el('div', 'medal-grid'));
+    const unit = medalUnit(group.kind);
+
+    for (const count of group.list) {
+      const key = group.prefix + count;
+      const unlocked = reachedSet.has(key);
+      const cell = add(grid, el(unlocked ? 'button' : 'div', 'medal-cell' + (unlocked ? ' unlocked' : ' locked')));
+
+      if (unlocked) {
+        cell.type = 'button';
+        cell.addEventListener('click', function () {
+          clickSound();
+          const medalObj = { key: key, kind: group.kind, count: count, ribbonA: group.ribbonA, ribbonB: group.ribbonB };
+          const text = medalText(medalObj);
+
+          alertShow(MOOD_HAPPY, text.title, text.body, T('Yay!', 'Viva!', '¡Bien!', 'Youpi !', 'Juhu!', 'Evviva!'), alertDismiss);
+          const modalCard = alertBox.querySelector('.modal');
+
+          if (modalCard) {
+            modalCard.classList.add('party');
+            modalCard.insertAdjacentHTML('afterbegin', medalSvg(String(count), group.ribbonA, group.ribbonB));
+          }
+        });
+      }
+      cell.insertAdjacentHTML('beforeend', medalSvg(String(count), group.ribbonA, group.ribbonB));
+      label(cell, 'small muted', unit);
+      if (!unlocked) {
+        label(cell, 'medal-hint', `${Math.min(current, count)} / ${count}`);
+      }
     }
+    delay += 25;
   }
 }
 

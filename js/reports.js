@@ -1626,9 +1626,7 @@ function historyMainPdf(face) {
     report.para(`${T(`Worth showing the doctor`, `Para mostrar ao pediatra`, `Para enseñar al pediatra`, `À montrer au pédiatre`, `Dem Kinderarzt zeigen`, `Da mostrare al pediatra`)}: ${warnParts.join(' · ')}`, 9, '#b02e20', true);
   }
 
-  const medals = medalsReached().map(function (medal) {
-    return medal.kind === 'days' ? `${medal.count} ${T(`days`, `dias`, `días`, `jours`, `Tage`, `giorni`)}` : `${medal.count} ${T(`feeds`, `mamadas`, `tomas`, `tétées`, `Mahlzeiten`, `poppate`)}`;
-  });
+  const medals = medalsReached().map(medalShortLabel);
 
   if (medals.length) {
     report.para(`${T(`Medals`, `Medalhas`, `Medallas`, `Médailles`, `Medaillen`, `Medaglie`)}: ${medals.join(', ')}`, 9.5, '#8a3a5c', true);

@@ -2,7 +2,7 @@
 // Baby Feed Care service worker: keeps an offline copy of the app files so it opens without
 // the server (away from home, server off), and shows the notifications the server pushes.
 // User data lives in localStorage and syncs on the next connection; /api/ is never cached.
-const APP_CACHE = 'babycare-app-v3';
+const APP_CACHE = 'babycare-app-v4';
 const PAGE_WAIT_MS = 3500;
 const APP_ASSETS = [
   '',
@@ -19,6 +19,7 @@ const APP_ASSETS = [
   'js/tracking.js',
   'js/reports.js',
   'js/night-sync.js',
+  'js/games.js',
   'js/settings.js',
 ];
 
