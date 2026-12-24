@@ -9,7 +9,7 @@ Two **zero-dependency** files (no `npm install` needed), Node.js 12 or newer:
 
 ## 1. Plug into your existing Node server
 
-Copy `babycare-api.js` next to your server and `index.html` into the folder it serves.
+Copy `babycare-api.js` next to your server and `index.html`, `sw.js`, `css/`, and `js/` into the folder it serves.
 Add **two lines** to your server code:
 
 ```js
@@ -49,9 +49,8 @@ bash scripts/make-certs.sh ./data/tls babycare 192.168.1.179
 node node/babycare-server.js --port 8080 --data ./data --cert ./data/tls/server.crt --key ./data/tls/server.key --https-port 8443
 ```
 
-The standalone server also serves `/sw.js` (extracted from `index.html`), which caches the app for
-offline use (HTTPS only). If you use your own server, serve the `<script type="text/plain" id="sw-source">`
-block from `index.html` as `/sw.js` in the same folder.
+The standalone server also serves `/sw.js`, which caches the app files for
+offline use (HTTPS only). If you use your own server, serve `sw.js` alongside `index.html` in the same folder.
 
 `make-certs.sh` uses only `openssl` (available on Raspberry Pi OS, Linux, macOS, and Git Bash). Phones
 download the local CA from `http://<server>:8080/ca.crt` and trust it once (see Settings → Keep the

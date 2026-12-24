@@ -2,14 +2,14 @@
 """
 Serves the Baby Feed Care web app on the local network as http://babycare.local
 
-- The app: index.html holds everything (fonts, art, icons, manifest); fonts/ only has the licence.
+- The app: `index.html`, `sw.js`, `css/`, `js/` (art, icons, embedded fonts); `fonts/` has the licence.
 - Accounts and synced data under /api (see accounts.py), kept in --data.
 - HTTPS beside HTTP (see certs.py): phones that trust the local authority
   (/ca.crt) get a secure page, which can keep the screen on.
 - Optionally a name every phone already trusts (see publiccert.py): <name>.duckdns.org with a
   Let's Encrypt certificate, so https works without installing anything on the phones.
-- Notifications on the phone's notification bar while the app is closed (see push.py): the
-  service worker /sw.js is the <script id="sw-source"> block of index.html.
+- Notifications on the phone's notification bar while the app is closed (see push.py): served with
+  the standalone service worker `sw.js` and icon extracted from `index.html` (`/push-icon.png`).
 - Announces the name "<name>.local" over mDNS with python-zeroconf (Windows),
   or leaves that to avahi when started with --no-mdns (Raspberry Pi).
 
@@ -45,10 +45,9 @@ import push  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Files the browser may see. Everything else (server scripts, CLAUDE.md, ...) is hidden.
-PUBLIC_DIRS = ('fonts/',)
-PUBLIC_FILES = ('index.html',)
+PUBLIC_DIRS = ('fonts/', 'css/', 'js/')
+PUBLIC_FILES = ('index.html', 'sw.js')
 BODY_MAX_BYTES = 4_200_000
-SW_SOURCE = re.compile(r'<script type="text/plain" id="sw-source">(.*?)</script>', re.S)
 TOUCH_ICON = re.compile(r'id="app-touch-icon" href="data:image/png;base64,([A-Za-z0-9+/=]+)"')
 
 
@@ -259,14 +258,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _send_from_index(self, route):
-        # The service worker and the notification icon live inside index.html
-        if route == '/sw.js':
-            source = from_index(self.directory, SW_SOURCE)
-            if source is None:
-                self.send_error(404)
-                return
-            self._send_bytes(source.encode('utf-8'), 'text/javascript; charset=utf-8')
-            return
+        # The notification icon lives inside index.html as app-touch-icon
         icon = from_index(self.directory, TOUCH_ICON)
         if icon is None:
             self.send_error(404)
@@ -280,7 +272,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self._route() == '/ca.crt':
             self._send_ca()
             return
-        if self._route() in ('/sw.js', '/push-icon.png'):
+        if self._route() == '/push-icon.png':
             self._send_from_index(self._route())
             return
         if not self._public():

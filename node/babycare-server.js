@@ -42,6 +42,10 @@ const NAME = option('name', 'babycare');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
   '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -58,7 +62,7 @@ function send(res, status, type, body, extra) {
   res.end(body);
 }
 
-// Only index.html (everything is inside it), the font licence and the authority certificate
+// Only index.html, sw.js, css/, js/, the font licence and the authority certificate
 function serveFile(req, res) {
   let route = '';
 
@@ -77,27 +81,33 @@ function serveFile(req, res) {
   let file = null;
   let extra = { 'Cache-Control': 'no-cache' };
 
-  // The service worker (offline copy of the app, notifications) and its icon live inside index.html
-  if (route === '/sw.js' || route === '/push-icon.png') {
+  // The notification icon lives inside index.html
+  if (route === '/push-icon.png') {
     fs.readFile(path.join(ROOT, 'index.html'), 'utf8', (error, html) => {
-      const found = error ? null : route === '/sw.js'
-        ? /<script type="text\/plain" id="sw-source">([\s\S]*?)<\/script>/.exec(html)
-        : /id="app-touch-icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/.exec(html);
+      const found = error ? null : /id="app-touch-icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/.exec(html);
 
       if (!found) {
         send(res, 404, 'text/plain', 'Not found');
         return;
       }
-      if (route === '/sw.js') {
-        send(res, 200, 'text/javascript; charset=utf-8', found[1], extra);
-      } else {
-        send(res, 200, 'image/png', Buffer.from(found[1], 'base64'), extra);
-      }
+      send(res, 200, 'image/png', Buffer.from(found[1], 'base64'), extra);
     });
     return;
   }
   if (route === '/' || route === '/index.html') {
     file = path.join(ROOT, 'index.html');
+  } else if (route === '/sw.js') {
+    file = path.join(ROOT, 'sw.js');
+  } else if (route.startsWith('/css/') || route.startsWith('/js/')) {
+    if (!route.includes('..') && !route.includes('\\')) {
+      const dir = route.startsWith('/css/') ? 'css' : 'js';
+      const baseDir = path.join(ROOT, dir);
+      const candidate = path.resolve(ROOT, route.slice(1));
+
+      if (candidate.startsWith(baseDir + path.sep)) {
+        file = candidate;
+      }
+    }
   } else if (route === '/fonts/Fredoka-OFL.txt') {
     file = path.join(ROOT, 'fonts', 'Fredoka-OFL.txt');
   } else if (route === '/ca.crt' && CA) {

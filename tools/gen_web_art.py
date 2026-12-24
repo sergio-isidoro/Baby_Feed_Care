@@ -8,7 +8,7 @@ matches the device. Coloured pictures become RGBA PNGs; one-colour icons
 become white PNGs whose alpha the page uses as a CSS mask, tinted like ui_icon().
 
 The result replaces the block between "// @@ART-BEGIN" and "// @@ART-END"
-in index.html:  ART (name -> data URL), ART_SIZE (name -> 1x width, height)
+in js/art.js:  ART (name -> data URL), ART_SIZE (name -> 1x width, height)
 and ART_MASK (names of the one-colour icons).
 
 Usage:
@@ -27,7 +27,7 @@ from multiprocessing import Pool
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_GEN = os.path.join(os.path.dirname(ROOT), 'Baby_Feed', 'tools', 'gen_art.py')
-PAGE = os.path.join(ROOT, 'index.html')
+PAGE = os.path.join(ROOT, 'js', 'art.js')
 
 gen = None
 SCALE = 3
@@ -109,7 +109,7 @@ def main():
     end = page.index('// @@ART-END') + len('// @@ART-END')
     page = page[:start] + block + page[end:]
     open(PAGE, 'w', encoding='utf-8', newline='\n').write(page)
-    print('index.html updated: %d images' % len(art))
+    print('js/art.js updated: %d images' % len(art))
 
 
 if __name__ == '__main__':

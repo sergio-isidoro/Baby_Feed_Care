@@ -48,9 +48,11 @@ lan_ip() {
 
 copy_app() {
     [ -f "$SRC_DIR/index.html" ] || die "index.html not found in $SRC_DIR"
-    install -d -m 755 "$PREFIX" "$PREFIX/server" "$PREFIX/fonts"
-    # Everything the page needs is inside index.html; fonts/ only holds the font licence
-    install -m 644 "$SRC_DIR/index.html" "$PREFIX/"
+    install -d -m 755 "$PREFIX" "$PREFIX/css" "$PREFIX/js" "$PREFIX/server" "$PREFIX/fonts"
+    # Static web app files (no build step)
+    install -m 644 "$SRC_DIR/index.html" "$SRC_DIR/sw.js" "$PREFIX/"
+    install -m 644 "$SRC_DIR"/css/* "$PREFIX/css/"
+    install -m 644 "$SRC_DIR"/js/* "$PREFIX/js/"
     rm -rf "$PREFIX/icons" "$PREFIX/manifest.webmanifest"
     install -m 644 "$SRC_DIR"/fonts/* "$PREFIX/fonts/"
     install -m 755 "$SRC_DIR/server/babycare_server.py" "$PREFIX/server/"

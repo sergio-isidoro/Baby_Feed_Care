@@ -7,8 +7,9 @@ charts, milk pumping & stock, reminders, diary, sleep sounds, 24H / AM-PM time f
 multi-phone sync, and Web Push notifications — in **six languages** (English, Portuguese, Spanish,
 French, German, and Italian).
 
-**Everything lives in a single file: `index.html`** (fonts, art, icons, and install manifest).
-Any static web server or file host can serve it — just copy that one file.
+**Zero build step, zero dependencies:** clean static files — `index.html`, `css/app.css`,
+`js/manifest.js`, `js/art.js`, `js/app.js`, and `sw.js` (embedded Fredoka fonts, art, and icons).
+Any static web server can serve this folder directly.
 
 | Served by | What works |
 |---|---|
