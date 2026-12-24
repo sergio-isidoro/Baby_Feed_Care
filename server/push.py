@@ -24,7 +24,7 @@ import urllib.request
 from accounts import ApiError, _read_json, _write_json
 
 SUBS_PER_USER = 10
-EVENTS_PER_USER = 12
+EVENTS_PER_USER = 24
 TEXT_MAX = 200
 CHECK_EVERY_S = 5
 PUSH_TTL_S = 3600

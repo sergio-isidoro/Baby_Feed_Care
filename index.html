@@ -824,6 +824,26 @@ img {
   width: 4px;
 }
 
+.chip.chip-vitd {
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.chip.chip-vitd.done .icon {
+  color: #e89b1c;
+}
+
+.chip.chip-vitd.pending .icon {
+  opacity: 0.45;
+  color: var(--muted);
+}
+
+.chip.chip-vitd.pending span:last-child {
+  color: var(--muted);
+}
+
 .home-tip {
   grid-area: tip;
   padding: 0 4px;
@@ -1669,6 +1689,177 @@ img {
 }
 
 .cal-foot .btn {
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+
+.time-pick-btn .date-pick-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.time-pick-btn .date-pick-ico .icon,
+.time-pick-btn .date-pick-ico .icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.time-pop {
+  width: min(310px, 100%);
+  gap: 12px;
+}
+
+.time-preview {
+  text-align: center;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--primary);
+  padding: 2px 0;
+}
+
+.time-steppers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.time-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.time-col .time-val {
+  min-width: 56px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.time-sep {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--muted);
+  padding-top: 2px;
+}
+
+.time-ampm {
+  margin-left: 4px;
+  width: auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+}
+
+.time-ampm .btn {
+  min-height: 34px;
+  padding: 2px 10px;
+  font-size: 13px;
+}
+
+.time-quick {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.time-quick .btn {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 13px;
+}
+
+.vitd-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.vitd-summary-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vitd-summary-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vitd-summary-title .icon,
+.vitd-summary-title .icon svg {
+  width: 22px;
+  height: 22px;
+  color: #e89b1c;
+}
+
+.vitd-week {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vitd-week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.vitd-week-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  opacity: 0.45;
+  box-sizing: border-box;
+}
+
+.vitd-week-dot.done {
+  background: #e89b1c;
+  border-color: #e89b1c;
+  opacity: 1;
+}
+
+.log-row.vitd-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.log-row.vitd-row .icon,
+.log-row.vitd-row .icon svg {
+  width: 20px;
+  height: 20px;
+  color: #e89b1c;
+  flex-shrink: 0;
+}
+
+.log-row.vitd-row .total {
+  margin-left: auto;
+}
+
+.vitd-given-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.vitd-given-row .btn {
   min-height: 36px;
   padding: 4px 14px;
   font-size: 14px;
@@ -2921,11 +3112,32 @@ div.breast {
 
 .segment.log-tabs .btn {
   flex: 1 1 auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   padding-left: 6px;
   padding-right: 6px;
+}
+
+.segment.log-tabs .btn.log-tab-vitd {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.segment.log-tabs .btn.log-tab-vitd .icon,
+.segment.log-tabs .btn.log-tab-vitd .icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.segment.log-tabs .btn.log-tab-vitd.vitd-done:not(.on) .icon {
+  color: #e89b1c;
 }
 
 @media (max-width: 420px) {
@@ -2934,6 +3146,11 @@ div.breast {
     padding-left: 5px;
     padding-right: 5px;
   }
+
+  .segment.log-tabs .btn.log-tab-vitd {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
 }
 
 @media (max-width: 360px) {
@@ -2941,6 +3158,11 @@ div.breast {
     font-size: 11px;
     padding-left: 3px;
     padding-right: 3px;
+  }
+
+  .segment.log-tabs .btn.log-tab-vitd {
+    padding-left: 5px;
+    padding-right: 5px;
   }
 }
 
@@ -5495,7 +5717,7 @@ const NAP_LENGTH = 1500;
 const DAY_LENGTH = 400;
 const WEEK_DAYS = 7;
 // The other logs, synced like feeds and naps (each record: id, mt, start = epoch seconds)
-const MORE_LENGTH = { growth: 120, bottles: 600, diary: 60, pump: 400, diapers: 800, mood: 800 };
+const MORE_LENGTH = { growth: 120, bottles: 600, diary: 60, pump: 400, diapers: 800, mood: 800, vitd: 400 };
 const WATER_GOAL = 8;
 const APP_MIN_NAP_S = 60;
 const APP_MAX_FEED_MIN = 120;
@@ -6916,6 +7138,8 @@ function icon(name) {
     moon: '<path d="M13.6 3.2a8.8 8.8 0 1 0 7.2 13.8 7.2 7.2 0 0 1-7.2-13.8z"/><path d="M18 4.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
     pump: '<path d="M12 2.5C9 6.6 5.5 10.6 5.5 14.5a6.5 6.5 0 0 0 13 0c0-3.9-3.5-7.9-6.5-12zm-2.2 13.3a2.6 2.6 0 0 1-1.6-2.4c0-.5.4-.9.9-.9s.9.4.9.9c0 .4.2.7.5.8.4.2.6.7.4 1.2s-.7.6-1.1.4z" fill-rule="evenodd"/>',
     mood: '<circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/><path d="M8.5 14.6c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    clock: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    vitd: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
   };
   const span = el('span', 'icon');
 
@@ -9428,6 +9652,18 @@ function homeTick() {
   refs.wet.textContent = String(today.wet);
   refs.dirty.textContent = String(today.dirty);
   refs.sleep.textContent = clockFormatDuration(today.sleepSeconds + napNow);
+  if (refs.vitdChip) {
+    const vitdDay = todayNumber();
+    const vitdToday = vitdGiven(vitdDay);
+    const vitdTs = vitdTimeForDay(vitdDay);
+
+    refs.vitdChip.classList.toggle('done', vitdToday);
+    refs.vitdChip.classList.toggle('pending', !vitdToday);
+    refs.vitd.textContent = vitdToday ? 'D ✓' : 'D –';
+    refs.vitdChip.setAttribute('title', vitdToday
+      ? (vitdTs ? `${T('Vitamin D', 'Vitamina D', 'Vitamina D', 'Vitamine D', 'Vitamin D', 'Vitamina D')} · ${timeOf(vitdTs)}` : `${T('Vitamin D', 'Vitamina D', 'Vitamina D', 'Vitamine D', 'Vitamin D', 'Vitamina D')} ✓`)
+      : T('Vitamin D', 'Vitamina D', 'Vitamina D', 'Vitamine D', 'Vitamin D', 'Vitamina D'));
+  }
 
   // The message for mum comes first; the other pop-ups wait until it is closed
   const mumNow = homeTickCount >= 1 && mumWelcomeCheck();
@@ -9692,6 +9928,17 @@ function homeShow() {
   image(sleep, 'art_zzz');
   refs.sleep = add(sleep, el('span', '', ''));
 
+  const vitdChip = pop(add(chips, el('button', 'chip chip-vitd')), 160);
+
+  vitdChip.type = 'button';
+  vitdChip.appendChild(icon('vitd'));
+  refs.vitd = add(vitdChip, el('span', '', 'D –'));
+  refs.vitdChip = vitdChip;
+  vitdChip.addEventListener('click', function () {
+    clickSound();
+    vitdEditor(vitdEntryForDay(todayNumber()));
+  });
+
   refs.tip = label(root, 'small muted home-tip', '');
   // A new message for the mum every day of the year (not before the birth)
   refs.daily = babyBorn() ? mumDailyCard(root) : null;
@@ -9857,6 +10104,7 @@ const TAB_FEEDS = 0;
 const TAB_DIAPERS = 1;
 const TAB_MOOD = 2;
 const TAB_SLEEP = 3;
+const TAB_VITD = 4;
 const MAX_ROWS = 24;
 const CHART_HEIGHT = 50;
 const ADD_STEP_S = 300;
@@ -10557,6 +10805,14 @@ function historyShow() {
     button(tabs, i === logTab ? 'on' : '', names[i], tabCb(i));
   }
 
+  const vitdTabBtn = button(tabs, 'log-tab-vitd' + (logTab === TAB_VITD ? ' on' : '') + (vitdGiven(todayNumber()) ? ' vitd-done' : ''), undefined, tabCb(TAB_VITD));
+  const vitdLabel = T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`);
+
+  vitdTabBtn.setAttribute('aria-label', vitdLabel);
+  vitdTabBtn.setAttribute('title', vitdLabel);
+  vitdTabBtn.appendChild(icon('vitd'));
+  add(vitdTabBtn, el('span', '', 'D'));
+
   const summary = card(root, 'log-summary', 0);
   const list = pop(add(root, el('div', 'log-list')), 60);
 
@@ -10567,6 +10823,8 @@ function historyShow() {
     showMood(summary, list);
   } else if (logTab === TAB_SLEEP) {
     showSleep(summary, list);
+  } else if (logTab === TAB_VITD) {
+    showVitd(summary, list);
   } else {
     showFeeds(summary, list);
   }
@@ -13860,7 +14118,7 @@ function voiceRun(action, phrase) {
     if (vitdGiven(today)) {
       return T(`Vitamin D already logged today`, `Vitamina D já registada hoje`, `Vitamina D ya anotada hoy`, `Vitamine D déjà notée aujourd'hui`, `Vitamin D heute schon eingetragen`, `Vitamina D già segnata oggi`);
     }
-    markSet('vitd:' + today, 1);
+    vitdSave(clockNow(), null);
     happySound();
     refresh();
     return T(`Vitamin D given today ✓`, `Vitamina D dada hoje ✓`, `Vitamina D dada hoy ✓`, `Vitamine D donnée aujourd'hui ✓`, `Vitamin D heute gegeben ✓`, `Vitamina D data oggi ✓`);
@@ -14892,12 +15150,105 @@ function vaccineName(vaccine) {
   return T(`Vaccines ${vaccine.months === 0 ? 'at birth' : 'at ' + ageWords(vaccine.months)}`, `Vacinas ${vaccine.months === 0 ? 'ao nascer' : 'dos ' + ageWords(vaccine.months)}`, `Vacunas ${vaccine.months === 0 ? 'al nacer' : 'de los ' + ageWords(vaccine.months)}`, `Vaccins ${vaccine.months === 0 ? 'de naissance' : 'des ' + ageWords(vaccine.months)}`, `Impfungen ${vaccine.months === 0 ? 'bei Geburt' : 'mit ' + ageWords(vaccine.months)}`, `Vaccini ${vaccine.months === 0 ? 'alla nascita' : 'dei ' + ageWords(vaccine.months)}`);
 }
 
+function vitdEntryForDay(day) {
+  for (const record of moreList('vitd')) {
+    if (clockDayNumber(record.start) === day) {
+      return record;
+    }
+  }
+  return null;
+}
+
+function vitdTimeForDay(day) {
+  const entry = vitdEntryForDay(day);
+
+  if (entry !== null) {
+    return entry.start;
+  }
+  const value = Number(markGet('vitd:' + day, 0));
+
+  return value > 1000000000 ? value : 0;
+}
+
 function vitdGiven(day) {
-  return markGet('vitd:' + day, 0) !== 0;
+  return vitdEntryForDay(day) !== null || markGet('vitd:' + day, 0) !== 0;
+}
+
+function vitdAllEntries() {
+  const result = [];
+  const seenDays = {};
+
+  for (const record of moreList('vitd')) {
+    const day = clockDayNumber(record.start);
+
+    if (seenDays[day]) {
+      continue;
+    }
+    seenDays[day] = true;
+    result.push({ id: record.id, start: record.start, day: day, legacy: false });
+  }
+  for (const [key, entry] of Object.entries(marks)) {
+    if (!key.startsWith('vitd:') || !entry || !entry.v) {
+      continue;
+    }
+    const day = Number(key.slice(5));
+
+    if (!Number.isFinite(day) || seenDays[day]) {
+      continue;
+    }
+    const value = Number(entry.v);
+
+    seenDays[day] = true;
+    result.push({ id: null, start: value > 1000000000 ? value : 0, day: day, legacy: true });
+  }
+  result.sort(function (a, b) {
+    if (b.day !== a.day) {
+      return b.day - a.day;
+    }
+    return b.start - a.start;
+  });
+  return result;
+}
+
+function vitdSave(startEpoch, existingRecord) {
+  const newDay = clockDayNumber(startEpoch);
+  const existingId = existingRecord && existingRecord.id ? existingRecord.id : null;
+  const oldDay = existingRecord ? (existingRecord.start ? clockDayNumber(existingRecord.start) : existingRecord.day) : null;
+
+  if (oldDay !== null && oldDay !== newDay) {
+    markSet('vitd:' + oldDay, 0);
+  }
+  let targetId = existingId;
+
+  for (const record of moreList('vitd').slice()) {
+    if (clockDayNumber(record.start) === newDay && record.id !== existingId) {
+      if (targetId === null) {
+        targetId = record.id;
+      } else {
+        moreDelete('vitd', record.id);
+      }
+    }
+  }
+  const saved = moreSave('vitd', Object.assign({ start: startEpoch }, targetId ? { id: targetId } : {}));
+
+  markSet('vitd:' + newDay, startEpoch);
+  return saved;
+}
+
+function vitdDelete(record) {
+  if (!record) {
+    return;
+  }
+  const day = record.start ? clockDayNumber(record.start) : record.day;
+
+  if (record.id) {
+    moreDelete('vitd', record.id);
+  }
+  markSet('vitd:' + day, 0);
 }
 
 function vitdGiveCb() {
-  markSet('vitd:' + todayNumber(), 1);
+  vitdSave(clockNow(), null);
   happySound();
   alertClose();
   toast(T(`Vitamin D given today ✓`, `Vitamina D dada hoje ✓`, `Vitamina D dada hoy ✓`, `Vitamine D donnée aujourd'hui ✓`, `Vitamin D heute gegeben ✓`, `Vitamina D data oggi ✓`));
@@ -14915,10 +15266,14 @@ function reminderCheck() {
   const today = todayNumber();
   const hour = clockSplit(now).hour;
 
-  if (config.vitd_hour > 0 && hour >= config.vitd_hour && !vitdGiven(today) && phoneGet('vitd-asked') !== today) {
-    phoneSet('vitd-asked', today);
-    alertShow(MOOD_HAPPY, T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`), T(`Time for ${config.name}'s vitamin D drops.`, `Está na hora das gotinhas de vitamina D.`, `Es la hora de las gotitas de vitamina D.`, `C'est l'heure des gouttes de vitamine D.`, `Zeit für die Vitamin-D-Tropfen.`, `È l'ora delle gocce di vitamina D.`), T(`Given`, `Já dei`, `Ya se la di`, `C'est fait`, `Gegeben`, `Fatto`), vitdGiveCb, T(`Later`, `Depois`, `Después`, `Plus tard`, `Später`, `Dopo`), null);
-    return;
+  if (config.vitd_hour > 0 && hour >= config.vitd_hour && !vitdGiven(today)) {
+    const lastAsked = Number(phoneGet('vitd-asked-at') || 0);
+
+    if (lastAsked === 0 || clockDayNumber(lastAsked) !== today || (now - lastAsked) >= 3600) {
+      phoneSet('vitd-asked-at', now);
+      alertShow(MOOD_HAPPY, T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`), T(`Time for ${config.name}'s vitamin D drops.`, `Está na hora das gotinhas de vitamina D.`, `Es la hora de las gotitas de vitamina D.`, `C'est l'heure des gouttes de vitamine D.`, `Zeit für die Vitamin-D-Tropfen.`, `È l'ora delle gocce di vitamina D.`), T(`Given`, `Já dei`, `Ya se la di`, `C'est fait`, `Gegeben`, `Fatto`), vitdGiveCb, T(`Remind in 1h`, `Lembrar em 1h`, `Recordar en 1h`, `Rappeler dans 1h`, `In 1 Std. erinnern`, `Ricorda tra 1h`), null);
+      return;
+    }
   }
 
   const last = markGet('diaper_at', 0);
@@ -14955,19 +15310,35 @@ function reminderEvents(now, quiet) {
     return Math.floor(new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), hour, 0, 0).getTime() / 1000);
   };
 
-  let vitd = 0;
+  const VITD_FOLLOWUPS = 8;
+  const vitdSlots = [];
 
   if (config.setup_done !== 0 && config.vitd_hour > 0) {
-    vitd = at(today, config.vitd_hour);
-    if (vitd <= now || vitdGiven(today)) {
-      vitd = at(today + 1, config.vitd_hour);
+    if (vitdGiven(today)) {
+      vitdSlots.push(at(today + 1, config.vitd_hour));
+    } else {
+      for (let h = config.vitd_hour; h <= 23; h++) {
+        const ts = at(today, h);
+
+        if (ts > now) {
+          vitdSlots.push(ts);
+        }
+      }
+      if (vitdSlots.length === 0) {
+        vitdSlots.push(at(today + 1, config.vitd_hour));
+      }
     }
   }
-  events.push(Object.assign({ id: 'vitd', at: vitd * 1000 }, vitd ? {
-    title: T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`),
-    body: T(`Time for the vitamin D drops.`, `Está na hora das gotinhas de vitamina D.`, `Es la hora de las gotitas de vitamina D.`, `C'est l'heure des gouttes de vitamine D.`, `Zeit für die Vitamin-D-Tropfen.`, `È l'ora delle gocce di vitamina D.`),
-    silent: quiet(vitd),
-  } : {}));
+  for (let i = 0; i <= VITD_FOLLOWUPS; i++) {
+    const ts = vitdSlots[i] || 0;
+    const id = i === 0 ? 'vitd' : `vitd_${i}`;
+
+    events.push(Object.assign({ id: id, at: ts * 1000 }, ts ? {
+      title: T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`),
+      body: T(`Time for the vitamin D drops.`, `Está na hora das gotinhas de vitamina D.`, `Es la hora de las gotitas de vitamina D.`, `C'est l'heure des gouttes de vitamine D.`, `Zeit für die Vitamin-D-Tropfen.`, `È l'ora delle gocce di vitamina D.`),
+      silent: quiet(ts),
+    } : {}));
+  }
 
   const last = markGet('diaper_at', 0);
   let diaper = config.setup_done !== 0 && config.diaper_hours > 0 && last > 0 ? last + config.diaper_hours * 3600 : 0;
@@ -15029,8 +15400,20 @@ function remindersShow(root) {
   button(hourRow, 'soft round', '−', stepHour(-1));
   hourRow.appendChild(hourValue);
   button(hourRow, 'soft round', '+', stepHour(1));
+  if (config.vitd_hour > 0) {
+    label(vit, 'small muted', T(`If logged early, today's alert is turned off; otherwise it reminds every 1h.`, `Se registada antes, o alerta de hoje é desativado; senão relembra a cada 1h.`, `Si se anota antes, se desactiva el aviso de hoy; si no, recuerda cada 1h.`, `Si notée avant, l'alerte du jour est coupée ; sinon rappel toutes les 1h.`, `Bei früherer Gabe entfällt der heutige Hinweis; sonst jede Std. erinnern.`, `Se segnata prima, l'avviso di oggi si spegne; altrimenti ricorda ogni 1h.`));
+  }
   if (vitdGiven(today)) {
-    label(vit, 'small primary-text', T(`Given today ✓`, `Dada hoje ✓`, `Dada hoy ✓`, `Donnée aujourd'hui ✓`, `Heute gegeben ✓`, `Data oggi ✓`));
+    const vitdRow = add(vit, el('div', 'vitd-given-row'));
+    const vitdTs = vitdTimeForDay(today);
+
+    label(vitdRow, 'small primary-text', vitdTs
+      ? T(`Given today · ${timeOf(vitdTs)} ✓`, `Dada hoje · ${timeOf(vitdTs)} ✓`, `Dada hoy · ${timeOf(vitdTs)} ✓`, `Donnée aujourd'hui · ${timeOf(vitdTs)} ✓`, `Heute gegeben · ${timeOf(vitdTs)} ✓`, `Data oggi · ${timeOf(vitdTs)} ✓`)
+      : T(`Given today ✓`, `Dada hoje ✓`, `Dada hoy ✓`, `Donnée aujourd'hui ✓`, `Heute gegeben ✓`, `Data oggi ✓`));
+    button(vitdRow, 'soft', T(`Edit`, `Editar`, `Editar`, `Modifier`, `Bearbeiten`, `Modifica`), function () {
+      clickSound();
+      vitdEditor(vitdEntryForDay(today) || { id: null, start: vitdTs, day: today, legacy: true });
+    });
   } else {
     button(vit, 'primary', T(`Given today`, `Dei hoje`, `Dada hoy`, `Donnée aujourd'hui`, `Heute gegeben`, `Data oggi`), vitdGiveCb);
   }
@@ -15246,6 +15629,135 @@ function openDatePicker(currentIso, maxIso, onPick) {
   render();
 }
 
+// Custom time picker respecting config.clock_12h (24H vs 12H AM/PM) everywhere
+function openTimePicker(currentHHMM, onPick) {
+  const nowParts = clockSplit(clockNow());
+  const parsed = /^(\d{1,2}):(\d{2})/.exec(String(currentHHMM || ''));
+  let hour = parsed ? clamp(Number(parsed[1]), 0, 23) : nowParts.hour;
+  let minute = parsed ? clamp(Number(parsed[2]), 0, 59) : nowParts.minute;
+  const is12 = Boolean(config && config.clock_12h);
+  const backdrop = add(document.body, el('div', 'cal-backdrop'));
+  const pop = add(backdrop, el('div', 'cal-pop time-pop'));
+
+  const preview = label(pop, 'time-preview', '');
+  const steppers = add(pop, el('div', 'time-steppers'));
+
+  const hourCol = add(steppers, el('div', 'time-col'));
+  const hourUp = button(hourCol, 'soft round', '+', null);
+  const hourVal = label(hourCol, 'time-val', '');
+  const hourDown = button(hourCol, 'soft round', '−', null);
+
+  label(steppers, 'time-sep', ':');
+
+  const minCol = add(steppers, el('div', 'time-col'));
+  const minUp = button(minCol, 'soft round', '+', null);
+  const minVal = label(minCol, 'time-val', '');
+  const minDown = button(minCol, 'soft round', '−', null);
+
+  let amBtn = null;
+  let pmBtn = null;
+
+  if (is12) {
+    const ampm = add(steppers, el('div', 'segment time-ampm'));
+
+    amBtn = button(ampm, '', 'AM', function () {
+      clickSound();
+      if (hour >= 12) {
+        hour -= 12;
+        paint();
+      }
+    });
+    pmBtn = button(ampm, '', 'PM', function () {
+      clickSound();
+      if (hour < 12) {
+        hour += 12;
+        paint();
+      }
+    });
+  }
+
+  const quickRow = add(pop, el('div', 'time-quick'));
+  const quickBtns = {};
+
+  for (const m of [0, 15, 30, 45]) {
+    quickBtns[m] = button(quickRow, 'soft', `:${pad2(m)}`, function () {
+      clickSound();
+      minute = m;
+      paint();
+    });
+  }
+
+  const foot = add(pop, el('div', 'cal-foot'));
+
+  function close() {
+    backdrop.remove();
+  }
+
+  function paint() {
+    preview.textContent = formatClock(hour, minute);
+    hourVal.textContent = is12 ? String(hour % 12 || 12) : pad2(hour);
+    minVal.textContent = pad2(minute);
+    if (amBtn && pmBtn) {
+      amBtn.classList.toggle('on', hour < 12);
+      pmBtn.classList.toggle('on', hour >= 12);
+    }
+    for (const [m, btn] of Object.entries(quickBtns)) {
+      const active = Number(m) === minute;
+
+      btn.classList.toggle('primary', active);
+      btn.classList.toggle('soft', !active);
+    }
+  }
+
+  function stepHour(delta) {
+    clickSound();
+    if (is12) {
+      const pm = hour >= 12;
+      const h12 = ((hour % 12) + 12 + delta) % 12;
+
+      hour = pm ? h12 + 12 : h12;
+    } else {
+      hour = (hour + 24 + delta) % 24;
+    }
+    paint();
+  }
+
+  function stepMin(delta) {
+    clickSound();
+    minute = (minute + 60 + delta) % 60;
+    paint();
+  }
+
+  holdRepeat(hourUp, function () { stepHour(1); });
+  holdRepeat(hourDown, function () { stepHour(-1); });
+  holdRepeat(minUp, function () { stepMin(1); });
+  holdRepeat(minDown, function () { stepMin(-1); });
+
+  backdrop.addEventListener('click', function (event) {
+    if (event.target === backdrop) {
+      close();
+    }
+  });
+  button(foot, 'soft', T(`Now`, `Agora`, `Ahora`, `Maintenant`, `Jetzt`, `Ora`), function () {
+    clickSound();
+    const cur = clockSplit(clockNow());
+
+    hour = cur.hour;
+    minute = cur.minute;
+    paint();
+  });
+  button(foot, 'soft', wordCancel(), function () {
+    clickSound();
+    close();
+  });
+  button(foot, 'primary', T(`OK`, `OK`, `OK`, `OK`, `OK`, `OK`), function () {
+    clickSound();
+    onPick(`${pad2(hour)}:${pad2(minute)}`);
+    close();
+  });
+  paint();
+}
+
 function inputField(parent, title, type, value, attributes) {
   const box = add(parent, el('label', 'field'));
 
@@ -15278,6 +15790,43 @@ function inputField(parent, title, type, value, attributes) {
       openDatePicker(hidden.value, hidden.getAttribute('max') || '', function (picked) {
         hidden.value = picked;
         syncLabel();
+        hidden.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+    return hidden;
+  }
+
+  if (type === 'time') {
+    const hidden = add(box, el('input'));
+    const btn = add(box, el('button', 'text-input date-input date-pick-btn time-pick-btn'));
+    const textEl = add(btn, el('span', '', ''));
+    const icoWrap = add(btn, el('span', 'date-pick-ico'));
+
+    icoWrap.appendChild(icon('clock'));
+    hidden.type = 'hidden';
+    btn.type = 'button';
+    for (const [key, val] of Object.entries(attributes || {})) {
+      if (key === 'class') {
+        btn.className = `${val} date-pick-btn time-pick-btn`;
+      } else {
+        hidden.setAttribute(key, val);
+      }
+    }
+
+    const syncLabel = function () {
+      const m = /^(\d{1,2}):(\d{2})/.exec(String(hidden.value || ''));
+
+      textEl.textContent = m ? formatClock(Number(m[1]), Number(m[2])) : '--:--';
+    };
+
+    hidden.value = value === undefined || value === null ? '' : String(value);
+    syncLabel();
+    btn.addEventListener('click', function () {
+      clickSound();
+      openTimePicker(hidden.value, function (picked) {
+        hidden.value = picked;
+        syncLabel();
+        hidden.dispatchEvent(new Event('input', { bubbles: true }));
         hidden.dispatchEvent(new Event('change', { bubbles: true }));
       });
     });
@@ -15664,6 +16213,11 @@ function homeMoodCb() {
   moodEditor(null);
 }
 
+function homeVitdCb() {
+  clickSound();
+  vitdEditor(null);
+}
+
 function homeAddLogCb() {
   clickSound();
   homeAddLogMenu();
@@ -15681,10 +16235,136 @@ function homeAddLogMenu() {
   buttonIcon(menu, 'soft body home-menu-btn', 'diaper', T(`Diaper`, `Fralda`, `Pañal`, `Couche`, `Windel`, `Pannolino`), homeDiaperCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'mood', T(`Mood`, `Disposição`, `Ánimo`, `Humeur`, `Befinden`, `Umore`), homeMoodCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'moon', T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`), homeSleepLogCb);
+  buttonIcon(menu, 'soft body home-menu-btn', 'vitd', T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`), homeVitdCb);
 
   const buttons = add(panel, el('div', 'modal-buttons'));
 
   button(buttons, 'soft', wordCancel(), alertClose);
+}
+
+function vitdEditor(existing) {
+  const editing = existing !== undefined && existing !== null;
+  const panel = modal('edit');
+  const now = clockNow();
+  const baseEpoch = editing
+    ? (existing.start || Math.floor(new Date(new Date(existing.day * 86400000 + 12 * 3600000).getUTCFullYear(), new Date(existing.day * 86400000 + 12 * 3600000).getUTCMonth(), new Date(existing.day * 86400000 + 12 * 3600000).getUTCDate(), 12, 0, 0).getTime() / 1000))
+    : now;
+  const today = localDateInputValue(now);
+
+  label(panel, 'title center', editing
+    ? T(`Edit Vitamin D`, `Editar Vitamina D`, `Editar Vitamina D`, `Modifier Vitamine D`, `Vitamin D bearbeiten`, `Modifica Vitamina D`)
+    : T(`Add Vitamin D`, `Adicionar Vitamina D`, `Añadir Vitamina D`, `Ajouter Vitamine D`, `Vitamin D eintragen`, `Aggiungi Vitamina D`));
+
+  const grid = add(panel, el('div', 'field-grid'));
+  const date = inputField(grid, T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`), 'date', localDateInputValue(baseEpoch), { max: today, class: 'text-input date-input' });
+  const time = inputField(grid, T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`), 'time', localTimeInputValue(baseEpoch), { class: 'text-input date-input' });
+
+  if (config.vitd_hour > 0) {
+    label(panel, 'small muted', T(
+      `Daily reminder at ${formatHour(config.vitd_hour, true)} — logging today turns it off (otherwise reminds every 1h).`,
+      `Alerta diário às ${formatHour(config.vitd_hour, true)} — registar hoje desativa-o (senão relembra a cada 1h).`,
+      `Aviso diario a las ${formatHour(config.vitd_hour, true)} — anotarlo hoy lo desactiva (si no, recuerda cada 1h).`,
+      `Rappel quotidien à ${formatHour(config.vitd_hour, true)} — noter aujourd'hui le désactive (sinon rappel toutes les 1h).`,
+      `Tägliche Erinnerung um ${formatHour(config.vitd_hour, true)} — Eintrag heute schaltet sie ab (sonst jede Std.).`,
+      `Avviso giornaliero alle ${formatHour(config.vitd_hour, true)} — segnarlo oggi lo spegne (altrimenti ricorda ogni 1h).`
+    ));
+  }
+
+  const error = label(panel, 'small primary-text center', '');
+  const buttons = add(panel, el('div', 'modal-buttons'));
+
+  if (editing) {
+    button(buttons, 'accent', wordDelete(), function () {
+      vitdDelete(existing);
+      alertClose();
+      refresh();
+    });
+  }
+  button(buttons, 'soft', wordCancel(), alertClose);
+  button(buttons, 'primary', T(`Save`, `Guardar`, `Guardar`, `Valider`, `Speichern`, `Salva`), function () {
+    const start = parseLocalDateTime(date.value, time.value);
+
+    if (start === null) {
+      error.textContent = T(`Choose a date and a time.`, `Escolhe a data e a hora.`, `Elige la fecha y la hora.`, `Choisissez la date et l'heure.`, `Wähle Datum und Uhrzeit.`, `Scegli data e ora.`);
+      return;
+    }
+    if (start > clockNow()) {
+      error.textContent = T(`The time cannot be in the future.`, `A hora não pode ser no futuro.`, `La hora no puede estar en el futuro.`, `L'heure ne peut pas être dans le futur.`, `Die Uhrzeit darf nicht in der Zukunft liegen.`, `L'ora non può essere nel futuro.`);
+      return;
+    }
+    vitdSave(start, existing);
+    alertClose();
+    happySound();
+    refresh();
+    if (!editing && homeRefs !== null && homeRefs.center.isConnected) {
+      heartShower(homeRefs.ringBox, 10);
+    }
+    toast(T(`Vitamin D saved · ${timeOf(start)}`, `Vitamina D guardada · ${timeOf(start)}`, `Vitamina D guardada · ${timeOf(start)}`, `Vitamine D enregistrée · ${timeOf(start)}`, `Vitamin D gespeichert · ${timeOf(start)}`, `Vitamina D salvata · ${timeOf(start)}`));
+  });
+}
+
+function showVitd(summary, list) {
+  const today = todayNumber();
+  const givenToday = vitdGiven(today);
+  const todayTs = vitdTimeForDay(today);
+  const weekDays = [];
+  let weekCount = 0;
+
+  for (let i = 6; i >= 0; i--) {
+    const day = today - i;
+    const ok = vitdGiven(day);
+
+    if (ok) {
+      weekCount++;
+    }
+    weekDays.push({ day: day, ok: ok });
+  }
+
+  const wrap = add(summary, el('div', 'vitd-summary'));
+  const main = add(wrap, el('div', 'vitd-summary-main'));
+  const title = add(main, el('div', 'vitd-summary-title'));
+
+  title.appendChild(icon('vitd'));
+  add(title, el('span', 'body', T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`)));
+  label(main, givenToday ? 'small primary-text' : 'small muted', givenToday
+    ? (todayTs
+      ? T(`Given today · ${timeOf(todayTs)} ✓`, `Dada hoje · ${timeOf(todayTs)} ✓`, `Dada hoy · ${timeOf(todayTs)} ✓`, `Donnée aujourd'hui · ${timeOf(todayTs)} ✓`, `Heute gegeben · ${timeOf(todayTs)} ✓`, `Data oggi · ${timeOf(todayTs)} ✓`)
+      : T(`Given today ✓`, `Dada hoje ✓`, `Dada hoy ✓`, `Donnée aujourd'hui ✓`, `Heute gegeben ✓`, `Data oggi ✓`))
+    : T(`Not given today`, `Ainda não dada hoje`, `Aún no dada hoy`, `Pas encore donnée`, `Heute noch nicht gegeben`, `Non ancora data oggi`));
+  label(main, 'small muted', T(`Last 7 days: ${weekCount} / 7`, `Últimos 7 dias: ${weekCount} / 7`, `Últimos 7 días: ${weekCount} / 7`, `7 derniers jours : ${weekCount} / 7`, `Letzte 7 Tage: ${weekCount} / 7`, `Ultimi 7 giorni: ${weekCount} / 7`));
+
+  const week = add(wrap, el('div', 'vitd-week'));
+
+  for (const item of weekDays) {
+    const col = add(week, el('div', 'vitd-week-day'));
+    const dt = new Date(item.day * 86400000 + 12 * 3600000);
+    const letter = clockWeekdayName((dt.getUTCDay() + 6) % 7).slice(0, 1);
+
+    add(col, el('span', 'vitd-week-dot' + (item.ok ? ' done' : '')));
+    add(col, el('span', '', letter));
+  }
+
+  add(logRow(list, 'add', homeVitdCb), el('span', 'small', T(`+  Add Vitamin D`, `+  Adicionar Vitamina D`, `+  Añadir Vitamina D`, `+  Ajouter Vitamine D`, `+  Vitamin D eintragen`, `+  Aggiungi Vitamina D`)));
+
+  const entries = vitdAllEntries();
+  let prevDay = null;
+
+  for (const record of entries) {
+    const rowClass = prevDay !== null && record.day !== prevDay ? 'vitd-row day-gap' : 'vitd-row';
+
+    prevDay = record.day;
+    const row = logRow(list, rowClass, function () {
+      clickSound();
+      vitdEditor(record);
+    });
+
+    row.appendChild(icon('vitd'));
+    add(row, el('span', '', record.start ? formatWhen(record.start) : dmy(record.day)));
+    add(row, el('span', 'total primary-text', '✓'));
+  }
+  if (entries.length === 0) {
+    emptyState(list, T(`No Vitamin D logged yet`, `Ainda sem Vitamina D registada`, `Aún no hay Vitamina D registrada`, `Aucune vitamine D enregistrée`, `Noch kein Vitamin D erfasst`, `Nessuna Vitamina D registrata`));
+  }
 }
 
 function pumpHomeEditor(existing) {
@@ -17224,6 +17904,7 @@ function reportRows(days) {
       moodText: moodTagSet.map(moodTagName).join(', '),
       moodWarn: moodWarn,
       vitd: vitdGiven(day) ? 1 : 0,
+      vitdTime: vitdTimeForDay(day),
     };
   });
 }
@@ -17388,7 +18069,7 @@ function reportCsvCb(rows) {
     const lines = [csvDailyHeaders.join(';')];
 
     for (const row of rows) {
-      lines.push([dmy(row.day), row.feeds, row.breastFeeds, row.bottleCount, row.bottleCount ? reportBottleDayText(row) : '', row.bottles, row.minutes, row.left, row.right, row.sleep, row.wet, row.dirty, row.poop === null ? '' : poopColorName(row.poop), row.moodCount, row.moodText, row.vitd].join(';'));
+      lines.push([dmy(row.day), row.feeds, row.breastFeeds, row.bottleCount, row.bottleCount ? reportBottleDayText(row) : '', row.bottles, row.minutes, row.left, row.right, row.sleep, row.wet, row.dirty, row.poop === null ? '' : poopColorName(row.poop), row.moodCount, row.moodText, row.vitd ? (row.vitdTime ? timeOf(row.vitdTime) : '✓') : ''].join(';'));
     }
     lines.push('');
     lines.push([
@@ -17589,7 +18270,7 @@ function reportOpen() {
       ? (row.moodWarn ? `<b>${escapeHtml(row.moodText)}</b>` : escapeHtml(row.moodText))
       : '';
 
-    html += `<tr><td>${escapeHtml(dayName(row.day))}</td><td>${row.breastFeeds}</td><td>${escapeHtml(reportBottleDayText(row))}</td><td>${row.minutes}</td><td>${row.left}</td><td>${row.right}</td><td>${row.sleep}</td><td>${row.wet}</td><td>${row.dirty}</td><td>${reportPoopCell(row)}</td><td>${moodCell}</td><td>${row.vitd ? '✓' : ''}</td></tr>`;
+    html += `<tr><td>${escapeHtml(dayName(row.day))}</td><td>${row.breastFeeds}</td><td>${escapeHtml(reportBottleDayText(row))}</td><td>${row.minutes}</td><td>${row.left}</td><td>${row.right}</td><td>${row.sleep}</td><td>${row.wet}</td><td>${row.dirty}</td><td>${reportPoopCell(row)}</td><td>${moodCell}</td><td>${row.vitd ? (row.vitdTime ? `✓ ${escapeHtml(timeOf(row.vitdTime))}` : '✓') : ''}</td></tr>`;
   }
   html += `<tr class="report-total-row"><td>${T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`)}</td><td>${totalBreast}</td><td>${totalBottleCount} (${totalBottleMl} ml)</td><td>${sum('minutes')}</td><td>${sum('left')}</td><td>${sum('right')}</td><td>${sum('sleep')}</td><td>${sum('wet')}</td><td>${sum('dirty')}</td><td></td><td>${sum('moodCount')}</td><td>${sum('vitd')}</td></tr>`;
   html += '</table></div>';
@@ -21688,7 +22369,7 @@ function addPushRow(list) {
     return;
   }
   if (pushKey === '') {
-    noteRow(T('This server does not send notifications yet: update it (babycare server or LocalHost).', 'Este servidor ainda não envia notificações: atualiza-o (servidor babycare ou LocalHost).', 'Este servidor aún no envía notificaciones: actualízalo (servidor babycare o LocalHost).', 'Ce serveur n\'envoie pas encore de notifications : mettez-le à jour (serveur babycare ou LocalHost).', 'Dieser Server sendet noch keine Mitteilungen: bitte aktualisieren (babycare-Server oder LocalHost).', 'Questo server non invia ancora notifiche: aggiornalo (server babycare o LocalHost).'));
+    noteRow(T('This server does not send notifications yet: update the babycare server.', 'Este servidor ainda não envia notificações: atualiza o servidor babycare.', 'Este servidor aún no envía notificaciones: actualízalo (servidor babycare).', 'Ce serveur n\'envoie pas encore de notifications : mettez à jour le serveur babycare.', 'Dieser Server sendet noch keine Mitteilungen: bitte den babycare-Server aktualisieren.', 'Questo server non invia ancora notifiche: aggiorna il server babycare.'));
     return;
   }
   if (isAppleTouch() && !runningStandalone()) {
@@ -21800,11 +22481,11 @@ function showStepperValue(id) {
       break;
     }
     case STEPPER_NIGHT_START: {
-      target.textContent = formatHour(config.night_start, false);
+      target.textContent = formatHour(config.night_start, true);
       break;
     }
     case STEPPER_NIGHT_END: {
-      target.textContent = formatHour(config.night_end, false);
+      target.textContent = formatHour(config.night_end, true);
       break;
     }
     case STEPPER_NIGHT_BRIGHTNESS: {
