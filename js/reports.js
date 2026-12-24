@@ -9,7 +9,7 @@ function reportRows(days) {
     const feeds = history.filter(function (record) {
       return clockDayNumber(record.start) === day;
     });
-    const counters = storeDayFind(day);
+    const dCounts = diaperCountsForDay(day);
     const bottles = moreList('bottles').filter(function (record) {
       return clockDayNumber(record.start) === day;
     }).sort(function (a, b) {
@@ -61,10 +61,10 @@ function reportRows(days) {
       }).reduce(function (sum, record) {
         return sum + record.seconds;
       }, 0) / 60),
-      wet: counters ? counters.wet : 0,
-      dirty: counters ? counters.dirty : 0,
+      wet: dCounts.wet,
+      dirty: dCounts.dirty,
       // null: no dirty diaper that day (no colour)
-      poop: counters && counters.dirty > 0 ? counters.poop || '' : null,
+      poop: dCounts.dirty > 0 ? dCounts.poop : null,
       bottles: bottles.reduce(function (sum, record) {
         return sum + record.ml;
       }, 0),
@@ -1583,11 +1583,11 @@ function historyMainPdf(face) {
   const longestNapSec = allNaps.reduce(function (best, record) {
     return Math.max(best, record.seconds || 0);
   }, 0);
-  const totalWet = sumBy(dayRecords, function (record) {
-    return record.wet;
+  const totalWet = sumBy(allRows, function (row) {
+    return row.wet;
   });
-  const totalDirty = sumBy(dayRecords, function (record) {
-    return record.dirty;
+  const totalDirty = sumBy(allRows, function (row) {
+    return row.dirty;
   });
   const vitdDays = sumBy(allRows, function (row) {
     return row.vitd;
@@ -1650,15 +1650,18 @@ function historyMainPdf(face) {
     const monthBottles = inDays(moreList('bottles'), month.first, last);
     const monthMood = inDays(moreList('mood'), month.first, last);
     let monthVitdCount = 0;
+    let monthWetCount = 0;
+    let monthDirtyCount = 0;
 
     for (let vd = month.first; vd <= last; vd++) {
       if (vitdGiven(vd)) {
         monthVitdCount++;
       }
+      const dCounts = diaperCountsForDay(vd);
+
+      monthWetCount += dCounts.wet;
+      monthDirtyCount += dCounts.dirty;
     }
-    const monthDays = days.filter(function (record) {
-      return record.day >= month.first && record.day <= last;
-    });
 
     monthRows.push([
       ordinalMonth(k),
@@ -1673,12 +1676,8 @@ function historyMainPdf(face) {
       clockFormatDuration(Math.round(sumBy(inDays(naps, month.first, last), function (record) {
         return record.seconds;
       }) / count)),
-      (sumBy(monthDays, function (record) {
-        return record.wet;
-      }) / count).toFixed(1),
-      (sumBy(monthDays, function (record) {
-        return record.dirty;
-      }) / count).toFixed(1),
+      (monthWetCount / count).toFixed(1),
+      (monthDirtyCount / count).toFixed(1),
       String(monthMood.length),
       `${monthVitdCount}/${count}`,
     ]);

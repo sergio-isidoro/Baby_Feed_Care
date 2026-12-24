@@ -1829,7 +1829,7 @@ function todayNumber() {
 // Today's daily totals: breastfeeds (left/right), bottles, feeding time, naps, sleep, and diapers
 function appToday() {
   const day = todayNumber();
-  const counters = storeDayFind(day);
+  const dCounts = diaperCountsForDay(day);
   const today = { feeds: 0, breastFeeds: 0, leftFeeds: 0, rightFeeds: 0, bottles: 0, bottleMl: 0, feedSeconds: 0, naps: 0, sleepSeconds: 0, wet: 0, dirty: 0 };
 
   for (const record of history) {
@@ -1858,10 +1858,8 @@ function appToday() {
       today.sleepSeconds += record.seconds;
     }
   }
-  if (counters !== null) {
-    today.wet = counters.wet;
-    today.dirty = counters.dirty;
-  }
+  today.wet = dCounts.wet;
+  today.dirty = dCounts.dirty;
   return today;
 }
 
@@ -1897,11 +1895,9 @@ function appSeriesValue(series, day) {
       }
     }
   } else {
-    const counters = storeDayFind(day);
+    const dCounts = diaperCountsForDay(day);
 
-    if (counters !== null) {
-      value = counters.wet + counters.dirty;
-    }
+    value = dCounts.wet + dCounts.dirty;
   }
   return value;
 }

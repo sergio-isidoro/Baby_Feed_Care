@@ -202,7 +202,10 @@ function storeLoad(data) {
     }
     for (const record of days) {
       record.mt = record.mt || {};
+      record.wet = Number(record.wet) || 0;
+      record.dirty = Number(record.dirty) || 0;
     }
+    diaperSyncAllFromDetails();
     // Details saved before sync existed count as older than any change made since
     state.cfg_mt = state.cfg_mt && typeof state.cfg_mt === 'object' ? state.cfg_mt : {};
     if (config.setup_done !== 0 && !state.baby_mt) {
@@ -662,6 +665,111 @@ function storeDayFind(day) {
     }
   }
   return null;
+}
+
+// Summarizes detailed diaper records (more.diapers) for one local calendar day
+function diaperDetailForDay(day) {
+  let count = 0;
+  let wet = 0;
+  let dirty = 0;
+  let poop = null;
+
+  for (const record of moreList('diapers')) {
+    if (clockDayNumber(record.start) !== day) {
+      continue;
+    }
+    count++;
+    if (record.wet) {
+      wet++;
+    }
+    if (record.dirty) {
+      dirty++;
+      if (poop === null) {
+        poop = record.poopColor || '';
+      }
+    }
+  }
+  return { count: count, wet: wet, dirty: dirty, poop: poop || '' };
+}
+
+// Authoritative pee/poop counts for a day: derived from detailed records when present, else legacy days[]
+function diaperCountsForDay(day) {
+  const det = diaperDetailForDay(day);
+
+  if (det.count > 0) {
+    return { wet: det.wet, dirty: det.dirty, poop: det.dirty > 0 ? det.poop : '' };
+  }
+
+  const counters = storeDayFind(day);
+
+  if (counters === null) {
+    return { wet: 0, dirty: 0, poop: '' };
+  }
+
+  const wet = Number(counters.wet) || 0;
+  const dirty = Number(counters.dirty) || 0;
+
+  return { wet: wet, dirty: dirty, poop: dirty > 0 && counters.poop ? counters.poop : '' };
+}
+
+// Keeps the synced days[] summary aligned with detailed diaper entries for one calendar day
+function diaperSyncDay(dayNumber, stampNow) {
+  const det = diaperDetailForDay(dayNumber);
+  const now = stampNow || Date.now();
+
+  if (det.count === 0) {
+    const existing = storeDayFind(dayNumber);
+
+    if (existing !== null) {
+      existing.mt = existing.mt || {};
+      if (existing.wet !== 0 || !existing.mt.wet) {
+        existing.wet = 0;
+        existing.mt.wet = now;
+      }
+      if (existing.dirty !== 0 || !existing.mt.dirty) {
+        existing.dirty = 0;
+        existing.mt.dirty = now;
+      }
+      if ((existing.poop || '') !== '' || !existing.mt.poop) {
+        existing.poop = '';
+        existing.mt.poop = now;
+      }
+    }
+    return;
+  }
+
+  const day = storeDay(dayNumber);
+  const nextWet = Math.max(0, Math.min(99, det.wet));
+  const nextDirty = Math.max(0, Math.min(99, det.dirty));
+  const nextPoop = nextDirty > 0 ? det.poop : '';
+
+  day.mt = day.mt || {};
+  if (day.wet !== nextWet || !day.mt.wet) {
+    day.wet = nextWet;
+    day.mt.wet = now;
+  }
+  if (day.dirty !== nextDirty || !day.mt.dirty) {
+    day.dirty = nextDirty;
+    day.mt.dirty = now;
+  }
+  if ((day.poop || '') !== nextPoop || !day.mt.poop) {
+    day.poop = nextPoop;
+    day.mt.poop = now;
+  }
+}
+
+// Reconciles every day that has detailed entries (leaves legacy days without more.diapers intact)
+function diaperSyncAllFromDetails() {
+  const seen = new Set();
+
+  for (const record of moreList('diapers')) {
+    if (record && typeof record.start === 'number') {
+      seen.add(clockDayNumber(record.start));
+    }
+  }
+  for (const dayNumber of seen) {
+    diaperSyncDay(dayNumber);
+  }
 }
 
 function storeFactoryReset() {

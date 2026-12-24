@@ -1040,26 +1040,28 @@ function showDiapers(summary, list) {
   let daysShown = 0;
 
   for (let age = 0; age < DAY_LENGTH; age++) {
-    const day = storeDayFind(number - age);
+    const dayNum = number - age;
+    const det = diaperDetailForDay(dayNum);
+    const dCounts = diaperCountsForDay(dayNum);
 
-    if (day === null || day.wet + day.dirty === 0) {
+    if (dCounts.wet + dCounts.dirty === 0) {
       continue;
     }
     if (entries.length > 0 && daysShown === 0) {
       label(list, 'small muted log-section-title', T('Daily totals', 'Totais por dia', 'Totales por día', 'Totaux par jour', 'Tagessummen', 'Totali giornalieri'));
     }
 
-    const row = logRow(list, 'day', dayEditCb(number - age));
+    const row = logRow(list, 'day', det.count === 0 ? dayEditCb(dayNum) : null);
 
-    add(row, el('span', '', dayName(number - age)));
-    counter(row, 'art_drop', day.wet);
-    const dirty = counter(row, 'art_poop', day.dirty);
+    add(row, el('span', '', dayName(dayNum)));
+    counter(row, 'art_drop', dCounts.wet);
+    const dirty = counter(row, 'art_poop', dCounts.dirty);
 
-    if (day.dirty > 0 && day.poop) {
-      const dot = add(dirty, el('span','poop-dot' + (poopWarn(day.poop, number - age) ? ' warn' : '')));
+    if (dCounts.dirty > 0 && dCounts.poop) {
+      const dot = add(dirty, el('span', 'poop-dot' + (poopWarn(dCounts.poop, dayNum) ? ' warn' : '')));
 
-      dot.style.background = poopColor(day.poop).hex;
-      dot.title = poopColorName(day.poop);
+      dot.style.background = poopColor(dCounts.poop).hex;
+      dot.title = poopColorName(dCounts.poop);
     }
     daysShown++;
     shown++;
@@ -2140,14 +2142,10 @@ function statsSleep(root, days) {
 
 function statsDiapers(root, days) {
   const wet = days.map(function (day) {
-    const record = storeDayFind(day);
-
-    return record ? record.wet : 0;
+    return diaperCountsForDay(day).wet;
   });
   const dirty = days.map(function (day) {
-    const record = storeDayFind(day);
-
-    return record ? record.dirty : 0;
+    return diaperCountsForDay(day).dirty;
   });
   const sum = function (list) {
     return list.reduce(function (a, b) {

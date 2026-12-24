@@ -2417,8 +2417,9 @@ function voiceRun(action, phrase) {
     const dirty = action === 'dirty' || action === 'both_diaper';
     const record = voiceParseDiaper(said, wet, dirty);
 
-    diaperAdjustDay(record, 1);
     moreSave('diapers', record);
+    diaperSyncDay(clockDayNumber(record.start));
+    persist();
     markSet('diaper_at', record.start);
     happySound();
     refresh();

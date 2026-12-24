@@ -2026,27 +2026,7 @@ function parseLocalDateTime(dateValue, timeValue) {
   return Math.floor(new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]), Number(clock[1]), Number(clock[2]), 0).getTime() / 1000);
 }
 
-// Keeps the calendar-day counters (and poop colour) in sync with detailed diaper entries
-function diaperAdjustDay(record, delta) {
-  const day = storeDay(clockDayNumber(record.start));
-  const now = Date.now();
-
-  if (record.wet) {
-    day.wet = clamp(day.wet + delta, 0, 99);
-    day.mt.wet = now;
-  }
-  if (record.dirty) {
-    day.dirty = clamp(day.dirty + delta, 0, 99);
-    day.mt.dirty = now;
-    if (delta > 0) {
-      day.poop = record.poopColor || '';
-      day.mt.poop = now;
-    } else if (day.dirty === 0) {
-      day.poop = '';
-      day.mt.poop = now;
-    }
-  }
-}
+// Keeps the calendar-day counters (and poop colour) in sync via diaperSyncDay() in core.js
 
 function homeDiaperCb() {
   clickSound();
@@ -2209,8 +2189,11 @@ function diaperHomeEditor(existing) {
 
   if (editing) {
     button(buttons, 'accent', wordDelete(), function () {
-      diaperAdjustDay(existing, -1);
+      const oldDay = clockDayNumber(existing.start);
+
       moreDelete('diapers', existing.id);
+      diaperSyncDay(oldDay);
+      persist();
       alertClose();
       refresh();
     });
@@ -2249,11 +2232,15 @@ function diaperHomeEditor(existing) {
       record.note = trimmed;
     }
 
-    if (editing) {
-      diaperAdjustDay(existing, -1);
-    }
-    diaperAdjustDay(record, 1);
+    const oldDay = editing ? clockDayNumber(existing.start) : null;
+    const newDay = clockDayNumber(record.start);
+
     moreSave('diapers', record);
+    if (oldDay !== null && oldDay !== newDay) {
+      diaperSyncDay(oldDay);
+    }
+    diaperSyncDay(newDay);
+    persist();
     if (start > markGet('diaper_at', 0)) {
       markSet('diaper_at', start);
     }

@@ -757,6 +757,7 @@ function babyMerge(remote) {
   }
   mergeMarks(remote.marks);
   mergeDays(remote.days);
+  diaperSyncAllFromDetails();
 
   // Per setting, the newest change wins (times from older app versions fall back to the whole
   // group's time); a baby that is set up always wins over a phone that is still empty
