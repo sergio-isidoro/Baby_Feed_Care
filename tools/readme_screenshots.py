@@ -98,7 +98,7 @@ def metrics(width, height):
 def shot(name, code, wait=1.6):
     if ONLY and name not in ONLY:
         return
-    ev("""alertClose(); voicePanelClose(); document.querySelectorAll('.mum, .report, .toast').forEach(function (n) { n.remove(); });
+    ev("""alertClose(); voicePanelClose(); document.querySelectorAll('.mum, .report, .toast, .cal-backdrop').forEach(function (n) { n.remove(); });
     fxEl.textContent = '';""" + code)
     time.sleep(wait)
     data = ws.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 86}, session)['data']
@@ -180,7 +180,11 @@ more.mood = [
 ];
 marks = {};
 markSet('vac:gb2', b0 + 61); markSet('vac:gb3', b0 + 91); markSet('vac:gb4', b0 + 122);
-for (let d = 1; d < 12; d++) { markSet('vitd:' + (today - d), 1); }
+for (let d = 11; d >= 0; d--) {
+  const ds = Math.floor(new Date((today - d) * 86400000).getTime() / 1000) + new Date().getTimezoneOffset() * 60;
+  const target = ds + Math.round(3600 * (9.25 + rnd() * 0.9));
+  vitdSave(d === 0 ? Math.min(target, Math.max(ds + 60, now - 1800)) : target);
+}
 markSet('diaper_at', now - 5000);
 // Diary "photos": drawn here (pastel background, the baby's face, hearts)
 const photo = function (face, colors) {
@@ -204,7 +208,7 @@ more.diary.sort(function (a, b) { return b.start - a.start; });
 phoneSet('mum-welcome', [mumSeenKey()]); phoneSet('mum-future', [mumSeenKey()]);
 phoneSet('medals', medalsReached().map(function (m) { return m.key; }));
 phoneSet('fest', 'fest-' + today);
-phoneSet('vitd-asked', today); phoneSet('vac-asked', today); phoneSet('diaper-asked', markGet('diaper_at', 0));
+phoneSet('vitd-asked-at', now); phoneSet('vac-asked', today); phoneSet('diaper-asked', markGet('diaper_at', 0));
 storageSet(PARTY_KEY, String(today));
 persist();
 await syncNow();
@@ -262,6 +266,9 @@ try:
     shot('08-log-diapers', "logTab = TAB_DIAPERS; go(SCREEN_HISTORY); return 1;")
     shot('51-log-mood', "logTab = TAB_MOOD; go(SCREEN_HISTORY); return 1;")
     shot('07-log-sleep', "logTab = TAB_SLEEP; go(SCREEN_HISTORY); return 1;")
+    shot('55-log-vitd', "logTab = TAB_VITD; go(SCREEN_HISTORY); return 1;")
+    shot('56-vitd-editor', "logTab = TAB_VITD; go(SCREEN_HISTORY); vitdEditor(more.vitd[0]); return 1;", 1.2)
+    shot('57-time-picker', "logTab = TAB_VITD; go(SCREEN_HISTORY); vitdEditor(more.vitd[0]); document.querySelector('.time-pick-btn').click(); return 1;", 1.2)
     shot('49-diaper-editor', "logTab = TAB_DIAPERS; go(SCREEN_HISTORY); diaperHomeEditor(more.diapers[0]); return 1;", 1.2)
     shot('52-mood-editor', "logTab = TAB_MOOD; go(SCREEN_HISTORY); moodEditor(more.mood[0]); return 1;", 1.2)
     shot('09-extras', "go(SCREEN_EXTRAS); return 1;")

@@ -1,0 +1,99 @@
+@page {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  #app,
+  #top,
+  #fx,
+  #sleep,
+  #dim,
+  .mic-float,
+  .toast,
+  .voice-panel,
+  .offline-pill,
+  .report .report-actions {
+    display: none !important;
+  }
+
+  .report {
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    height: auto !important;
+    background: #fff !important;
+    color: #222 !important;
+    font-size: 9px !important;
+    line-height: 1.25 !important;
+  }
+
+  .report-page {
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    zoom: var(--report-print-scale, 1);
+  }
+
+  .report h1 {
+    font-size: 14px !important;
+    margin: 0 0 2px !important;
+  }
+
+  .report h2 {
+    font-size: 10.5px !important;
+    margin: 7px 0 3px !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .report .table-scroll {
+    overflow: visible !important;
+  }
+
+  .report table {
+    width: 100% !important;
+    font-size: 8px !important;
+    border-collapse: collapse !important;
+  }
+
+  .report th,
+  .report td {
+    padding: 2px 4px !important;
+  }
+
+  .report .table-scroll td,
+  .report .table-scroll th {
+    white-space: normal !important;
+    word-break: break-word !important;
+    padding: 2px 3px !important;
+  }
+
+  .report-daily-table {
+    table-layout: fixed !important;
+    font-size: 7.5px !important;
+  }
+
+  .report-daily-table th,
+  .report-daily-table td {
+    padding: 2px 2px !important;
+  }
+
+  .report-badge {
+    padding: 0 4px !important;
+    font-size: 7px !important;
+  }
+
+  .poop-dot {
+    width: 6px !important;
+    height: 6px !important;
+  }
+}

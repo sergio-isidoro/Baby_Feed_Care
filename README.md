@@ -7,9 +7,23 @@ charts, milk pumping & stock, reminders, diary, sleep sounds, 24H / AM-PM time f
 multi-phone sync, and Web Push notifications — in **six languages** (English, Portuguese, Spanish,
 French, German, and Italian).
 
-**Zero build step, zero dependencies:** clean static files — `index.html`, `css/app.css`,
-`js/manifest.js`, `js/art.js`, `js/app.js`, and `sw.js` (embedded Fredoka fonts, art, and icons).
-Any static web server can serve this folder directly.
+**Zero build step, zero dependencies:** clean modular static files — `index.html`, `sw.js`,
+`css/` (`fonts.css`, `app.css`, `print.css`), and `js/` (`manifest.js`, `art.js`, `core.js`,
+`ui.js`, `screens.js`, `voice.js`, `tracking.js`, `reports.js`, `night-sync.js`, `settings.js`) —
+with embedded Fredoka fonts, art, and icons. Any static web server can serve this folder directly.
+
+| Path | Contents |
+|---|---|
+| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v3`) |
+| `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
+| `css/app.css`, `css/print.css` | UI styles and single-page A4 print stylesheet |
+| `js/manifest.js`, `js/art.js` | Dynamic PWA manifest and generated art/icons (`tools/gen_web_art.py`) |
+| `js/core.js`, `js/ui.js`, `js/screens.js` | Storage/twins/clock/feeding, base UI/themes/navigation, Home/Session/Log/Extras/Stats |
+| `js/voice.js` | Voice commands, language packs, Vosk, call-by-name, and listening panel |
+| `js/tracking.js` | Reminders (Vitamin D, diapers, vaccines), custom date/time pickers, growth, bottles, pumping, stock, mood, diapers, sleep, diary |
+| `js/reports.js` | Doctor's Report (HTML, CSV, direct A4 PDF), PDF/ZIP writers, and Full History ZIP/PDFs |
+| `js/night-sync.js`, `js/settings.js` | Night light, accounts/sync/offline vault, Web Push, Settings, Wizard, and startup |
+| `server/`, `node/`, `scripts/`, `tools/` | Python & Node servers, Windows/Pi/TLS scripts, and asset/screenshot generators |
 
 | Served by | What works |
 |---|---|
@@ -46,7 +60,7 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 
 | | | |
 |:-:|:-:|:-:|
-| <img src="docs/screenshots/03-home.jpg" width="230"><br>Home: unified baby & last breast card, compact side buttons and "+ Add entry" | <img src="docs/screenshots/50-add-entry.jpg" width="230"><br>"+ Add entry" menu: bottle, pumping, diaper, mood, and sleep | <img src="docs/screenshots/04-feeding.jpg" width="230"><br>Feeding: milk fills the ring, heart shower every minute |
+| <img src="docs/screenshots/03-home.jpg" width="230"><br>Home: unified baby & last breast card, Vitamin D chip, compact side buttons, and "+ Add entry" | <img src="docs/screenshots/50-add-entry.jpg" width="230"><br>"+ Add entry" menu: bottle, pumping, diaper, mood, sleep, and Vitamin D | <img src="docs/screenshots/04-feeding.jpg" width="230"><br>Feeding: milk fills the ring, heart shower every minute |
 | <img src="docs/screenshots/05-feed-done.jpg" width="230"><br>"Great feed!" summary and burp check | <img src="docs/screenshots/36-voice.jpg" width="230"><br>Voice commands: "wet diaper" logged | <img src="docs/screenshots/26-night-mode.jpg" width="230"><br>Night mode with sleep cap |
 | <img src="docs/screenshots/27-bedside-clock.jpg" width="230"><br>Bedside clock (sleeping screen) | <img src="docs/screenshots/48-voice-commands.jpg" width="230"><br>Listening panel: tap any phrase to run it | |
 
@@ -56,6 +70,7 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 |:-:|:-:|:-:|
 | <img src="docs/screenshots/06-log-feeds.jpg" width="230"><br>Feeds/Bottles: separated summary, day spacing, full list | <img src="docs/screenshots/08-log-diapers.jpg" width="230"><br>Diapers: aligned icons, labelled pee/poop details and daily totals | <img src="docs/screenshots/51-log-mood.jpg" width="230"><br>Mood: colic, reflux, crying, gas, fussy, fever, and calm with intensity |
 | <img src="docs/screenshots/07-log-sleep.jpg" width="230"><br>Sleep: naps grouped by day | <img src="docs/screenshots/49-diaper-editor.jpg" width="230"><br>Add/edit diaper: pee & poop colour, consistency, amount, and notes | <img src="docs/screenshots/52-mood-editor.jpg" width="230"><br>Add/edit mood: multi-select symptoms, intensity, date/time, and notes |
+| <img src="docs/screenshots/55-log-vitd.jpg" width="230"><br>Vitamin D: 7-day dot strip and timestamped daily log | <img src="docs/screenshots/56-vitd-editor.jpg" width="230"><br>Add/edit Vitamin D: date & time (suppresses daily alert early) | <img src="docs/screenshots/57-time-picker.jpg" width="230"><br>Custom time picker respecting 24H / AM-PM format |
 
 ### Extras
 
@@ -75,21 +90,21 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 | | | |
 |:-:|:-:|:-:|
 | <img src="docs/screenshots/16-growth.jpg" width="230"><br>Weight, length, and head with percentiles | <img src="docs/screenshots/17-growth-curve.jpg" width="230"><br>WHO curves and measurements | <img src="docs/screenshots/18-bottle.jpg" width="230"><br>Bottle: breast milk or formula, date & time |
-| <img src="docs/screenshots/54-pumping.jpg" width="230"><br>Pumping: fridge, freezer, or use now, amount, date & time | <img src="docs/screenshots/19-milk-stock.jpg" width="230"><br>Milk stock (fridge and freezer) | <img src="docs/screenshots/20-reminders.jpg" width="230"><br>Reminders: vitamin D and diaper check |
+| <img src="docs/screenshots/54-pumping.jpg" width="230"><br>Pumping: fridge, freezer, or use now, amount, date & time | <img src="docs/screenshots/19-milk-stock.jpg" width="230"><br>Milk stock (fridge and freezer) | <img src="docs/screenshots/20-reminders.jpg" width="230"><br>Reminders: daily Vitamin D (time & hourly repeat) and diaper check |
 | <img src="docs/screenshots/21-vaccines.jpg" width="230"><br>Vaccination schedule by country (NHS shown) | | |
 
 ### Diary, report, and settings
 
 | | | |
 |:-:|:-:|:-:|
-| <img src="docs/screenshots/22-diary.jpg" width="230"><br>Diary of first times with photos | <img src="docs/screenshots/23-report.jpg" width="230"><br>Report for the doctor: summary, day by day, feeds, diapers & mood (PDF, CSV) | <img src="docs/screenshots/24-settings-screen.jpg" width="230"><br>Settings → Screen: keep on, sleep timer, colours |
+| <img src="docs/screenshots/22-diary.jpg" width="230"><br>Diary of first times with photos | <img src="docs/screenshots/23-report.jpg" width="230"><br>Report for the doctor: single-page A4 PDF, 10-column day by day, feeds, diapers, mood & Vitamin D (PDF, Print, CSV) | <img src="docs/screenshots/24-settings-screen.jpg" width="230"><br>Settings → Screen: keep on, sleep timer, colours |
 | <img src="docs/screenshots/25-settings-feeding.jpg" width="230"><br>Settings → Feeding | <img src="docs/screenshots/53-settings-general.jpg" width="230"><br>Settings → General: language, country, and 24H / AM-PM time format | |
 
 ### Full history report (ZIP with PDFs and photos)
 
 | | | |
 |:-:|:-:|:-:|
-| <img src="docs/screenshots/44-full-history.jpg" width="230"><br>Card in Extras | <img src="docs/screenshots/45-pdf-history.jpg" width="260"><br>Main PDF (full summary, stock, mood highlights, growth, vaccines, diary) | <img src="docs/screenshots/46-pdf-month.jpg" width="260"><br>Monthly PDF with every detail and wrapped tables |
+| <img src="docs/screenshots/44-full-history.jpg" width="230"><br>Card in Extras | <img src="docs/screenshots/45-pdf-history.jpg" width="260"><br>Main PDF (full summary, Vitamin D, stock, mood highlights, growth, vaccines, diary) | <img src="docs/screenshots/46-pdf-month.jpg" width="260"><br>Monthly PDF (10-column day by day, every detail, Vitamin D, localized filename) |
 
 ### Special moments
 
@@ -119,8 +134,8 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
   "Great feed!" summary offers the burp button.
 - **Reminders:** swap and feed alerts with sound (optionally silent at night) and Web Push
   notifications while the app is closed.
-- **Log (4 tabs):** **Feeds/Bottles**, **Diapers**, **Mood**, and **Sleep**, with a small extra gap
-  between different calendar days on every list.
+- **Log (5 tabs):** **Feeds/Bottles**, **Diapers**, **Mood**, **Sleep**, and **Vitamin D (`☀️ D`)**,
+  with a small extra gap between different calendar days on every list.
   - **Feeds/Bottles:** separated summary for **breastfeeds** (count, total time, 7-day left/right
     balance bar) and **bottles** (count and total ml), plus quick buttons to add a feed or bottle.
   - **Diapers:** detailed entries with aligned drop/poop icon columns and clear labels
@@ -131,11 +146,14 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
     fussy / restless, fever, and calm / happy), and intensity (`Mild`, `Moderate`, `Intense`). Included
     in the doctor's report, CSV export, and Full History PDFs.
   - **Sleep:** nap list with start, end, and duration (edit, delete, add).
-- **Home:** unified card showing the baby, next feed/bottle countdown, and last breast (side and time
-  since it ended); compact **Left breast** and **Right breast** buttons; and a single **+ Add entry**
-  button that opens a sub-window with **Bottle**, **Pumping**, **Diaper**, **Mood**, and **Sleep**.
-  Tap the baby for a smile, hop, hearts, stars, or bubbles. The sky changes through the day (sun and
-  stretching in the morning, clouds in the afternoon, moon/stars and a sleep cap at night).
+  - **Vitamin D (`☀️ D`):** 7-day status dot strip and timestamped daily log (add, edit, delete).
+- **Home:** unified card showing the baby, next feed/bottle countdown, last breast (side and time
+  since it ended), and clickable **Vitamin D** status chip (`☀️ D ✓` / `D –`); compact **Left breast**
+  and **Right breast** buttons; and a single **+ Add entry** button that opens a sub-window with
+  **Bottle**, **Pumping**, **Diaper**, **Mood**, **Sleep**, and **Vitamin D**.
+  Tap the baby for a smile, hop, hearts, stars, or bubbles; Home animations clear immediately when
+  switching screens. The sky changes through the day (sun and stretching in the morning, clouds in the
+  afternoon, moon/stars and a sleep cap at night).
 - **Night mode** (Settings): *Off*, *Scheduled* (custom start/end hours), or *Always*.
 - **Sleeping screen:** with "Clock on the sleeping screen" enabled, displays the time when dimmed —
   white with a cloud by day, purple with a moon at night.
@@ -162,25 +180,31 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
   guidance.
 - **Statistics:** feeds per day, averages, left/right balance, sleep, diapers, bottles, pumping, and
   medals over 7, 14, or 30 days.
-- **Reminders & vaccines:** daily vitamin D reminder, diaper check timer, and vaccination schedule up
-  to 5 years by country (Portugal, Brazil, Spain, France, Germany, Italy, UK/NHS, US/CDC, or WHO).
+- **Reminders & vaccines:** daily **Vitamin D** log with date & time (logging it early suppresses
+  that day's alert; otherwise reminders repeat every hour in-app and via Web Push until logged),
+  diaper check timer, and vaccination schedule up to 5 years by country (Portugal, Brazil, Spain,
+  France, Germany, Italy, UK/NHS, US/CDC, or WHO).
 - **Diary:** milestones with photos stored at original quality on the server (up to 20 MB in
   `files/<account-id>/`) plus a small `.thumb.jpg` copy for fast scrolling and offline viewing.
-- **Report for the doctor:** 7, 14, or 30 days (never before birth) with summary, day-by-day table
-  (including poop colour and mood), and detailed tables for **feeds/bottles**, **diapers**, and
-  **mood & symptoms** — print/save as PDF or export as CSV.
-- **Full history report:** ZIP containing a complete main PDF (since-birth summary covering feeds,
-  burps, left/right % & minutes, breast vs. formula bottles, pumping & current stock, sleep stats,
-  diapers, pee/poop colours, mood & symptoms, vitamin D, vaccines, diary/photos, and medals; month-by-month
-  table; WHO growth curve; vaccines; stock; mood highlights; and diary with photos), one detailed PDF
-  per month of life (day-by-day, every feed, bottle, nap start–end, detailed diaper, mood entry,
+- **Report for the doctor:** 7, 14, or 30 days (never before birth) with summary (including left/right
+  breastfeeding balance), **10-column day-by-day table** (no separate Left/Right columns; includes
+  poop colour, mood, and Vitamin D), and detailed tables for **feeds/bottles** (with left/right
+  minutes), **diapers**, **mood & symptoms**, and **Vitamin D** — download directly as a
+  **single-page A4 PDF** (`PDF` button), print on one A4 page, or export as CSV, with localized
+  filenames matching the selected language.
+- **Full history report:** ZIP (named according to the selected language) containing a complete main
+  PDF (since-birth summary covering feeds, burps, left/right % & minutes, breast vs. formula bottles,
+  pumping & current stock, sleep stats, diapers, pee/poop colours, mood & symptoms, Vitamin D,
+  vaccines, diary/photos, and medals; month-by-month table with `Vit. D`; WHO growth curve; vaccines;
+  stock; mood highlights; and diary with photos), one detailed PDF per month of life (10-column
+  day-by-day table, every feed, bottle, nap start–end, detailed diaper, mood entry, Vitamin D log,
   pumping session, growth measurement, vaccine done, and diary moment — wrapped tables with no
   truncation), and all diary photos as JPEGs.
 
 **Settings (tabbed):** All, Babies, Feeding (intervals & notifications), Sound, Screen (keep on, sleep
 timer, bedside clock, brightness, colours, fullscreen), Night, and General (language, country,
-**24H / AM-PM time format**, voice recognition, call by name, account, start over). **Dates are always
-DD/MM/YYYY.**
+**24H / AM-PM time format** enforced everywhere via a custom time picker, voice recognition, call by
+name, account, start over). **Dates are always DD/MM/YYYY.**
 
 **Setup wizard:** language → welcome → country → boy or girl → name → birth date → add another baby? →
 sound alerts. The sign-in screen starts in English until another language is chosen.

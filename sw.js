@@ -2,9 +2,25 @@
 // Baby Feed Care service worker: keeps an offline copy of the app files so it opens without
 // the server (away from home, server off), and shows the notifications the server pushes.
 // User data lives in localStorage and syncs on the next connection; /api/ is never cached.
-const APP_CACHE = 'babycare-app-v2';
+const APP_CACHE = 'babycare-app-v3';
 const PAGE_WAIT_MS = 3500;
-const APP_ASSETS = ['', 'index.html', 'css/app.css', 'js/manifest.js', 'js/art.js', 'js/app.js'];
+const APP_ASSETS = [
+  '',
+  'index.html',
+  'css/fonts.css',
+  'css/app.css',
+  'css/print.css',
+  'js/manifest.js',
+  'js/art.js',
+  'js/core.js',
+  'js/ui.js',
+  'js/screens.js',
+  'js/voice.js',
+  'js/tracking.js',
+  'js/reports.js',
+  'js/night-sync.js',
+  'js/settings.js',
+];
 
 function scopeUrl(relativePath) {
   return new URL(relativePath, self.registration.scope).href;
