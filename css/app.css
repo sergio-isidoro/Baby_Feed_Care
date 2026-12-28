@@ -6014,3 +6014,289 @@ body.offline #app {
   gap: 8px;
   margin-top: 6px;
 }
+
+/* ---- Baby giggle bubbles, playful tap reactions & background feeding animation */
+
+.baby-giggle {
+  position: absolute;
+  top: -8px;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 6;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+  animation: giggle-rise 1.08s ease-out forwards;
+}
+
+@keyframes giggle-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -38px) scale(0.95);
+  }
+}
+
+.baby-tap.wiggle-joy {
+  animation: wiggle-joy 0.65s ease-in-out;
+}
+
+@keyframes wiggle-joy {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-10deg) scale(1.06); }
+  45% { transform: rotate(10deg) scale(1.08); }
+  70% { transform: rotate(-6deg) scale(1.04); }
+}
+
+.baby-tap.hop-joy {
+  animation: hop-joy 0.62s ease-out;
+}
+
+@keyframes hop-joy {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-16px) scale(1.07); }
+  55% { transform: translateY(2px) scale(0.96, 1.03); }
+  78% { transform: translateY(-6px) scale(1.02); }
+}
+
+.home-ring.feeding-bg {
+  box-shadow: 0 4px 0 var(--lip), 0 0 0 3px rgba(255, 127, 165, 0.28);
+  animation: feed-card-glow 2.6s ease-in-out infinite;
+}
+
+.home-ring.feeding-bg.feeding-paused {
+  animation: none;
+  box-shadow: 0 4px 0 var(--lip), 0 0 0 3px rgba(255, 196, 77, 0.35);
+}
+
+@keyframes feed-card-glow {
+  0%, 100% { box-shadow: 0 4px 0 var(--lip), 0 0 0 2px rgba(255, 127, 165, 0.2); }
+  50% { box-shadow: 0 4px 0 var(--lip), 0 0 0 6px rgba(255, 127, 165, 0.34); }
+}
+
+.home-ring.feeding-bg:not(.feeding-paused) .mascot {
+  animation: feed-bob 2.2s ease-in-out infinite;
+}
+
+@keyframes feed-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.04); }
+}
+
+.home-feed-badge {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 4;
+  animation: feed-badge-beat 1.4s ease-in-out infinite;
+}
+
+@keyframes feed-badge-beat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22); }
+}
+
+/* ---- Upgraded game mechanics */
+
+.game-top-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn.game-icon-btn {
+  min-width: 36px;
+  padding: 6px 8px 8px;
+}
+
+.game-goal-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.game-goal-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), #ffc94d);
+  transition: width 0.25s ease;
+}
+
+.game-paused-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(40, 26, 38, 0.34);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  z-index: 8;
+  backdrop-filter: blur(2px);
+}
+
+.game-paused-badge[hidden] {
+  display: none;
+}
+
+.catch-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.catch-cloud {
+  position: absolute;
+  left: -48px;
+  font-size: 32px;
+  opacity: 0.55;
+  animation: cloud-drift 16s linear infinite;
+}
+
+.catch-cloud.c1 { font-size: 26px; opacity: 0.4; animation-duration: 21s; }
+.catch-cloud.c2 { font-size: 36px; opacity: 0.35; animation-duration: 25s; }
+
+@keyframes cloud-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(460px); }
+}
+
+.catch-star {
+  position: absolute;
+  color: #ffe996;
+  font-size: 16px;
+  animation: star-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+.catch-player.magnet-on::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px dashed #ffc94d;
+  background: radial-gradient(circle, rgba(255, 226, 128, 0.35), transparent 70%);
+  animation: spin-slow 2.2s linear infinite;
+}
+
+.catch-player.catch-pop .catch-baby {
+  transform: scale(1.14);
+}
+
+.catch-stage.hurt-flash {
+  animation: hurt-flash 0.35s ease;
+}
+
+@keyframes hurt-flash {
+  0%, 100% { box-shadow: 0 4px 0 var(--lip); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 86, 110, 0.65); }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.mem-card.shake {
+  animation: card-shake 0.38s ease;
+}
+
+@keyframes card-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.mem-card.hint-glow .mem-front {
+  border-color: #ffc94d;
+  box-shadow: 0 0 0 4px rgba(255, 201, 77, 0.55);
+}
+
+.bubble-time-bar {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  overflow: hidden;
+  z-index: 3;
+}
+
+.bubble-time-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #46c39a;
+  transition: width 0.12s linear, background-color 0.25s ease;
+}
+
+.bubble-time-fill.warn {
+  background: #ffc44d;
+}
+
+.bubble-time-fill.low {
+  background: #ff6b85;
+}
+
+.bubble-orb.rainbow {
+  background: conic-gradient(from 0deg, #ff9ec2, #ffe285, #9ee8ce, #9ad8ff, #c7b0ff, #ff9ec2);
+  border-color: #fff;
+  animation: rainbow-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes rainbow-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8), 0 4px 12px rgba(255, 140, 200, 0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.5), 0 6px 16px rgba(150, 200, 255, 0.55); }
+}
+
+.bubble-ring {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--primary);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0.9;
+  pointer-events: none;
+  animation: ring-pop 0.5s ease-out forwards;
+}
+
+.bubble-ring.sun { border-color: #ffc44d; }
+.bubble-ring.bad { border-color: #d94862; }
+.bubble-ring.soft { border-color: #6f94e8; }
+
+@keyframes ring-pop {
+  to {
+    transform: translate(-50%, -50%) scale(1.65);
+    opacity: 0;
+  }
+}

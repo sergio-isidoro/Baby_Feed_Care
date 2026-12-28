@@ -1531,6 +1531,11 @@ function homeVitdCb() {
   vitdEditor(null);
 }
 
+function homeFeedLogCb() {
+  clickSound();
+  historyAdd();
+}
+
 function homeAddLogCb() {
   clickSound();
   homeAddLogMenu();
@@ -1543,6 +1548,7 @@ function homeAddLogMenu() {
 
   const menu = add(panel, el('div', 'home-add-menu'));
 
+  buttonIcon(menu, 'soft body home-menu-btn', 'breast_left', T(`Breastfeed`, `Mamada`, `Toma pecho`, `Tétée`, 'Stillen', `Poppata`), homeFeedLogCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'bottle', T(`Bottle`, `Biberão`, `Biberón`, `Biberon`, `Fläschchen`, `Biberon`), homeBottleCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'pump', T(`Pumping`, `Extração`, `Extracción`, `Tirage`, `Abpumpen`, `Estrazione`), homePumpCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'diaper', T(`Diaper`, `Fralda`, `Pañal`, `Couche`, `Windel`, `Pannolino`), homeDiaperCb);

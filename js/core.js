@@ -1183,6 +1183,57 @@ function buzzerLoopRemainingS() {
   return Math.ceil(left / 1000);
 }
 
+// Synthesized baby giggle variations (Web Audio, zero external files)
+function babyGiggleSound(variant) {
+  if (config.buzzer_on === 0 || (config.quiet_night !== 0 && isNight()) || (typeof lullabyPlaying === 'function' && lullabyPlaying())) {
+    return;
+  }
+  if (!audioReady() || !audioContext) {
+    return;
+  }
+  try {
+    const now = audioContext.currentTime;
+    const vol = Math.max(0.02, (VOLUME_GAIN[volumeLevel] || 0.1) * 0.9);
+    const patterns = [
+      // 0: rising hehe-hee
+      [{ f: 620, f2: 790, d: 0.08, t: 0.00 }, { f: 700, f2: 910, d: 0.08, t: 0.10 }, { f: 790, f2: 1080, d: 0.13, t: 0.21 }],
+      // 1: bouncy giggle cascade
+      [{ f: 960, f2: 780, d: 0.07, t: 0.00 }, { f: 880, f2: 710, d: 0.07, t: 0.09 }, { f: 820, f2: 1020, d: 0.09, t: 0.18 }, { f: 980, f2: 1180, d: 0.11, t: 0.29 }],
+      // 2: sweet coo-hee
+      [{ f: 540, f2: 740, d: 0.14, t: 0.00 }, { f: 840, f2: 1060, d: 0.12, t: 0.18 }],
+      // 3: playful tickle trill
+      [{ f: 740, f2: 920, d: 0.055, t: 0.00 }, { f: 810, f2: 990, d: 0.055, t: 0.07 }, { f: 880, f2: 1070, d: 0.055, t: 0.14 }, { f: 960, f2: 1180, d: 0.09, t: 0.21 }],
+      // 4: happy double squeak
+      [{ f: 780, f2: 1140, d: 0.09, t: 0.00 }, { f: 860, f2: 1260, d: 0.11, t: 0.13 }],
+    ];
+    const pat = patterns[(variant || 0) % patterns.length];
+    const filter = audioContext.createBiquadFilter();
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2200, now);
+    filter.connect(audioContext.destination);
+
+    for (const p of pat) {
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const start = now + p.t;
+
+      osc.type = variant % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(p.f, start);
+      osc.frequency.exponentialRampToValueAtTime(p.f2, start + p.d);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(vol, start + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + p.d + 0.025);
+      osc.connect(gain);
+      gain.connect(filter);
+      osc.start(start);
+      osc.stop(start + p.d + 0.04);
+    }
+  } catch (error) {
+    // AudioContext blocked until gesture or unavailable
+  }
+}
+
 // ---------------------------------------------------------------- Feeding
 
 let snoozeUntil = 0;

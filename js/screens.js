@@ -142,6 +142,20 @@ function homeTick() {
   if (Date.now() < babySmileUntil) {
     mood = MOOD_HAPPY;
   }
+  if (refs.ringCard) {
+    const activeFeed = feedActive();
+    const pausedFeed = activeFeed && feedPaused();
+
+    refs.ringCard.classList.toggle('feeding-bg', activeFeed);
+    refs.ringCard.classList.toggle('feeding-paused', pausedFeed);
+    if (refs.feedBadge) {
+      refs.feedBadge.hidden = !activeFeed;
+      refs.feedBadge.textContent = pausedFeed ? '⏸' : '💗';
+    }
+    if (activeFeed && !pausedFeed && homeTickCount % 4 === 1) {
+      heartShower(refs.ringBox, 3);
+    }
+  }
   if (refs.mood !== mood) {
     refs.mascot.setMood(mood);
     refs.mood = mood;
@@ -264,21 +278,43 @@ let babySmileUntil = 0;
 let babySmileTimer = null;
 let babyTaps = 0;
 
+const BABY_GIGGLES = [
+  ['hehe~', 'giggle!', 'hee-hee!', 'haha~', 'goo-goo!', 'teehee!'],
+  ['hihi~', 'ahaha!', 'eh eh~', 'ihihi!', 'gugu~', 'haha!'],
+  ['jiji~', '¡ahaha!', 'eh eh~', '¡je-je!', 'gugu~', '¡jaja!'],
+  ['hihi~', 'ahaha !', 'hi hi~', 'ihihi !', 'areuh~', 'haha !'],
+  ['hihi~', 'hahaha!', 'kicher~', 'ihihi!', 'gugu~', 'hihi!'],
+  ['hihi~', 'ahaha!', 'eh eh~', 'ihihi!', 'gugu~', 'ahah!'],
+];
+
 function babyTapCb() {
   const refs = homeRefs;
 
   if (refs === null || !refs.center.isConnected) {
     return;
   }
-  clickSound();
+  babyGiggleSound(babyTaps % 5);
   babySmileUntil = Date.now() + BABY_SMILE_MS;
   refs.mascot.setMood(MOOD_HAPPY);
   refs.mood = MOOD_HAPPY;
 
-  // Restart the hop even on quick taps
-  refs.center.classList.remove('squish');
+  // Cycle through 3 playful animations and restart cleanly even on rapid taps
+  const anims = ['squish', 'wiggle-joy', 'hop-joy'];
+  const animClass = anims[babyTaps % anims.length];
+
+  refs.center.classList.remove('squish', 'wiggle-joy', 'hop-joy');
   void refs.center.offsetWidth;
-  refs.center.classList.add('squish');
+  refs.center.classList.add(animClass);
+
+  // Cute floating giggle bubble above the baby
+  const words = TL(...BABY_GIGGLES);
+  const bubble = add(refs.mascot.box, el('span', 'baby-giggle', words[babyTaps % words.length]));
+  const offset = ((babyTaps % 3) - 1) * 18;
+
+  bubble.style.left = `calc(50% + ${offset}px)`;
+  setTimeout(function () {
+    bubble.remove();
+  }, 1100);
 
   heartShower(refs.ringBox, refs.party ? 5 : 8);
   if (refs.party) {
@@ -380,8 +416,11 @@ function homeShow() {
   const ringBox = add(ringCard, el('div', 'ring-box'));
   const center = add(ringBox, el('div', 'ring-center'));
 
+  refs.ringCard = ringCard;
   refs.ring = makeRing(8);
   ringBox.insertBefore(refs.ring.wrap, center);
+  refs.feedBadge = add(ringBox, el('span', 'home-feed-badge', '💗'));
+  refs.feedBadge.hidden = true;
   refs.mascot = mascot(center, MOOD_NORMAL);
   refs.center = center;
   refs.ringBox = ringBox;
@@ -759,9 +798,16 @@ function editSaveCb() {
     if (!appLogAdd(edit.start, edit.left, edit.right)) {
       return;
     }
-  } else {
-    appLogUpdate(edit.index, edit.left, edit.right);
+    alertClose();
+    happySound();
+    refresh();
+    if (homeRefs !== null && homeRefs.center.isConnected) {
+      heartShower(homeRefs.ringBox, 10);
+    }
+    toast(T('Feed saved', 'Mamada guardada', 'Toma guardada', 'Tétée enregistrée', 'Stillen gespeichert', 'Poppata salvata'));
+    return;
   }
+  appLogUpdate(edit.index, edit.left, edit.right);
   alertClose();
   go(SCREEN_HISTORY);
 }

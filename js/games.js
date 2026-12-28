@@ -14,12 +14,12 @@ const GAMES_LIST = [
     },
     desc: function () {
       return T(
-        'Catch warm bottles & golden Vitamin D drops!',
-        'Apanha biberões quentinhos e gotinhas de Vitamina D!',
-        '¡Atrapa biberones calentitos y gotitas de Vitamina D!',
-        'Attrape les biberons chauds et les gouttes de Vitamine D !',
-        'Fang warme Fläschchen & sonnige Vitamin-D-Tropfen!',
-        'Acchiappa biberon caldi e gocce di Vitamina D!'
+        'Catch warm bottles, Vitamin D & star magnets!',
+        'Apanha biberões, Vitamina D e estrelas íman!',
+        '¡Atrapa biberones, Vitamina D y estrellas imán!',
+        'Attrape biberons, Vitamine D et étoiles aimant !',
+        'Fang Fläschchen, Vitamin D & Stern-Magnete!',
+        'Acchiappa biberon, Vitamina D e stelle calamita!'
       );
     },
   },
@@ -32,12 +32,12 @@ const GAMES_LIST = [
     },
     desc: function () {
       return T(
-        'Match cute baby pairs and collect sweet smiles!',
-        'Encontra pares fofos do bebé e ganha sorrisos doces!',
-        '¡Encuentra parejas tiernas del bebé y suma sonrisas!',
-        'Trouve les jolies paires de bébé et récolte des sourires !',
-        'Finde süße Baby-Paare und sammle Lächeln!',
-        'Trova le dolci coppie del bebè e raccogli sorrisi!'
+        'Peek, match cute baby pairs & use your free hint!',
+        'Memoriza, junta pares fofos e usa a dica grátis!',
+        '¡Memoriza, junta parejas y usa la pista gratis!',
+        'Mémorise, assemble les paires et utilise l\'indice !',
+        'Merk dir süße Paare & nutze deinen Tipp!',
+        'Memorizza, abbina le coppie e usa l\'indizio!'
       );
     },
   },
@@ -50,12 +50,12 @@ const GAMES_LIST = [
     },
     desc: function () {
       return T(
-        'Pop the target soap bubbles before time runs out!',
-        'Rebenta as bolinhas certas antes que o tempo acabe!',
-        '¡Explota las burbujas correctas antes de que acabe el tiempo!',
-        'Éclate les bonnes bulles de savon avant la fin du chrono !',
-        'Lass die richtigen Seifenblasen platzen!',
-        'Scoppia le bolle giuste prima che scada il tempo!'
+        'Pop target bubbles & rainbow 🌈 bonus bubbles!',
+        'Rebenta as bolinhas certas e as 🌈 arco-íris!',
+        '¡Explota las burbujas objetivo y las 🌈!',
+        'Éclate les bonnes bulles et les bulles 🌈 !',
+        'Ziel-Blasen & Regenbogen-Blasen 🌈 antippen!',
+        'Scoppia le bolle giuste e le 🌈 arcobaleno!'
       );
     },
   },
@@ -88,6 +88,50 @@ function gameCleanup() {
     gameKeyHandler = null;
   }
   gameState = null;
+}
+
+// Soft playful Web Audio chimes for game feedback (respects sound & quiet night settings)
+function gameSfx(kind) {
+  if (config.buzzer_on === 0 || (config.quiet_night !== 0 && isNight()) || (typeof lullabyPlaying === 'function' && lullabyPlaying())) {
+    return;
+  }
+  if (!audioReady() || !audioContext) {
+    return;
+  }
+  try {
+    const now = audioContext.currentTime;
+    const vol = Math.max(0.015, (VOLUME_GAIN[volumeLevel] || 0.1) * 0.65);
+    const seqs = {
+      catch: [[587, 0.06], [784, 0.08]],
+      bonus: [[659, 0.06], [880, 0.07], [1175, 0.12]],
+      match: [[523, 0.07], [659, 0.07], [784, 0.12]],
+      pop: [[680, 0.055]],
+      combo: [[784, 0.06], [1047, 0.09]],
+      power: [[523, 0.06], [659, 0.06], [784, 0.06], [1047, 0.14]],
+      miss: [[280, 0.12], [210, 0.15]],
+      win: [[523, 0.09], [659, 0.09], [784, 0.09], [1047, 0.22]],
+    };
+    const notesSeq = seqs[kind] || seqs.pop;
+    let t = now;
+
+    for (const [freq, dur] of notesSeq) {
+      const osc = audioContext.createOscillator();
+      const g = audioContext.createGain();
+
+      osc.type = kind === 'miss' ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * (kind === 'miss' ? 0.45 : 1), t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.02);
+      osc.connect(g);
+      g.connect(audioContext.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+      t += dur * 0.85;
+    }
+  } catch (error) {
+    // Ignore Web Audio blocks in restricted environments
+  }
 }
 
 function gameDef(id) {
@@ -279,8 +323,8 @@ function gameShowOverlay(stage, won, stars, title, message, levelIndex, onReplay
   });
 
   if (won) {
-    happySound();
-    confettiPop(box, 32);
+    gameSfx('win');
+    confettiPop(box, 36);
   }
 }
 
@@ -289,20 +333,26 @@ function gameShowOverlay(stage, won, stars, title, message, levelIndex, onReplay
 // ================================================================
 
 const CATCH_LEVELS = [
-  { goalBottles: 8, goalVitd: 0, speed: 120, spawnMs: 920, badChance: 0.14, theme: 'morning', label: ['Morning Bottle', 'Manhã quentinha', 'Mañana calentita', 'Matin doux', 'Guten-Morgen-Fläschchen', 'Mattina dolce'] },
-  { goalBottles: 11, goalVitd: 2, speed: 145, spawnMs: 800, badChance: 0.18, theme: 'day', label: ['Sunny Vitamin D', 'Sol e Vitamina D', 'Sol y Vitamina D', 'Soleil et Vitamine D', 'Sonniges Vitamin D', 'Sole e Vitamina D'] },
-  { goalBottles: 14, goalVitd: 3, speed: 168, spawnMs: 700, badChance: 0.22, theme: 'pastel', label: ['Snack Rush', 'Hora do lanche', 'Hora de merendar', 'Goûter joyeux', 'Snack-Zeit', 'Merenda felice'] },
-  { goalBottles: 17, goalVitd: 4, speed: 192, spawnMs: 620, badChance: 0.26, theme: 'night', label: ['Starry Night Feed', 'Noite estrelada', 'Noche estrellada', 'Nuit étoilée', 'Sternennacht', 'Notte stellata'] },
-  { goalBottles: 20, goalVitd: 5, speed: 215, spawnMs: 560, badChance: 0.30, theme: 'rainbow', label: ['Super Baby Feast', 'Festa do Bebé', 'Fiesta del Bebé', 'Fête de Bébé', 'Super-Baby-Fest', 'Festa del Bebè'] },
+  { goalBottles: 8, goalVitd: 0, speed: 120, spawnMs: 900, badChance: 0.13, magnetChance: 0, theme: 'morning', label: ['Morning Bottle', 'Manhã quentinha', 'Mañana calentita', 'Matin doux', 'Guten-Morgen-Fläschchen', 'Mattina dolce'] },
+  { goalBottles: 11, goalVitd: 2, speed: 145, spawnMs: 790, badChance: 0.17, magnetChance: 0.08, theme: 'day', label: ['Sunny Vitamin D', 'Sol e Vitamina D', 'Sol y Vitamina D', 'Soleil et Vitamine D', 'Sonniges Vitamin D', 'Sole e Vitamina D'] },
+  { goalBottles: 14, goalVitd: 3, speed: 168, spawnMs: 690, badChance: 0.21, magnetChance: 0.09, theme: 'pastel', label: ['Snack Rush', 'Hora do lanche', 'Hora de merendar', 'Goûter joyeux', 'Snack-Zeit', 'Merenda felice'] },
+  { goalBottles: 17, goalVitd: 4, speed: 192, spawnMs: 610, badChance: 0.25, magnetChance: 0.10, theme: 'night', label: ['Starry Night Feed', 'Noite estrelada', 'Noche estrellada', 'Nuit étoilée', 'Sternennacht', 'Notte stellata'] },
+  { goalBottles: 20, goalVitd: 5, speed: 215, spawnMs: 550, badChance: 0.28, magnetChance: 0.11, theme: 'rainbow', label: ['Super Baby Feast', 'Festa do Bebé', 'Fiesta del Bebé', 'Fête de Bébé', 'Super-Baby-Fest', 'Festa del Bebè'] },
 ];
 
-function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
+function mountCatchGame(ui, levelIndex) {
+  const { stage, hudGoal, hudStat, hudScore, goalFill, msgEl, pauseBtn } = ui;
   const cfg = CATCH_LEVELS[levelIndex];
   const st = {
     running: true,
+    paused: false,
     x: 0.5,
+    targetX: 0.5,
+    tilt: 0,
     bottles: 0,
     vitd: 0,
+    combo: 0,
+    magnetLeft: 0,
     lives: 3,
     score: 0,
     items: [],
@@ -315,6 +365,26 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   gameState = st;
   stage.className = 'game-stage catch-stage theme-' + cfg.theme;
 
+  // Cozy animated sky scenery
+  const decor = add(stage, el('div', 'catch-decor'));
+
+  if (cfg.theme === 'night') {
+    for (let s = 0; s < 14; s++) {
+      const star = add(decor, el('span', 'catch-star', s % 3 === 0 ? '✦' : '·'));
+
+      star.style.left = (8 + (s * 19) % 84) + '%';
+      star.style.top = (6 + (s * 23) % 52) + '%';
+      star.style.animationDelay = (s * 0.27).toFixed(2) + 's';
+    }
+  } else {
+    for (let c = 0; c < 3; c++) {
+      const cloud = add(decor, el('span', 'catch-cloud c' + c, '☁️'));
+
+      cloud.style.top = (14 + c * 42) + 'px';
+      cloud.style.animationDelay = (c * 3.1) + 's';
+    }
+  }
+
   // Player mascot in a cozy woven basket
   const player = add(stage, el('div', 'catch-player'));
   const faceKey = config && config.gender === GENDER_BOY ? 'art_boy_happy' : 'art_girl_happy';
@@ -323,6 +393,9 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   add(player, el('div', 'catch-basket', '🧺'));
 
   const floatLayer = add(stage, el('div', 'game-float-layer'));
+  const pausedBadge = add(stage, el('div', 'game-paused-badge', T('Paused', 'Em pausa', 'En pausa', 'En pause', 'Pausiert', 'In pausa')));
+
+  pausedBadge.hidden = true;
 
   function spawnFloat(px, py, text, cls) {
     const node = add(floatLayer, el('span', 'catch-float ' + (cls || ''), text));
@@ -342,7 +415,11 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     }
     hudGoal.textContent = goalBits.join(' · ');
     hudStat.textContent = '💗'.repeat(st.lives) + '🤍'.repeat(Math.max(0, 3 - st.lives));
-    hudScore.textContent = `★ ${st.score}`;
+    hudScore.textContent = (st.combo >= 2 ? `🔥x${st.combo} ` : '') + `★ ${st.score}`;
+    const totalGoal = cfg.goalBottles + cfg.goalVitd;
+    const doneGoal = Math.min(st.bottles, cfg.goalBottles) + Math.min(st.vitd, cfg.goalVitd);
+
+    goalFill.style.width = `${Math.round((doneGoal * 100) / Math.max(1, totalGoal))}%`;
   }
 
   function measure() {
@@ -359,40 +436,60 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     const px = clamp(st.x * st.w, half, Math.max(half, st.w - half));
 
     player.style.left = px + 'px';
+    player.style.transform = `translateX(-50%) rotate(${st.tilt.toFixed(1)}deg)`;
+    player.classList.toggle('magnet-on', st.magnetLeft > 0);
+  }
+
+  function bouncePlayer() {
+    player.classList.remove('catch-pop');
+    void player.offsetWidth;
+    player.classList.add('catch-pop');
   }
 
   function setFromClientX(clientX) {
     const rect = stage.getBoundingClientRect();
 
     if (rect.width > 0) {
-      st.x = clamp((clientX - rect.left) / rect.width, 0.08, 0.92);
-      placePlayer();
+      st.targetX = clamp((clientX - rect.left) / rect.width, 0.08, 0.92);
     }
   }
 
-  stage.addEventListener('pointerdown', function (e) {
+  pauseBtn.hidden = false;
+  pauseBtn.addEventListener('click', function () {
     if (!st.running) {
+      return;
+    }
+    clickSound();
+    st.paused = !st.paused;
+    st.lastTs = 0;
+    pausedBadge.hidden = !st.paused;
+    pauseBtn.textContent = st.paused ? '▶' : '⏸';
+    if (!st.paused) {
+      gameRafId = requestAnimationFrame(step);
+    }
+  });
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (!st.running || st.paused) {
       return;
     }
     setFromClientX(e.clientX);
   });
   stage.addEventListener('pointermove', function (e) {
-    if (!st.running || e.buttons === 0 && e.pointerType === 'mouse') {
+    if (!st.running || st.paused || (e.buttons === 0 && e.pointerType === 'mouse')) {
       return;
     }
     setFromClientX(e.clientX);
   });
 
   gameKeyHandler = function (e) {
-    if (!st.running) {
+    if (!st.running || st.paused) {
       return;
     }
     if (e.key === 'ArrowLeft') {
-      st.x = clamp(st.x - 0.08, 0.08, 0.92);
-      placePlayer();
+      st.targetX = clamp(st.targetX - 0.1, 0.08, 0.92);
     } else if (e.key === 'ArrowRight') {
-      st.x = clamp(st.x + 0.08, 0.08, 0.92);
-      placePlayer();
+      st.targetX = clamp(st.targetX + 0.1, 0.08, 0.92);
     }
   };
   document.addEventListener('keydown', gameKeyHandler);
@@ -403,12 +500,17 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
 
     if (roll < cfg.badChance) {
       kind = 'cloud';
-    } else if (cfg.goalVitd > 0 && roll < cfg.badChance + 0.24) {
+    } else if (cfg.magnetChance > 0 && roll < cfg.badChance + cfg.magnetChance) {
+      kind = 'magnet';
+    } else if (cfg.goalVitd > 0 && roll < cfg.badChance + cfg.magnetChance + 0.24) {
       kind = 'vitd';
-    } else if (roll > 0.92) {
+    } else if (roll > 0.93) {
       kind = 'heart';
     }
-    const emoji = kind === 'bottle' ? '🍼' : (kind === 'vitd' ? '☀️' : (kind === 'heart' ? '💖' : '⏰'));
+    const emoji = kind === 'bottle' ? '🍼'
+      : (kind === 'vitd' ? '☀️'
+        : (kind === 'magnet' ? '⭐'
+          : (kind === 'heart' ? '💖' : '⏰')));
     const node = add(stage, el('div', 'catch-item ' + kind, emoji));
     const x = 0.09 + Math.random() * 0.82;
     const item = { kind: kind, x: x, y: -24, speed: cfg.speed * (0.86 + Math.random() * 0.34), node: node };
@@ -421,6 +523,7 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   function finish(won) {
     st.running = false;
     gameRafId = 0;
+    pauseBtn.hidden = true;
     const name = gameBabyName();
 
     if (won) {
@@ -438,6 +541,7 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
         function () { gameOpen('milk_catch', levelIndex); }
       );
     } else {
+      gameSfx('miss');
       gameShowOverlay(
         stage,
         false,
@@ -451,7 +555,7 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   }
 
   function step(ts) {
-    if (!st.running || gameState !== st) {
+    if (!st.running || st.paused || gameState !== st) {
       return;
     }
     if (!st.lastTs) {
@@ -461,6 +565,15 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
 
     st.lastTs = ts;
     measure();
+
+    // Smooth basket interpolation with gentle directional tilt
+    const prevX = st.x;
+
+    st.x += (st.targetX - st.x) * Math.min(1, dt * 14);
+    st.tilt = clamp((st.x - prevX) / dt * 10, -14, 14);
+    if (st.magnetLeft > 0) {
+      st.magnetLeft = Math.max(0, st.magnetLeft - dt);
+    }
     placePlayer();
 
     st.spawnAcc += dt * 1000;
@@ -470,42 +583,66 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     }
 
     const px = st.x * st.w;
-    const catchTop = st.h - 82;
+    const catchTop = st.h - 84;
     const catchBot = st.h - 14;
 
     for (let i = st.items.length - 1; i >= 0; i--) {
       const item = st.items[i];
 
       item.y += item.speed * dt;
+      // Golden star magnet pulls bottles & Vitamin D toward basket
+      if (st.magnetLeft > 0 && (item.kind === 'bottle' || item.kind === 'vitd') && item.y > 20) {
+        item.x += (st.x - item.x) * Math.min(1, dt * 3.8);
+      }
       item.node.style.left = (item.x * st.w) + 'px';
       item.node.style.top = item.y + 'px';
 
       const ix = item.x * st.w;
 
-      if (item.y >= catchTop && item.y <= catchBot && Math.abs(ix - px) < 42) {
+      if (item.y >= catchTop && item.y <= catchBot && Math.abs(ix - px) < 44) {
         item.node.remove();
         st.items.splice(i, 1);
         if (item.kind === 'bottle') {
           st.bottles++;
-          st.score += 10;
-          clickSound();
-          spawnFloat(ix, catchTop - 8, '+10', 'good');
+          st.combo++;
+          const bonus = Math.min(20, (st.combo - 1) * 3);
+
+          st.score += 10 + bonus;
+          gameSfx(st.combo >= 3 ? 'combo' : 'catch');
+          bouncePlayer();
+          spawnFloat(ix, catchTop - 8, bonus > 0 ? `+${10 + bonus} 🔥` : '+10', 'good');
           if (st.bottles % 4 === 0) {
             msgEl.textContent = gamePickEncourage();
           }
         } else if (item.kind === 'vitd') {
           st.vitd++;
+          st.combo++;
           st.score += 25;
-          happySound();
+          gameSfx('bonus');
+          bouncePlayer();
           spawnFloat(ix, catchTop - 8, '☀️ +25', 'sun');
           msgEl.textContent = T('Sunny Vitamin D! Shine bright!', 'Vitamina D do sol! A brilhar!', '¡Vitamina D del sol!', 'Vitamine D ensoleillée !', 'Sonniges Vitamin D!', 'Vitamina D del sole!');
+        } else if (item.kind === 'magnet') {
+          st.magnetLeft = 4.2;
+          st.score += 20;
+          gameSfx('power');
+          bouncePlayer();
+          spawnFloat(ix, catchTop - 8, '⭐ Magnet!', 'sun');
+          msgEl.textContent = T('Golden star magnet active!', 'Estrela íman ativada!', '¡Estrella imán activada!', 'Étoile aimant activée !', 'Stern-Magnet aktiv!', 'Stella calamita attiva!');
         } else if (item.kind === 'heart') {
           st.lives = Math.min(3, st.lives + 1);
           st.score += 15;
-          spawnFloat(ix, catchTop - 8, '💖', 'good');
+          gameSfx('bonus');
+          bouncePlayer();
+          spawnFloat(ix, catchTop - 8, '💖 +1', 'good');
           msgEl.textContent = T('Extra cuddle heart!', 'Coração extra de miminho!', '¡Corazón extra de cariño!', 'Un cœur de câlin bonus !', 'Extra Kuschelherz!', 'Cuoricino extra di coccole!');
         } else {
           st.lives--;
+          st.combo = 0;
+          gameSfx('miss');
+          stage.classList.remove('hurt-flash');
+          void stage.offsetWidth;
+          stage.classList.add('hurt-flash');
           spawnFloat(ix, catchTop - 8, 'Oops!', 'bad');
           msgEl.textContent = T('Oh no, noisy alarm! Stay calm.', 'Ups, alarme! Continua com calma.', '¡Ups, alarma! Sigue con calma.', 'Oups, réveil ! Reste zen.', 'Ups, Wecker! Ganz ruhig weiter.', 'Ops, sveglia! Continua con calma.');
         }
@@ -530,15 +667,9 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     gameRafId = requestAnimationFrame(step);
   }
 
-  // Expose light test/interaction hook via message line
-  msgEl.textContent = T(
-    'Slide the basket to catch warm milk & Vitamin D!',
-    'Desliza o cesto para apanhar biberões e Vitamina D!',
-    '¡Desliza la cesta para atrapar leche y Vitamina D!',
-    'Glisse le panier pour attraper le lait et la Vitamine D !',
-    'Schiebe den Korb für Milch & Vitamin D!',
-    'Sposta il cestino per prendere latte e Vitamina D!'
-  );
+  msgEl.textContent = cfg.magnetChance > 0
+    ? T('Catch bottles & Vit. D! ⭐ activates magnet.', 'Apanha biberões e Vit. D! ⭐ ativa o íman.', '¡Atrapa leche y Vit. D! ⭐ activa el imán.', 'Attrape lait et Vit. D ! ⭐ active l\'aimant.', 'Fang Milch & Vit. D! ⭐ aktiviert Magnet.', 'Prendi latte e Vit. D! ⭐ attiva calamita.')
+    : T('Slide the basket to catch warm milk!', 'Desliza o cesto para apanhar biberões!', '¡Desliza la cesta para atrapar leche!', 'Glisse le panier pour attraper le lait !', 'Schiebe den Korb für warme Milch!', 'Sposta il cestino per prendere il latte!');
   updateHud();
   measure();
   placePlayer();
@@ -551,11 +682,11 @@ function mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
 // ================================================================
 
 const MEM_LEVELS = [
-  { pairs: 3, cols: 3, maxMoves: 8, label: ['First Smiles', 'Primeiros Sorrisos', 'Primeras Sonrisas', 'Premiers Sourires', 'Erstes Lächeln', 'Primi Sorrisi'] },
-  { pairs: 4, cols: 4, maxMoves: 10, label: ['Cozy Nursery', 'Quartinho Fofo', 'Habitación Dulce', 'Chambre Douce', 'Kuschelzimmer', 'Cameretta Dolce'] },
-  { pairs: 6, cols: 3, maxMoves: 16, label: ['Naptime Magic', 'Magia da Sesta', 'Magia de Siesta', 'Magie de Sieste', 'Schläfchen-Zauber', 'Magia della Nanna'] },
-  { pairs: 8, cols: 4, maxMoves: 22, label: ['Sunny Routine', 'Rotina do Sol', 'Rutina del Sol', 'Routine Solaire', 'Sonnige Routine', 'Routine del Sole'] },
-  { pairs: 10, cols: 4, maxMoves: 28, label: ['Super Parents', 'Super Papás', 'Súper Papás', 'Super Parents', 'Super-Eltern', 'Super Genitori'] },
+  { pairs: 3, cols: 3, maxMoves: 8, peekMs: 1100, label: ['First Smiles', 'Primeiros Sorrisos', 'Primeras Sonrisas', 'Premiers Sourires', 'Erstes Lächeln', 'Primi Sorrisi'] },
+  { pairs: 4, cols: 4, maxMoves: 10, peekMs: 1200, label: ['Cozy Nursery', 'Quartinho Fofo', 'Habitación Dulce', 'Chambre Douce', 'Kuschelzimmer', 'Cameretta Dolce'] },
+  { pairs: 6, cols: 3, maxMoves: 16, peekMs: 1400, label: ['Naptime Magic', 'Magia da Sesta', 'Magia de Siesta', 'Magie de Sieste', 'Schläfchen-Zauber', 'Magia della Nanna'] },
+  { pairs: 8, cols: 4, maxMoves: 22, peekMs: 1600, label: ['Sunny Routine', 'Rotina do Sol', 'Rutina del Sol', 'Routine Solaire', 'Sonnige Routine', 'Routine del Sole'] },
+  { pairs: 10, cols: 4, maxMoves: 28, peekMs: 1800, label: ['Super Parents', 'Super Papás', 'Súper Papás', 'Super Parents', 'Super-Eltern', 'Super Genitori'] },
 ];
 
 const MEM_ICONS = [
@@ -571,7 +702,8 @@ const MEM_ICONS = [
   { id: 'sock', emoji: '🧦', msg: ['Tiny warm little toes!', 'Pezinhos quentinhos!', '¡Piecitos calentitos!', 'Petits petons bien chauds !', 'Kleine warme Füßchen!', 'Piedini piccoli al caldo!'] },
 ];
 
-function mountMemoryGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
+function mountMemoryGame(ui, levelIndex) {
+  const { stage, hudGoal, hudStat, hudScore, goalFill, msgEl, hintBtn } = ui;
   const cfg = MEM_LEVELS[levelIndex];
   const chosen = MEM_ICONS.slice(0, cfg.pairs);
   const deck = [];
@@ -590,7 +722,10 @@ function mountMemoryGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   const st = {
     matched: 0,
     moves: 0,
-    locked: false,
+    combo: 0,
+    hintUsed: false,
+    peeking: true,
+    locked: true,
     first: null,
     done: false,
   };
@@ -605,11 +740,13 @@ function mountMemoryGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   function updateHud() {
     hudGoal.textContent = `🧸 ${st.matched}/${cfg.pairs}`;
     hudStat.textContent = T(`Moves ${st.moves}/${cfg.maxMoves}`, `Jogadas ${st.moves}/${cfg.maxMoves}`, `Movs ${st.moves}/${cfg.maxMoves}`, `Coups ${st.moves}/${cfg.maxMoves}`, `Züge ${st.moves}/${cfg.maxMoves}`, `Mosse ${st.moves}/${cfg.maxMoves}`);
-    hudScore.textContent = `★ ${Math.max(10, st.matched * 30 - Math.max(0, st.moves - cfg.pairs) * 5)}`;
+    hudScore.textContent = (st.combo >= 2 ? `🔥x${st.combo} ` : '') + `★ ${Math.max(10, st.matched * 30 + st.combo * 5 - Math.max(0, st.moves - cfg.pairs) * 5)}`;
+    goalFill.style.width = `${Math.round((st.matched * 100) / Math.max(1, cfg.pairs))}%`;
   }
 
   function finish() {
     st.done = true;
+    hintBtn.hidden = true;
     const stars = st.moves <= cfg.maxMoves ? 3 : (st.moves <= cfg.maxMoves + 4 ? 2 : 1);
     const score = Math.max(20, cfg.pairs * 40 - Math.max(0, st.moves - cfg.pairs) * 6);
 
@@ -627,8 +764,10 @@ function mountMemoryGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     );
   }
 
+  const cardNodes = [];
+
   for (const item of deck) {
-    const cardBtn = add(grid, el('button', 'mem-card'));
+    const cardBtn = add(grid, el('button', 'mem-card flipped'));
 
     cardBtn.type = 'button';
     cardBtn.dataset.pairId = item.id;
@@ -636,9 +775,10 @@ function mountMemoryGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
 
     add(inner, el('div', 'mem-front', '🤍'));
     add(inner, el('div', 'mem-back', item.emoji));
+    cardNodes.push(cardBtn);
 
     cardBtn.addEventListener('click', function () {
-      if (st.done || st.locked || cardBtn.classList.contains('flipped') || cardBtn.classList.contains('matched')) {
+      if (st.done || st.locked || st.peeking || cardBtn.classList.contains('flipped') || cardBtn.classList.contains('matched')) {
         return;
       }
       clickSound();
@@ -658,33 +798,82 @@ function mountMemoryGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
         prev.node.classList.add('matched');
         cardBtn.classList.add('matched');
         st.matched++;
-        happySound();
-        msgEl.textContent = TL(...item.msg);
+        st.combo++;
+        gameSfx(st.combo >= 2 ? 'combo' : 'match');
+        msgEl.textContent = (st.combo >= 2 ? `🔥 x${st.combo} · ` : '') + TL(...item.msg);
         updateHud();
         if (st.matched >= cfg.pairs) {
-          gameAddTimeout(finish, 320);
+          gameAddTimeout(finish, 340);
         }
       } else {
+        st.combo = 0;
         st.locked = true;
+        prev.node.classList.add('shake');
+        cardBtn.classList.add('shake');
+        gameSfx('miss');
         updateHud();
         gameAddTimeout(function () {
-          prev.node.classList.remove('flipped');
-          cardBtn.classList.remove('flipped');
+          prev.node.classList.remove('flipped', 'shake');
+          cardBtn.classList.remove('flipped', 'shake');
           st.locked = false;
-        }, 650);
+        }, 620);
       }
     });
   }
 
-  msgEl.textContent = T(
-    `Tap two cards to find cute matching pairs!`,
-    `Toca em duas cartas para encontrar pares iguais!`,
-    `¡Toca dos cartas para encontrar parejas!`,
-    `Touche deux cartes pour trouver les paires !`,
-    `Tippe zwei Karten an, um Paare zu finden!`,
-    `Tocca due carte per trovare le coppie!`
-  );
+  // Free Hint button (highlights 1 unmatched pair briefly)
+  hintBtn.hidden = false;
+  hintBtn.disabled = false;
+  hintBtn.addEventListener('click', function () {
+    if (st.hintUsed || st.done || st.peeking) {
+      return;
+    }
+    const unmatched = cardNodes.filter(function (n) {
+      return !n.classList.contains('matched');
+    });
+
+    if (unmatched.length < 2) {
+      return;
+    }
+    const targetId = unmatched[0].dataset.pairId;
+    const pair = unmatched.filter(function (n) {
+      return n.dataset.pairId === targetId;
+    }).slice(0, 2);
+
+    st.hintUsed = true;
+    hintBtn.disabled = true;
+    gameSfx('power');
+    for (const c of pair) {
+      c.classList.add('hint-glow');
+    }
+    gameAddTimeout(function () {
+      for (const c of pair) {
+        c.classList.remove('hint-glow');
+      }
+    }, 950);
+  });
+
+  // Brief Peek preview at start of level
+  msgEl.textContent = T('Peek! Memorise the pairs...', 'Espreita! Memoriza os pares...', '¡Memoriza las parejas!', 'Mémorise vite les paires !', 'Merke dir die Paare!', 'Memorizza le coppie!');
   updateHud();
+  gameAddTimeout(function () {
+    if (gameState !== st || st.done) {
+      return;
+    }
+    for (const n of cardNodes) {
+      n.classList.remove('flipped');
+    }
+    st.peeking = false;
+    st.locked = false;
+    msgEl.textContent = T(
+      'Tap two cards to find cute matching pairs!',
+      'Toca em duas cartas para encontrar pares iguais!',
+      '¡Toca dos cartas para encontrar parejas!',
+      'Touche deux cartes pour trouver les paires !',
+      'Tippe zwei Karten an, um Paare zu finden!',
+      'Tocca due carte per trovare le coppie!'
+    );
+  }, cfg.peekMs);
 }
 
 // ================================================================
@@ -692,11 +881,11 @@ function mountMemoryGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
 // ================================================================
 
 const BUBBLE_LEVELS = [
-  { targets: { heart: 8 }, timeS: 30, speed: 62, spawnMs: 680, sleepChance: 0, label: ['Heart Bubbles', 'Bolinhas de Coração', 'Burbujas de Corazón', 'Bulles Cœur', 'Herz-Blasen', 'Bolle Cuore'] },
-  { targets: { heart: 6, star: 5 }, timeS: 34, speed: 74, spawnMs: 620, sleepChance: 0, label: ['Sparkle Giggles', 'Estrelas e Risos', 'Estrellas y Risas', 'Étoiles et Rires', 'Glitzer-Kichern', 'Stelle e Risate'] },
-  { targets: { star: 6, note: 6 }, timeS: 36, speed: 84, spawnMs: 560, sleepChance: 0.16, label: ['Lullaby Bubbles', 'Bolinhas Musicais', 'Burbujas Musicales', 'Bulles Berceuse', 'Schlaflied-Blasen', 'Bolle Musicali'] },
-  { targets: { vitd: 5, heart: 6 }, timeS: 38, speed: 94, spawnMs: 510, sleepChance: 0.20, label: ['Sunny Bubbles', 'Sol e Sorrisos', 'Sol y Sonrisas', 'Soleil et Sourires', 'Sonnen-Blasen', 'Bolle di Sole'] },
-  { targets: { vitd: 6, star: 6, note: 5 }, timeS: 42, speed: 104, spawnMs: 470, sleepChance: 0.24, label: ['Rainbow Bath', 'Banho Arco-Íris', 'Baño Arcoíris', 'Bain Arc-en-ciel', 'Regenbogen-Bad', 'Bagnetto Arcobaleno'] },
+  { targets: { heart: 8 }, timeS: 30, speed: 62, spawnMs: 680, sleepChance: 0, rainbowChance: 0, label: ['Heart Bubbles', 'Bolinhas de Coração', 'Burbujas de Corazón', 'Bulles Cœur', 'Herz-Blasen', 'Bolle Cuore'] },
+  { targets: { heart: 6, star: 5 }, timeS: 34, speed: 74, spawnMs: 610, sleepChance: 0, rainbowChance: 0.08, label: ['Sparkle Giggles', 'Estrelas e Risos', 'Estrellas y Risas', 'Étoiles et Rires', 'Glitzer-Kichern', 'Stelle e Risate'] },
+  { targets: { star: 6, note: 6 }, timeS: 36, speed: 84, spawnMs: 550, sleepChance: 0.16, rainbowChance: 0.09, label: ['Lullaby Bubbles', 'Bolinhas Musicais', 'Burbujas Musicales', 'Bulles Berceuse', 'Schlaflied-Blasen', 'Bolle Musicali'] },
+  { targets: { vitd: 5, heart: 6 }, timeS: 38, speed: 94, spawnMs: 500, sleepChance: 0.19, rainbowChance: 0.10, label: ['Sunny Bubbles', 'Sol e Sorrisos', 'Sol y Sonrisas', 'Soleil et Sourires', 'Sonnen-Blasen', 'Bolle di Sole'] },
+  { targets: { vitd: 6, star: 6, note: 5 }, timeS: 42, speed: 104, spawnMs: 460, sleepChance: 0.22, rainbowChance: 0.11, label: ['Rainbow Bath', 'Banho Arco-Íris', 'Baño Arcoíris', 'Bain Arc-en-ciel', 'Regenbogen-Bad', 'Bagnetto Arcobaleno'] },
 ];
 
 const BUBBLE_EMOJI = {
@@ -706,12 +895,15 @@ const BUBBLE_EMOJI = {
   vitd: '☀️',
   smile: '😊',
   sleep: '😴',
+  rainbow: '🌈',
 };
 
-function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
+function mountBubbleGame(ui, levelIndex) {
+  const { stage, hudGoal, hudStat, hudScore, goalFill, msgEl, pauseBtn } = ui;
   const cfg = BUBBLE_LEVELS[levelIndex];
   const got = {};
   const targetKeys = Object.keys(cfg.targets);
+  const totalGoal = targetKeys.reduce(function (s, k) { return s + cfg.targets[k]; }, 0);
 
   for (const k of targetKeys) {
     got[k] = 0;
@@ -719,6 +911,7 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
 
   const st = {
     running: true,
+    paused: false,
     timeLeft: cfg.timeS,
     score: 0,
     combo: 0,
@@ -732,24 +925,47 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   gameState = st;
   stage.className = 'game-stage bubble-stage';
 
+  // Live countdown bar at top of bubble stage
+  const timeBar = add(stage, el('div', 'bubble-time-bar'));
+  const timeFill = add(timeBar, el('div', 'bubble-time-fill'));
   const floatLayer = add(stage, el('div', 'game-float-layer'));
+  const pausedBadge = add(stage, el('div', 'game-paused-badge', T('Paused', 'Em pausa', 'En pausa', 'En pause', 'Pausiert', 'In pausa')));
+
+  pausedBadge.hidden = true;
 
   function spawnPopFx(x, y, text, cls) {
+    const ring = add(floatLayer, el('span', 'bubble-ring ' + (cls || '')));
+
+    ring.style.left = x + 'px';
+    ring.style.top = y + 'px';
     const node = add(floatLayer, el('span', 'bubble-pop-fx ' + (cls || ''), text));
 
     node.style.left = x + 'px';
     node.style.top = y + 'px';
     gameAddTimeout(function () {
+      ring.remove();
       node.remove();
-    }, 700);
+    }, 680);
   }
 
   function updateHud() {
+    let doneGoal = 0;
+
     hudGoal.textContent = targetKeys.map(function (k) {
-      return `${BUBBLE_EMOJI[k]} ${Math.min(got[k], cfg.targets[k])}/${cfg.targets[k]}`;
+      const val = Math.min(got[k], cfg.targets[k]);
+
+      doneGoal += val;
+      return `${BUBBLE_EMOJI[k]} ${val}/${cfg.targets[k]}`;
     }).join(' · ');
     hudStat.textContent = `⏱ ${Math.ceil(Math.max(0, st.timeLeft))}s`;
-    hudScore.textContent = `★ ${st.score}`;
+    hudScore.textContent = (st.combo >= 3 ? `🔥x${st.combo} ` : '') + `★ ${st.score}`;
+    goalFill.style.width = `${Math.round((doneGoal * 100) / Math.max(1, totalGoal))}%`;
+
+    const pct = clamp((st.timeLeft / cfg.timeS) * 100, 0, 100);
+
+    timeFill.style.width = `${pct.toFixed(1)}%`;
+    timeFill.classList.toggle('warn', pct < 45 && pct >= 20);
+    timeFill.classList.toggle('low', pct < 20);
   }
 
   function isGoalDone() {
@@ -767,9 +983,25 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     }
   }
 
+  pauseBtn.hidden = false;
+  pauseBtn.addEventListener('click', function () {
+    if (!st.running) {
+      return;
+    }
+    clickSound();
+    st.paused = !st.paused;
+    st.lastTs = 0;
+    pausedBadge.hidden = !st.paused;
+    pauseBtn.textContent = st.paused ? '▶' : '⏸';
+    if (!st.paused) {
+      gameRafId = requestAnimationFrame(step);
+    }
+  });
+
   function finish(won) {
     st.running = false;
     gameRafId = 0;
+    pauseBtn.hidden = true;
     const name = gameBabyName();
 
     if (won) {
@@ -787,6 +1019,7 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
         function () { gameOpen('bubble_pop', levelIndex); }
       );
     } else {
+      gameSfx('miss');
       gameShowOverlay(
         stage,
         false,
@@ -800,7 +1033,12 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   }
 
   function pickKind() {
-    if (cfg.sleepChance > 0 && Math.random() < cfg.sleepChance) {
+    const r = Math.random();
+
+    if (cfg.rainbowChance > 0 && r < cfg.rainbowChance) {
+      return 'rainbow';
+    }
+    if (cfg.sleepChance > 0 && r < cfg.rainbowChance + cfg.sleepChance) {
       return 'sleep';
     }
     const needing = targetKeys.filter(function (k) {
@@ -813,8 +1051,8 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     return Math.random() < 0.5 ? targetKeys[Math.floor(Math.random() * targetKeys.length)] : 'smile';
   }
 
-  function popBubble(bubble) {
-    if (!st.running || bubble.popped) {
+  function popBubble(bubble, fromRainbow) {
+    if (!st.running || st.paused || bubble.popped) {
       return;
     }
     bubble.popped = true;
@@ -831,22 +1069,40 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     if (bubble.kind === 'sleep') {
       st.combo = 0;
       st.timeLeft = Math.max(0, st.timeLeft - 3);
+      gameSfx('miss');
       spawnPopFx(x, y, 'Shhh! -3s', 'bad');
       msgEl.textContent = T('Shhh! Let sleepy bubbles drift peacefully.', 'Shhh! Deixa as bolinhas a dormir em paz.', '¡Shhh! Deja dormir esas burbujas.', 'Chut ! Laisse les bulles endormies.', 'Pst! Schlafende Blasen in Ruhe lassen.', 'Shhh! Lascia dormire le bolle.');
+    } else if (bubble.kind === 'rainbow') {
+      st.timeLeft = Math.min(cfg.timeS, st.timeLeft + 5);
+      st.score += 30;
+      gameSfx('power');
+      spawnPopFx(x, y, '🌈 +5s!', 'sun');
+      msgEl.textContent = T('Rainbow bonus! +5s & extra pops!', 'Bónus arco-íris! +5s e rebenta mais!', '¡Bono arcoíris! +5s!', 'Bonus arc-en-ciel ! +5s !', 'Regenbogen-Bonus! +5s!', 'Bonus arcobaleno! +5s!');
+      const extras = st.bubbles.filter(function (b) {
+        return targetKeys.indexOf(b.kind) >= 0;
+      }).slice(0, 2);
+
+      for (const eb of extras) {
+        popBubble(eb, true);
+      }
     } else if (targetKeys.indexOf(bubble.kind) >= 0) {
       got[bubble.kind]++;
       st.combo++;
       const pts = 10 + Math.min(20, st.combo * 2);
 
       st.score += pts;
-      clickSound();
+      if (!fromRainbow) {
+        gameSfx(st.combo >= 3 ? 'combo' : 'pop');
+      }
       spawnPopFx(x, y, `Pop! +${pts}`, 'good');
       if (st.combo >= 3 && st.combo % 3 === 0) {
         msgEl.textContent = gamePickEncourage();
       }
     } else {
       st.score += 5;
-      clickSound();
+      if (!fromRainbow) {
+        gameSfx('pop');
+      }
       spawnPopFx(x, y, 'Hehe! +5', 'soft');
     }
     updateHud();
@@ -857,7 +1113,7 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
 
   function spawnBubble() {
     const kind = pickKind();
-    const size = 50 + Math.round(Math.random() * 14);
+    const size = kind === 'rainbow' ? 58 : (50 + Math.round(Math.random() * 14));
     const node = add(stage, el('button', 'bubble-orb ' + kind, BUBBLE_EMOJI[kind]));
 
     node.type = 'button';
@@ -878,13 +1134,13 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
     node.style.top = b.y + 'px';
     node.addEventListener('pointerdown', function (e) {
       e.preventDefault();
-      popBubble(b);
+      popBubble(b, false);
     });
     st.bubbles.push(b);
   }
 
   function step(ts) {
-    if (!st.running || gameState !== st) {
+    if (!st.running || st.paused || gameState !== st) {
       return;
     }
     if (!st.lastTs) {
@@ -929,7 +1185,7 @@ function mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, levelIndex) {
   }
 
   msgEl.textContent = cfg.sleepChance > 0
-    ? T('Pop target bubbles! Avoid sleepy 😴 ones.', 'Rebenta as bolinhas certas! Evita as 😴.', '¡Explota las objetivo! Evita las 😴.', 'Éclate les cibles ! Évite les 😴.', 'Ziel-Blasen antippen! Meide die 😴.', 'Scoppia le bolle giuste! Evita le 😴.')
+    ? T('Pop targets & 🌈 bonus! Avoid sleepy 😴.', 'Rebenta as certas e as 🌈! Evita as 😴.', '¡Objetivo y 🌈! Evita las 😴.', 'Cibles et 🌈 ! Évite les 😴.', 'Ziel & 🌈 antippen! Meide die 😴.', 'Obiettivo e 🌈! Evita le 😴.')
     : T('Tap the floating target bubbles!', 'Toca nas bolinhas flutuantes do objetivo!', '¡Toca las burbujas flotantes!', 'Touche les bulles flottantes !', 'Tippe die Ziel-Blasen an!', 'Tocca le bolle galleggianti!');
   measure();
   for (let k = 0; k < 4; k++) {
@@ -963,7 +1219,7 @@ function gamePageShow(root) {
 
   const shell = add(root, el('div', 'game-shell'));
 
-  // Header row: switch game + level label
+  // Header row: game title + utility action (Hint / Pause) + Switch
   const topBar = add(shell, el('div', 'game-topbar'));
   const titleWrap = add(topBar, el('div', 'game-title-wrap'));
 
@@ -972,7 +1228,16 @@ function gamePageShow(root) {
 
   add(titleInfo, el('div', 'body', def.title()));
   add(titleInfo, el('div', 'small muted', `${T('Level', 'Nível', 'Nivel', 'Niveau', 'Level', 'Livello')} ${activeGameLevel + 1}: ${gameLevelLabel(def.id, activeGameLevel)}`));
-  button(topBar, 'soft small-btn', T('Switch', 'Trocar', 'Cambiar', 'Changer', 'Wechseln', 'Cambia'), function () {
+
+  const topActions = add(topBar, el('div', 'game-top-actions'));
+  const pauseBtn = button(topActions, 'soft small-btn game-icon-btn', '⏸', null);
+  const hintBtn = button(topActions, 'soft small-btn game-icon-btn', '💡', null);
+
+  pauseBtn.hidden = true;
+  pauseBtn.setAttribute('aria-label', T('Pause', 'Pausa', 'Pausa', 'Pause', 'Pause', 'Pausa'));
+  hintBtn.hidden = true;
+  hintBtn.setAttribute('aria-label', T('Hint', 'Dica', 'Pista', 'Indice', 'Tipp', 'Indizio'));
+  button(topActions, 'soft small-btn', T('Switch', 'Trocar', 'Cambiar', 'Changer', 'Wechseln', 'Cambia'), function () {
     clickSound();
     gamesMenuShow();
   });
@@ -997,22 +1262,34 @@ function gamePageShow(root) {
     }
   }
 
-  // Objective HUD + cute message banner
+  // Objective HUD + live goal progress bar + cute message banner
   const hud = add(shell, el('div', 'card game-hud'));
   const hudGoal = add(hud, el('span', 'game-hud-goal', ''));
   const hudStat = add(hud, el('span', 'game-hud-stat', ''));
   const hudScore = add(hud, el('span', 'game-hud-score', ''));
+  const goalBar = add(shell, el('div', 'game-goal-bar'));
+  const goalFill = add(goalBar, el('div', 'game-goal-fill'));
   const msgEl = label(shell, 'small muted center game-msg', '');
 
   // Playfield
   const stage = add(shell, el('div', 'game-stage'));
+  const ui = {
+    stage: stage,
+    hudGoal: hudGoal,
+    hudStat: hudStat,
+    hudScore: hudScore,
+    goalFill: goalFill,
+    msgEl: msgEl,
+    pauseBtn: pauseBtn,
+    hintBtn: hintBtn,
+  };
 
   if (def.id === 'milk_catch') {
-    mountCatchGame(stage, hudGoal, hudStat, hudScore, msgEl, activeGameLevel);
+    mountCatchGame(ui, activeGameLevel);
   } else if (def.id === 'baby_memory') {
-    mountMemoryGame(stage, hudGoal, hudStat, hudScore, msgEl, activeGameLevel);
+    mountMemoryGame(ui, activeGameLevel);
   } else {
-    mountBubbleGame(stage, hudGoal, hudStat, hudScore, msgEl, activeGameLevel);
+    mountBubbleGame(ui, activeGameLevel);
   }
 }
 
