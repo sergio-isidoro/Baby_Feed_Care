@@ -327,8 +327,8 @@ function resetConfirmCb() {
 function resetLocal() {
   feedReset();
   storeFactoryReset();
-  snoozeUntil = 0;
-  alertedFor = 0;
+  feedSnoozeSet(0);
+  feedAlertSet(0);
   buzzerSetVolume(config.volume);
   applyTheme();
   applyBrightness();
@@ -1247,6 +1247,9 @@ function refreshAfterResume() {
   if (wantAwake()) {
     requestWakeLock();
   }
+  if (account !== null && !account.offline) {
+    syncHoldFeedAlerts(5000);
+  }
   syncNow();
   if (isNight() !== nightNow) {
     applyTheme();
@@ -1284,8 +1287,8 @@ function fullscreenChangeCb() {
 // Forgets a running feed (sign out, start over)
 function feedReset() {
   session = makeSession();
-  snoozeUntil = 0;
-  alertedFor = 0;
+  feedSnoozeSet(0);
+  feedAlertSet(0);
 }
 
 function onlineCb() {
@@ -1297,8 +1300,15 @@ function appStart() {
   storeInit();
   sharedSnapshot = sharedValues();
   accountLoad();
+  feedAlertLoad();
+  if (!feedActive()) {
+    recomputeLastFeedAll();
+  }
   buzzerSetVolume(config.volume);
   feedRestore();
+  if (account !== null && !account.offline) {
+    syncHoldFeedAlerts(5000);
+  }
   applyTheme();
   applyBrightness();
 

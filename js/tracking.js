@@ -1743,10 +1743,15 @@ let pumpPlace = 'fridge';
 
 // A bottle counts as a feed for the "next feed" countdown
 function bottleChanged() {
-  recomputeLastFeedAll();
-  alertedFor = 0;
-  snoozeUntil = 0;
+  if (!feedActive()) {
+    feedApplyLastEnd(computeLastFeedEnd());
+  } else {
+    feedDismissStaleAlert();
+  }
   persist();
+  if (typeof pushPlanUpdate === 'function') {
+    pushPlanUpdate();
+  }
 }
 
 function mlStepper(parent, value, onChange) {

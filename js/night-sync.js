@@ -695,30 +695,23 @@ function recomputeLastFeedAll() {
   if (feedActive()) {
     return;
   }
-
-  const newest = history[0];
-  const bottle = more.bottles && more.bottles[0] ? more.bottles[0].start : 0;
-
-  state.last_feed_end = Math.max(newest ? newest.end || newest.start + newest.left + newest.right : 0, bottle);
+  feedApplyLastEnd(computeLastFeedEnd());
 }
 
 function recomputeLastFeed() {
   if (feedActive()) {
-    return;
+    return false;
   }
 
   const newest = history[0];
-  const bottle = more.bottles && more.bottles[0] ? more.bottles[0].start : 0;
-  const end = Math.max(newest ? newest.end || newest.start + newest.left + newest.right : 0, bottle);
+  const end = computeLastFeedEnd();
   const side = newest ? (newest.endedRight ? SIDE_RIGHT : SIDE_LEFT) : SIDE_NONE;
+  const sideChanged = side !== state.last_side;
 
-  if (end !== state.last_feed_end || side !== state.last_side) {
-    state.last_feed_end = end;
-    state.last_side = side;
-    alertedFor = 0;
-    return true;
-  }
-  return false;
+  state.last_side = side;
+  const endChanged = feedApplyLastEnd(end);
+
+  return endChanged || sideChanged;
 }
 
 // Merges the account's copy into this phone; returns true when something here changed
@@ -884,6 +877,16 @@ function offlinePillCb() {
 
 // ---- the loop
 
+let syncAlertHoldUntil = 0;
+
+function syncHoldFeedAlerts(ms) {
+  syncAlertHoldUntil = Math.max(syncAlertHoldUntil, Date.now() + (ms || 5000));
+}
+
+function syncHoldingFeedAlert() {
+  return account !== null && !account.offline && (syncRunning !== null || Date.now() < syncAlertHoldUntil);
+}
+
 function syncSoon() {
   if (account === null) {
     return;
@@ -934,8 +937,13 @@ function syncNow() {
     }
   }).finally(function () {
     syncRunning = null;
+    syncAlertHoldUntil = 0;
+    feedDismissStaleAlert();
     accountSave();
     offlinePaint();
+    if (!loginOpen && config.setup_done !== 0 && typeof pushPlanUpdate === 'function') {
+      pushPlanUpdate();
+    }
   });
   return syncRunning;
 }
@@ -1419,6 +1427,7 @@ function photoKeep(job, data) {
 
 function syncApply(remote) {
   const wasSetUp = config.setup_done !== 0;
+  const prevEnd = state.last_feed_end || 0;
   let changed = false;
 
   applyingRemote = true;
@@ -1429,6 +1438,10 @@ function syncApply(remote) {
     }
   } finally {
     applyingRemote = false;
+  }
+  feedDismissStaleAlert();
+  if ((state.last_feed_end || 0) > prevEnd && typeof pushCloseShown === 'function') {
+    pushCloseShown();
   }
   if (!changed) {
     return;
@@ -2478,7 +2491,7 @@ function pushPlan() {
 
 // Called every tick: sends the plan when it changed (and again later after a failure)
 function pushPlanUpdate() {
-  if (!pushOn() || pushSending || loginOpen || Date.now() < pushRetryAt || (account !== null && account.offline)) {
+  if (!pushOn() || pushSending || loginOpen || Date.now() < pushRetryAt || (account !== null && account.offline) || syncHoldingFeedAlert()) {
     return;
   }
 

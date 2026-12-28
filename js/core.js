@@ -384,8 +384,7 @@ function babySwitch(id) {
   sharedSnapshot = sharedValues();
   Object.assign(config, appValues);
   feedRestore();
-  alertedFor = 0;
-  snoozeUntil = 0;
+  feedAlertLoad();
   persist();
   buzzerSetVolume(config.volume);
   applyTheme();
@@ -1245,6 +1244,88 @@ let snoozeUntil = 0;
 let alertedFor = 0;
 let lastSave = 0;
 
+function feedAlertKey(suffix) {
+  const babyId = typeof babies !== 'undefined' && babies && babies.active ? babies.active : 'main';
+
+  return 'feed-' + suffix + ':' + babyId;
+}
+
+function feedAlertSet(val) {
+  alertedFor = Number(val) || 0;
+  if (typeof phoneSet === 'function') {
+    phoneSet(feedAlertKey('alerted'), alertedFor);
+  }
+}
+
+function feedSnoozeSet(val) {
+  snoozeUntil = Number(val) || 0;
+  if (typeof phoneSet === 'function') {
+    phoneSet(feedAlertKey('snooze'), snoozeUntil);
+  }
+}
+
+function feedAlertLoad() {
+  if (typeof phoneGet === 'function') {
+    alertedFor = Number(phoneGet(feedAlertKey('alerted')) || 0) || 0;
+    snoozeUntil = Number(phoneGet(feedAlertKey('snooze')) || 0) || 0;
+  } else {
+    alertedFor = 0;
+    snoozeUntil = 0;
+  }
+}
+
+function computeLastFeedEnd() {
+  let latest = 0;
+
+  for (const record of history || []) {
+    if (!record) {
+      continue;
+    }
+    const end = record.end || (record.start + (record.left || 0) + (record.right || 0));
+
+    if (end > latest) {
+      latest = end;
+    }
+  }
+  const bottles = typeof more !== 'undefined' && more && Array.isArray(more.bottles) ? more.bottles : [];
+
+  for (const bottle of bottles) {
+    if (bottle && bottle.start > latest) {
+      latest = bottle.start;
+    }
+  }
+  return latest;
+}
+
+function feedDismissStaleAlert() {
+  if (typeof alertBox !== 'undefined' && alertBox !== null && typeof alertKind !== 'undefined' && alertKind === 'feed'
+    && (feedActive() || !state.last_feed_end || feedSecondsToNext() > 0)) {
+    if (typeof alertDismiss === 'function') {
+      alertDismiss();
+    }
+  }
+}
+
+function feedApplyLastEnd(newEnd) {
+  const prevEnd = state.last_feed_end || 0;
+
+  if (newEnd === prevEnd) {
+    feedDismissStaleAlert();
+    return false;
+  }
+  state.last_feed_end = newEnd;
+  if (newEnd > prevEnd) {
+    feedSnoozeSet(0);
+    feedAlertSet(0);
+  } else if (newEnd > 0 && newEnd + config.feed_interval_min * 60 <= clockNow()) {
+    feedAlertSet(newEnd);
+  } else {
+    feedAlertSet(0);
+  }
+  feedDismissStaleAlert();
+  return true;
+}
+
 function feedSaveSession() {
   lastSave = clockNow();
   storeSaveSession();
@@ -1294,6 +1375,10 @@ function feedStart(side) {
   session.last_tick = now;
   rememberSide(side);
   feedSaveSession();
+  feedDismissStaleAlert();
+  if (typeof pushPlanUpdate === 'function') {
+    pushPlanUpdate();
+  }
 }
 
 function feedSwap() {
@@ -1342,10 +1427,12 @@ function feedFinish() {
   };
 
   storeInsertFeed(record);
-  state.last_feed_end = clockNow();
+  feedApplyLastEnd(Math.max(clockNow(), computeLastFeedEnd()));
   state.last_side = session.side;
   storeSaveState();
-  snoozeUntil = 0;
+  if (typeof pushPlanUpdate === 'function') {
+    pushPlanUpdate();
+  }
 }
 
 // Continues a session that was running when the page was closed
@@ -1366,19 +1453,14 @@ function feedRestore() {
   feedSaveSession();
 }
 
-// Recomputes the last feed after the newest record was edited or deleted
+// Recomputes the last feed after a breastfeed record was added, edited or deleted
 function feedHistoryChanged() {
-  if (history.length === 0) {
-    state.last_feed_end = 0;
-    state.last_side = SIDE_NONE;
-  } else {
-    const newest = history[0];
-
-    state.last_feed_end = newest.end || newest.start + newest.left + newest.right;
-    state.last_side = newest.endedRight ? SIDE_RIGHT : SIDE_LEFT;
-  }
+  state.last_side = history.length > 0 ? (history[0].endedRight ? SIDE_RIGHT : SIDE_LEFT) : SIDE_NONE;
+  feedApplyLastEnd(computeLastFeedEnd());
   storeSaveState();
-  alertedFor = 0;
+  if (typeof pushPlanUpdate === 'function') {
+    pushPlanUpdate();
+  }
 }
 
 function feedSuggestedSide() {
@@ -1395,8 +1477,11 @@ function feedSecondsToNext() {
 }
 
 function feedSnooze(seconds) {
-  snoozeUntil = clockNow() + seconds;
-  alertedFor = 0;
+  feedSnoozeSet(clockNow() + seconds);
+  feedAlertSet(0);
+  if (typeof pushPlanUpdate === 'function') {
+    pushPlanUpdate();
+  }
 }
 
 // Advances the timers and returns 'swap', 'feed' or '' when an alert is due
@@ -1424,6 +1509,17 @@ function feedTick() {
     return '';
   }
 
+  const trueEnd = computeLastFeedEnd();
+
+  if (trueEnd > (state.last_feed_end || 0)) {
+    feedApplyLastEnd(trueEnd);
+    storeSaveState();
+  }
+  feedDismissStaleAlert();
+  if (typeof syncHoldingFeedAlert === 'function' && syncHoldingFeedAlert()) {
+    return '';
+  }
+
   const lastEnd = state.last_feed_end;
 
   if (lastEnd === 0 || now < snoozeUntil) {
@@ -1431,7 +1527,7 @@ function feedTick() {
   }
 
   if (feedSecondsToNext() <= 0 && alertedFor !== lastEnd) {
-    alertedFor = lastEnd;
+    feedAlertSet(lastEnd);
     return 'feed';
   }
   return '';
