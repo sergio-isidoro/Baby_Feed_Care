@@ -1521,7 +1521,7 @@ function historyMainPdf(face) {
   });
   const stock = stockList();
   const stockFridge = stock.filter(function (item) {
-    return item.place === 'fridge';
+    return item.place === 'fridge' || item.place === 'thawed';
   });
   const stockFreezer = stock.filter(function (item) {
     return item.place === 'freezer';

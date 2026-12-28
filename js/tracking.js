@@ -421,7 +421,27 @@ function bathGiveCb() {
   }
 }
 
-function stockItemStatus(record, today) {
+function stockItemStatus(record, today, atNow) {
+  if (record.place === 'thawed') {
+    const nowSec = atNow === undefined ? clockNow() : atNow;
+    const thawedAt = Number(record.thawed_at || record.start);
+    const expAt = thawedAt + THAWED_HOURS * 3600;
+    const leftSec = expAt - nowSec;
+    const state = leftSec <= 0 ? 'expired' : (leftSec <= THAWED_WARN_HOURS * 3600 ? 'soon' : 'thawed');
+
+    return {
+      record: record,
+      limit: 1,
+      ageDays: 0,
+      left: leftSec <= 0 ? -1 : 0,
+      leftSec: leftSec,
+      expAt: expAt,
+      thawed: true,
+      warnDays: 1,
+      state: state,
+      alert: leftSec <= THAWED_WARN_HOURS * 3600,
+    };
+  }
   const d = today === undefined ? todayNumber() : today;
   const limit = record.place === 'freezer' ? FREEZER_DAYS : FRIDGE_DAYS;
   const ageDays = d - clockDayNumber(record.start);
@@ -441,6 +461,8 @@ function stockItemStatus(record, today) {
     limit: limit,
     ageDays: ageDays,
     left: left,
+    leftSec: left * 86400,
+    thawed: false,
     warnDays: warnDays,
     state: state,
     alert: warnDays > 0 && left <= warnDays,
@@ -453,8 +475,23 @@ function stockExpiring(today) {
   }).filter(function (item) {
     return item.alert;
   }).sort(function (a, b) {
-    return a.left - b.left;
+    if (a.left !== b.left) {
+      return a.left - b.left;
+    }
+    return (a.leftSec || 0) - (b.leftSec || 0);
   });
+}
+
+function stockItemLeftText(info) {
+  if (info.thawed) {
+    if (info.leftSec <= 0) {
+      return T(`Expired (>24h)`, `Fora de prazo (>24h)`, `Caducada (>24h)`, `Expiré (>24h)`, `Abgelaufen (>24 Std.)`, `Scaduto (>24h)`);
+    }
+    const leftStr = clockFormatDuration(info.leftSec);
+
+    return T(`${leftStr} left · max 24h`, `faltam ${leftStr} · máx. 24h`, `quedan ${leftStr} · máx. 24h`, `encore ${leftStr} · 24h max`, `noch ${leftStr} · max. 24 Std.`, `ancora ${leftStr} · max 24h`);
+  }
+  return stockLeftText(info.left);
 }
 
 function stockLeftText(left) {
@@ -509,6 +546,41 @@ function reminderCheck() {
     return;
   }
 
+  const thawedAlert = stockList().filter(function (record) {
+    return record.place === 'thawed';
+  }).map(function (record) {
+    return stockItemStatus(record, today, now);
+  }).filter(function (item) {
+    return item.alert;
+  }).sort(function (a, b) {
+    return (a.leftSec || 0) - (b.leftSec || 0);
+  })[0] || null;
+
+  if (thawedAlert !== null) {
+    const level = thawedAlert.leftSec <= 0 ? 'expired' : 'soon';
+    const askedKey = 'thaw-asked:' + thawedAlert.record.id;
+
+    if (phoneGet(askedKey) !== level) {
+      phoneSet(askedKey, level);
+      alertShow(
+        MOOD_NORMAL,
+        level === 'expired'
+          ? T(`Thawed milk expired (>24h)`, `Leite descongelado expirado (>24h)`, `Leche descongelada caducada (>24h)`, `Lait décongelé expiré (>24h)`, `Aufgetaute Milch abgelaufen (>24 Std.)`, `Latte scongelato scaduto (>24h)`)
+          : T(`Thawed milk · use soon`, `Leite descongelado · usar já`, `Leche descongelada · usar pronto`, `Lait décongelé · utiliser vite`, `Aufgetaute Milch · bald nutzen`, `Latte scongelato · usare presto`),
+        `${shortDate(thawedAlert.record.start)} · ${thawedAlert.record.ml} ml · ${stockItemLeftText(thawedAlert)}`,
+        T(`See stock`, `Ver stock`, `Ver reserva`, `Voir réserve`, `Vorrat öffnen`, `Vedi scorta`),
+        function () {
+          alertDismiss();
+          milkTab = 'stock';
+          openPage('milk');
+        },
+        T(`Later`, `Depois`, `Después`, `Plus tard`, `Später`, `Dopo`),
+        null
+      );
+      return;
+    }
+  }
+
   const expiring = stockExpiring(today);
 
   if (expiring.length > 0 && phoneGet('stock-asked') !== today) {
@@ -519,7 +591,7 @@ function reminderCheck() {
     alertShow(
       MOOD_NORMAL,
       T(`Milk expiry alert`, `Aviso de validade do leite`, `Aviso de caducidad`, `Alerte lait stocké`, `Milch-Haltbarkeit`, `Avviso scadenza latte`),
-      `${placeName(top.record.place)} · ${top.record.ml} ml · ${stockLeftText(top.left)}${extra}`,
+      `${placeName(top.record.place)} · ${top.record.ml} ml · ${stockItemLeftText(top)}${extra}`,
       T(`See stock`, `Ver stock`, `Ver reserva`, `Voir réserve`, `Vorrat öffnen`, `Vedi scorta`),
       function () {
         alertDismiss();
@@ -631,8 +703,18 @@ function reminderEvents(now, quiet) {
 
   if (config.setup_done !== 0) {
     for (const record of stockList()) {
-      const info = stockItemStatus(record, today);
+      const info = stockItemStatus(record, today, now);
 
+      if (info.thawed) {
+        const warnAt = info.expAt - THAWED_WARN_HOURS * 3600;
+        const ts = warnAt > now ? warnAt : (info.expAt > now ? info.expAt : 0);
+
+        if (ts > 0 && (!stockAt || ts < stockAt)) {
+          stockAt = ts;
+          stockPick = stockItemStatus(record, clockDayNumber(ts), ts);
+        }
+        continue;
+      }
       if (info.warnDays <= 0) {
         continue;
       }
@@ -645,13 +727,15 @@ function reminderEvents(now, quiet) {
       }
       if (!stockAt || ts < stockAt || (ts === stockAt && info.left < stockPick.left)) {
         stockAt = ts;
-        stockPick = stockItemStatus(record, clockDayNumber(ts));
+        stockPick = stockItemStatus(record, clockDayNumber(ts), ts);
       }
     }
   }
   events.push(Object.assign({ id: 'stock', at: stockAt * 1000 }, stockPick ? {
-    title: T(`Milk expiry alert`, `Aviso de validade do leite`, `Aviso de caducidad`, `Alerte lait stocké`, `Milch-Haltbarkeit`, `Avviso scadenza latte`),
-    body: `${placeName(stockPick.record.place)} · ${stockPick.record.ml} ml · ${stockLeftText(stockPick.left)}`,
+    title: stockPick.thawed
+      ? T(`Thawed milk · 24h max`, `Leite descongelado · máx. 24h`, `Leche descongelada · máx. 24h`, `Lait décongelé · 24h max`, `Aufgetaute Milch · max. 24 Std.`, `Latte scongelato · max 24h`)
+      : T(`Milk expiry alert`, `Aviso de validade do leite`, `Aviso de caducidad`, `Alerte lait stocké`, `Milch-Haltbarkeit`, `Avviso scadenza latte`),
+    body: `${placeName(stockPick.record.place)} · ${stockPick.record.ml} ml · ${stockItemLeftText(stockPick)}`,
     silent: quiet(stockAt),
   } : {}));
 
@@ -1735,6 +1819,8 @@ pageRegister('growth', {
 
 const FRIDGE_DAYS = 4;
 const FREEZER_DAYS = 180;
+const THAWED_HOURS = 24;
+const THAWED_WARN_HOURS = 3;
 let milkTab = 'pump';
 let bottleMl = 60;
 let bottleKind = 'breast';
@@ -2959,6 +3045,9 @@ function pumpShow(root) {
 }
 
 function placeName(place) {
+  if (place === 'thawed') {
+    return T(`Thawed (24h)`, `Descongelado (24h)`, `Descongelada (24h)`, `Décongelé (24h)`, `Aufgetaut (24 Std.)`, `Scongelato (24h)`);
+  }
   if (place === 'freezer') {
     return T(`Freezer`, `Congelador`, `Congelador`, `Congélateur`, `Gefrierfach`, `Freezer`);
   }
@@ -2970,10 +3059,62 @@ function placeName(place) {
 
 function stockList() {
   return moreList('pump').filter(function (record) {
-    return !record.used && (record.place === 'fridge' || record.place === 'freezer');
+    return !record.used && (record.place === 'thawed' || record.place === 'fridge' || record.place === 'freezer');
   }).sort(function (a, b) {
+    const aThaw = a.place === 'thawed' ? 0 : 1;
+    const bThaw = b.place === 'thawed' ? 0 : 1;
+
+    if (aThaw !== bThaw) {
+      return aThaw - bThaw;
+    }
+    if (aThaw === 0) {
+      return Number(a.thawed_at || a.start) - Number(b.thawed_at || b.start);
+    }
     return a.start - b.start;
   });
+}
+
+function stockLogUseBottle(record) {
+  moreSave('pump', Object.assign({}, record, { used: 1 }));
+  moreSave('bottles', { start: clockNow(), ml: record.ml, kind: 'breast' });
+  bottleChanged();
+  happySound();
+  toast(T(`Bottle of ${record.ml} ml logged`, `Biberão de ${record.ml} ml registado`, `Biberón de ${record.ml} ml anotado`, `Biberon de ${record.ml} ml noté`, `Fläschchen mit ${record.ml} ml eingetragen`, `Biberon da ${record.ml} ml segnato`));
+  refresh();
+}
+
+function stockFrozenAlert(record) {
+  const panel = modal('edit');
+
+  label(panel, 'title center', T(`Frozen milk · 24h max`, `Leite congelado · máx. 24h`, `Leche congelada · máx. 24h`, `Lait congelé · 24h max`, `Gefrorene Milch · max. 24 Std.`, `Latte congelato · max 24h`));
+  label(panel, 'body primary-text center', `${shortDate(record.start)} · ${record.ml} ml`);
+  label(panel, 'small muted center', T(
+    `Once thawed in the fridge, frozen breast milk must be used within 24 hours and never refrozen.`,
+    `Depois de descongelado no frigorífico, o leite congelado deve ser usado no máximo em 24 horas e nunca voltar a congelar.`,
+    `Una vez descongelada en la nevera, la leche congelada debe usarse en un máximo de 24 horas y nunca volver a congelarse.`,
+    `Une fois décongelé au frigo, le lait congelé doit être utilisé sous 24 heures maximum et ne jamais être recongelé.`,
+    `Im Kühlschrank aufgetaute Milch muss innerhalb von max. 24 Stunden verbraucht und darf nicht wieder eingefroren werden.`,
+    `Una volta scongelato in frigo, il latte congelato va usato entro max 24 ore e mai ricongelato.`
+  ));
+
+  const actions = add(panel, el('div', 'frozen-actions'));
+
+  button(actions, 'primary', T(`Thaw now (24h)`, `Descongelar (24h)`, `Descongelar (24h)`, `Décongeler (24h)`, `Auftauen (24 Std.)`, `Scongela (24h)`), function () {
+    moreSave('pump', Object.assign({}, record, { place: 'thawed', thawed_at: clockNow(), used: 0 }));
+    phoneSet('thaw-asked:' + record.id, '');
+    alertClose();
+    happySound();
+    if (typeof pushPlanUpdate === 'function') {
+      pushPlanUpdate();
+    }
+    toast(T(`Thawing started · use within 24h`, `A descongelar · usar em máx. 24h`, `Descongelando · usar en máx. 24h`, `Décongélation · utiliser sous 24h`, `Taut auf · max. 24 Std. haltbar`, `In scongelamento · usare entro 24h`));
+    refresh();
+  });
+  button(actions, 'soft', T(`Already thawed · log bottle`, `Já descongelado · registar biberão`, `Ya descongelada · anotar biberón`, `Déjà décongelé · noter biberon`, `Schon aufgetaut · Fläschchen`, `Già scongelato · segna biberon`), function () {
+    alertClose();
+    stockLogUseBottle(record);
+  });
+  button(actions, 'soft', wordCancel(), alertClose);
 }
 
 function stockShow(root) {
@@ -2986,7 +3127,7 @@ function stockShow(root) {
   const box = card(root, 'page-card', 40);
 
   label(box, 'large primary-text center', `${total} ml`);
-  label(box, 'small muted center', T(`Use the oldest first. Fridge: up to ${FRIDGE_DAYS} days. Freezer: up to 6 months.`, `Usa primeiro o mais antigo. Frigorífico: até ${FRIDGE_DAYS} dias. Congelador: até 6 meses.`, `Usa primero la más antigua. Nevera: hasta ${FRIDGE_DAYS} días. Congelador: hasta 6 meses.`, `Utilisez d'abord le plus ancien. Frigo : ${FRIDGE_DAYS} jours max. Congélateur : 6 mois max.`, `Das Älteste zuerst. Kühlschrank: bis ${FRIDGE_DAYS} Tage. Gefrierfach: bis 6 Monate.`, `Usa prima il più vecchio. Frigo: fino a ${FRIDGE_DAYS} giorni. Freezer: fino a 6 mesi.`));
+  label(box, 'small muted center', T(`Use the oldest first. Fridge: up to ${FRIDGE_DAYS} days. Freezer: up to 6 months. Thawed: max ${THAWED_HOURS}h.`, `Usa primeiro o mais antigo. Frigorífico: até ${FRIDGE_DAYS} dias. Congelador: até 6 meses. Descongelado: máx. ${THAWED_HOURS}h.`, `Usa primero la más antigua. Nevera: hasta ${FRIDGE_DAYS} días. Congelador: hasta 6 meses. Descongelada: máx. ${THAWED_HOURS}h.`, `Utilisez d'abord le plus ancien. Frigo : ${FRIDGE_DAYS} jours max. Congélateur : 6 mois max. Décongelé : ${THAWED_HOURS}h max.`, `Das Älteste zuerst. Kühlschrank: bis ${FRIDGE_DAYS} Tage. Gefrierfach: bis 6 Monate. Aufgetaut: max. ${THAWED_HOURS} Std.`, `Usa prima il più vecchio. Frigo: fino a ${FRIDGE_DAYS} giorni. Freezer: fino a 6 mesi. Scongelato: max ${THAWED_HOURS}h.`));
 
   if (expiring.length > 0) {
     const expiredCount = expiring.filter(function (item) {
@@ -2994,7 +3135,7 @@ function stockShow(root) {
     }).length;
     const soonCount = expiring.length - expiredCount;
     const top = expiring[0];
-    const banner = card(root, 'page-card stock-warn-banner' + (top.left <= 0 ? ' urgent' : ''), 50);
+    const banner = card(root, 'page-card stock-warn-banner' + (top.left < 0 || (!top.thawed && top.left === 0) ? ' urgent' : ''), 50);
 
     label(banner, 'body', T(`Expiry alert`, `Aviso de validade`, `Aviso de caducidad`, `Alerte péremption`, `Haltbarkeitshinweis`, `Avviso scadenza`));
 
@@ -3007,31 +3148,54 @@ function stockShow(root) {
       parts.push(T(`${soonCount} expiring soon`, `${soonCount} a terminar validade`, `${soonCount} por caducar`, `${soonCount} bientôt expiré(s)`, `${soonCount} läuft bald ab`, `${soonCount} in scadenza`));
     }
     label(banner, 'small', parts.join(' · '));
-    label(banner, 'small muted', `${placeName(top.record.place)} · ${shortDate(top.record.start)} · ${top.record.ml} ml · ${stockLeftText(top.left)}`);
+    label(banner, 'small muted', `${placeName(top.record.place)} · ${shortDate(top.record.start)} · ${top.record.ml} ml · ${stockItemLeftText(top)}`);
   }
 
   const rows = pop(add(root, el('div', 'log-list')), 60);
 
   for (const record of stock) {
     const info = stockItemStatus(record, today);
-    const rowCls = 'stock-row' + (info.left < 0 ? ' is-expired' : (info.left === 0 || info.state === 'soon' ? ' is-soon' : ''));
-    const txtCls = 'small ' + (info.left < 0 ? 'old' : (info.left === 0 || info.state === 'soon' ? 'warn' : 'muted'));
+    const rowCls = 'stock-row' + (info.state === 'expired' ? ' is-expired' : (info.state === 'soon' || (!info.thawed && info.left === 0) ? ' is-soon' : (info.state === 'thawed' ? ' is-thawed' : '')));
+    const txtCls = 'small ' + (info.state === 'expired' ? 'old' : (info.state === 'soon' || (!info.thawed && info.left === 0) ? 'warn' : (info.state === 'thawed' ? 'thaw' : 'muted')));
     const row = logRow(rows, rowCls, null);
     const text = add(row, el('span', ''));
 
     add(text, el('div', '', `${shortDate(record.start)} · ${record.ml} ml`));
-    add(text, el('div', txtCls, `${placeName(record.place)} · ${stockLeftText(info.left)}`));
+    add(text, el('div', txtCls, `${placeName(record.place)} · ${stockItemLeftText(info)}`));
     button(row, 'soft small-btn', T(`Use`, `Usar`, `Usar`, `Utiliser`, `Nutzen`, `Usa`), function () {
-      moreSave('pump', Object.assign({}, record, { used: 1 }));
-      moreSave('bottles', { start: clockNow(), ml: record.ml, kind: 'breast' });
-      bottleChanged();
-      happySound();
-      toast(T(`Bottle of ${record.ml} ml logged`, `Biberão de ${record.ml} ml registado`, `Biberón de ${record.ml} ml anotado`, `Biberon de ${record.ml} ml noté`, `Fläschchen mit ${record.ml} ml eingetragen`, `Biberon da ${record.ml} ml segnato`));
-      refresh();
+      if (record.place === 'freezer') {
+        clickSound();
+        stockFrozenAlert(record);
+        return;
+      }
+      if (info.thawed && info.leftSec <= 0) {
+        clickSound();
+        alertShow(
+          MOOD_NORMAL,
+          T(`Expired (>24h)`, `Fora de prazo (>24h)`, `Caducada (>24h)`, `Expiré (>24h)`, `Abgelaufen (>24 Std.)`, `Scaduto (>24h)`),
+          T(`More than 24 hours have passed since thawing this milk. It is safest to discard it.`, `Já passaram mais de 24 horas desde que descongelaste este leite. O mais seguro é descartar.`, `Han pasado más de 24 horas desde que descongelaste esta leche. Es más seguro desecharla.`, `Plus de 24 heures se sont écoulées depuis la décongélation. Il vaut mieux le jeter.`, `Seit dem Auftauen sind mehr als 24 Stunden vergangen. Am besten entsorgen.`, `Sono passate più di 24 ore dallo scongelamento. È più sicuro buttarlo.`),
+          T(`Discard`, `Descartar`, `Descartar`, `Jeter`, `Entsorgen`, `Scarta`),
+          function () {
+            moreSave('pump', Object.assign({}, record, { used: 1 }));
+            alertDismiss();
+            if (typeof pushPlanUpdate === 'function') {
+              pushPlanUpdate();
+            }
+            refresh();
+          },
+          wordCancel(),
+          null
+        );
+        return;
+      }
+      stockLogUseBottle(record);
     });
     button(row, 'soft small-btn', '✕', function () {
       confirmDelete(`${shortDate(record.start)} · ${record.ml} ml`, function () {
         moreSave('pump', Object.assign({}, record, { used: 1 }));
+        if (typeof pushPlanUpdate === 'function') {
+          pushPlanUpdate();
+        }
       });
     });
   }

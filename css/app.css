@@ -2229,9 +2229,23 @@ textarea.text-input {
   font-weight: 600;
 }
 
+.stock-row .thaw {
+  color: #2b7bb9;
+  font-weight: 600;
+}
+
+body.night .stock-row .thaw {
+  color: #7cc4ff;
+}
+
 body.night .stock-row .warn,
 body.night .small.warn {
   color: #ffbe55;
+}
+
+.log-row.stock-row.is-thawed {
+  border-left: 4px solid #5aa9e6;
+  background: rgba(90, 169, 230, 0.12);
 }
 
 .log-row.stock-row.is-soon {
@@ -2242,6 +2256,17 @@ body.night .small.warn {
 .log-row.stock-row.is-expired {
   border-left: 4px solid #e0507f;
   background: rgba(224, 80, 127, 0.12);
+}
+
+.frozen-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.frozen-actions .btn {
+  width: 100%;
 }
 
 .stock-warn-banner {
