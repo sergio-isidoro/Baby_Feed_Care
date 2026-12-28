@@ -293,6 +293,7 @@ function babyTapCb() {
   if (refs === null || !refs.center.isConnected) {
     return;
   }
+  audioUnlock();
   babyGiggleSound(babyTaps % 5);
   babySmileUntil = Date.now() + BABY_SMILE_MS;
   refs.mascot.setMood(MOOD_HAPPY);
@@ -428,6 +429,7 @@ function homeShow() {
   center.setAttribute('role', 'button');
   center.setAttribute('aria-label', T('Tickle the baby', 'Fazer cócegas ao bebé', 'Hacer cosquillas al bebé', 'Chatouiller bébé', 'Baby kitzeln', 'Fare il solletico al bebè'));
   center.addEventListener('click', babyTapCb);
+  center.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   refs.nextLabel = label(ringCard, 'small muted center', '');
   refs.nextValue = label(ringCard, 'title next-value center', '');
 

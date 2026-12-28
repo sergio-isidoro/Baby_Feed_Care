@@ -1050,6 +1050,18 @@ let loopUntil = 0;
 let volumeLevel = 2;
 
 function audioReady() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      navigator.audioSession.type = 'playback';
+    }
+  } catch (error) {
+    // AudioSession API not supported on this browser
+  }
+  if (audioContext !== null && audioContext.state === 'closed') {
+    audioContext = null;
+    audioGain = null;
+    audioUnlocked = false;
+  }
   if (audioContext === null) {
     const AudioClass = window.AudioContext || window.webkitAudioContext;
 
@@ -1062,7 +1074,9 @@ function audioReady() {
     audioGain.connect(audioContext.destination);
   }
   if (audioContext.state !== 'running' && audioContext.state !== 'closed') {
-    audioContext.resume().catch(noop);
+    audioContext.resume().then(function () {
+      audioUnlocked = Boolean(audioContext && audioContext.state === 'running');
+    }).catch(noop);
   }
   return true;
 }
@@ -1073,17 +1087,29 @@ function noop() {}
 let audioUnlocked = false;
 
 function audioUnlock() {
-  if (audioUnlocked || !audioReady()) {
+  if (!audioReady()) {
+    return;
+  }
+  if (audioUnlocked && audioContext.state === 'running') {
     return;
   }
 
-  const buffer = audioContext.createBuffer(1, 1, 22050);
-  const source = audioContext.createBufferSource();
+  try {
+    if (audioContext.state !== 'running' && audioContext.state !== 'closed') {
+      audioContext.resume().then(function () {
+        audioUnlocked = Boolean(audioContext && audioContext.state === 'running');
+      }).catch(noop);
+    }
+    const buffer = audioContext.createBuffer(1, 1, 22050);
+    const source = audioContext.createBufferSource();
 
-  source.buffer = buffer;
-  source.connect(audioContext.destination);
-  source.start(0);
-  audioUnlocked = audioContext.state === 'running';
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    source.start(0);
+    audioUnlocked = audioContext.state === 'running';
+  } catch (error) {
+    audioUnlocked = false;
+  }
 }
 
 function toneOff() {
@@ -1190,53 +1216,91 @@ function buzzerLoopRemainingS() {
 }
 
 // Synthesized baby giggle variations (Web Audio, zero external files)
+// Plays on explicit user taps even during quiet night mode; still respects mute & active lullabies.
 function babyGiggleSound(variant) {
-  if (config.buzzer_on === 0 || (config.quiet_night !== 0 && isNight()) || (typeof lullabyPlaying === 'function' && lullabyPlaying())) {
+  if (config.buzzer_on === 0 || (typeof lullabyPlaying === 'function' && lullabyPlaying())) {
     return;
   }
-  if (!audioReady() || !audioContext) {
+  audioUnlock();
+  if (!audioContext || audioContext.state === 'closed') {
     return;
   }
-  try {
-    const now = audioContext.currentTime;
-    const vol = Math.max(0.02, (VOLUME_GAIN[volumeLevel] || 0.1) * 0.9);
-    const patterns = [
-      // 0: rising hehe-hee
-      [{ f: 620, f2: 790, d: 0.08, t: 0.00 }, { f: 700, f2: 910, d: 0.08, t: 0.10 }, { f: 790, f2: 1080, d: 0.13, t: 0.21 }],
-      // 1: bouncy giggle cascade
-      [{ f: 960, f2: 780, d: 0.07, t: 0.00 }, { f: 880, f2: 710, d: 0.07, t: 0.09 }, { f: 820, f2: 1020, d: 0.09, t: 0.18 }, { f: 980, f2: 1180, d: 0.11, t: 0.29 }],
-      // 2: sweet coo-hee
-      [{ f: 540, f2: 740, d: 0.14, t: 0.00 }, { f: 840, f2: 1060, d: 0.12, t: 0.18 }],
-      // 3: playful tickle trill
-      [{ f: 740, f2: 920, d: 0.055, t: 0.00 }, { f: 810, f2: 990, d: 0.055, t: 0.07 }, { f: 880, f2: 1070, d: 0.055, t: 0.14 }, { f: 960, f2: 1180, d: 0.09, t: 0.21 }],
-      // 4: happy double squeak
-      [{ f: 780, f2: 1140, d: 0.09, t: 0.00 }, { f: 860, f2: 1260, d: 0.11, t: 0.13 }],
-    ];
-    const pat = patterns[(variant || 0) % patterns.length];
-    const filter = audioContext.createBiquadFilter();
 
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(2200, now);
-    filter.connect(audioContext.destination);
+  function playNow() {
+    try {
+      const now = audioContext.currentTime + 0.015;
+      const baseVol = VOLUME_GAIN[volumeLevel] || 0.1;
+      const vol = Math.min(0.45, Math.max(0.14, baseVol * 2.2));
+      const patterns = [
+        // 0: rising hehe-hee
+        [{ f: 620, f2: 790, d: 0.08, t: 0.00 }, { f: 700, f2: 910, d: 0.08, t: 0.10 }, { f: 790, f2: 1080, d: 0.13, t: 0.21 }],
+        // 1: bouncy giggle cascade
+        [{ f: 960, f2: 780, d: 0.07, t: 0.00 }, { f: 880, f2: 710, d: 0.07, t: 0.09 }, { f: 820, f2: 1020, d: 0.09, t: 0.18 }, { f: 980, f2: 1180, d: 0.11, t: 0.29 }],
+        // 2: sweet coo-hee
+        [{ f: 540, f2: 740, d: 0.14, t: 0.00 }, { f: 840, f2: 1060, d: 0.12, t: 0.18 }],
+        // 3: playful tickle trill
+        [{ f: 740, f2: 920, d: 0.055, t: 0.00 }, { f: 810, f2: 990, d: 0.055, t: 0.07 }, { f: 880, f2: 1070, d: 0.055, t: 0.14 }, { f: 960, f2: 1180, d: 0.09, t: 0.21 }],
+        // 4: happy double squeak
+        [{ f: 780, f2: 1140, d: 0.09, t: 0.00 }, { f: 860, f2: 1260, d: 0.11, t: 0.13 }],
+      ];
+      const pat = patterns[(variant || 0) % patterns.length];
+      const filter = audioContext.createBiquadFilter();
 
-    for (const p of pat) {
-      const osc = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      const start = now + p.t;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3200, now);
+      filter.connect(audioContext.destination);
 
-      osc.type = variant % 2 === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(p.f, start);
-      osc.frequency.exponentialRampToValueAtTime(p.f2, start + p.d);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(vol, start + 0.018);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + p.d + 0.025);
-      osc.connect(gain);
-      gain.connect(filter);
-      osc.start(start);
-      osc.stop(start + p.d + 0.04);
+      for (const p of pat) {
+        const start = now + p.t;
+        const holdEnd = start + Math.max(0.02, p.d * 0.65);
+        const stopAt = start + p.d + 0.03;
+
+        // Primary voice with brief sustain plateau for clear phone-speaker playback
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        osc.type = variant % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(p.f, start);
+        osc.frequency.exponentialRampToValueAtTime(p.f2, start + p.d);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+        gain.gain.setValueAtTime(vol, holdEnd);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stopAt);
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start(start);
+        osc.stop(stopAt + 0.015);
+
+        // Soft harmonic overtone so small phone speakers project giggles warmly
+        const over = audioContext.createOscillator();
+        const overGain = audioContext.createGain();
+
+        over.type = 'sine';
+        over.frequency.setValueAtTime(p.f * 2, start);
+        over.frequency.exponentialRampToValueAtTime(p.f2 * 2, start + p.d);
+        overGain.gain.setValueAtTime(0.0001, start);
+        overGain.gain.linearRampToValueAtTime(vol * 0.22, start + 0.015);
+        overGain.gain.setValueAtTime(vol * 0.22, holdEnd);
+        overGain.gain.exponentialRampToValueAtTime(0.0001, stopAt);
+        over.connect(overGain);
+        overGain.connect(filter);
+        over.start(start);
+        over.stop(stopAt + 0.015);
+      }
+    } catch (error) {
+      // AudioContext blocked until gesture or unavailable
     }
-  } catch (error) {
-    // AudioContext blocked until gesture or unavailable
+  }
+
+  if (audioContext.state === 'running') {
+    playNow();
+  } else {
+    audioContext.resume().then(function () {
+      if (audioContext && audioContext.state === 'running') {
+        audioUnlocked = true;
+        playNow();
+      }
+    }).catch(noop);
   }
 }
 

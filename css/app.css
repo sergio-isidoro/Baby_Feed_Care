@@ -601,6 +601,7 @@ img {
   right: 0;
   bottom: 0;
   left: 0;
+  pointer-events: none;
 }
 
 .ring svg {
@@ -985,8 +986,18 @@ img {
 /* ---- Tapping the baby on Home */
 
 .baby-tap {
+  z-index: 2;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.baby-tap img {
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
 
 .baby-tap.squish {

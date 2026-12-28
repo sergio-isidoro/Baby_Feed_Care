@@ -15,7 +15,7 @@ folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v15`) |
+| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v16`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
 | `css/app.css`, `css/print.css` | UI styles and single-page A4 print stylesheet |
 | `js/manifest.js`, `js/art.js` | Dynamic PWA manifest and generated art/icons (`tools/gen_web_art.py`) |
