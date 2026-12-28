@@ -93,6 +93,7 @@ def ev(code):
 
 def metrics(width, height):
     ws.call('Emulation.setDeviceMetricsOverride', {'width': width, 'height': height, 'deviceScaleFactor': 2, 'mobile': True}, session)
+    ws.call('Emulation.setTouchEmulationEnabled', {'enabled': width < 900, 'maxTouchPoints': 5}, session)
 
 
 def shot(name, code, wait=1.6):
@@ -293,7 +294,7 @@ try:
     shot('60-game-memory', "gameOpen('baby_memory', 0); const cards = Array.from(document.querySelectorAll('.mem-card')); const id = cards[0].dataset.pairId; const match = cards.find(function (c, i) { return i > 0 && c.dataset.pairId === id; }); cards[0].click(); if (match) match.click(); return 1;", 0.6)
     shot('61-game-bubbles', "gameOpen('bubble_pop', 2); return 1;", 1.2)
     shot('65-game-sling', "gameOpen('teddy_sling', 3); gameState.setAimPreview(-50, 26); return 1;", 0.8)
-    shot('66-game-mario', "gameOpen('super_baby', 2); gameState.player.x = 185; gameState.player.y = 152; gameState.player.vy = -80; gameState.camX = 65; gameState.renderNow(); return 1;", 0.5)
+    shot('66-game-mario', "gameOpen('super_baby', 2); gameState.paused = true; gameState.player.x = 205; gameState.player.y = 136; gameState.player.vy = -120; gameState.camX = 65; gameState.renderNow(); return 1;", 0.5)
     shot('11-night-light', "config.light_color = 4; config.light_stars = 1; config.light_level = 85; go(SCREEN_LIGHT); lightPanelShow(true); return 1;", 2.0)
     shot('12-stats', "go(SCREEN_EXTRAS); statTab = 'feeds'; statPeriod = 14; pageId = 'stats'; go(SCREEN_PAGE); return 1;", 2.0)
     shot('13-stats-milk', "statTab = 'milk'; statPeriod = 14; pageId = 'stats'; go(SCREEN_PAGE); return 1;", 2.0)

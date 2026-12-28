@@ -6391,6 +6391,8 @@ body.offline #app {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .game-canvas {
@@ -6398,6 +6400,9 @@ body.offline #app {
   width: 100%;
   height: auto;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .sling-bar {
@@ -6425,16 +6430,17 @@ body.offline #app {
   background: var(--soft);
   font-size: 18px;
   border: 2px solid transparent;
+  transition: transform 0.16s ease, border-color 0.16s ease, opacity 0.2s ease;
 }
 
 .sling-ammo.current {
   border-color: var(--primary);
   background: #fff;
-  transform: scale(1.08);
+  transform: scale(1.1);
 }
 
 .sling-ammo.used {
-  opacity: 0.3;
+  opacity: 0.28;
 }
 
 .mario-controls {
@@ -6446,34 +6452,89 @@ body.offline #app {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .mario-dpad {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--soft);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn.mario-ctrl-btn {
-  min-width: 60px;
-  min-height: 52px;
-  padding: 0 18px;
-  border-radius: 16px;
+  min-width: 62px;
+  min-height: 54px;
+  padding: 0 20px;
+  border-radius: 15px;
   font-size: 20px;
   font-weight: 700;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.06s ease, filter 0.06s ease;
 }
 
 .btn.mario-ctrl-btn.jump {
-  min-width: 108px;
+  min-width: 112px;
+  min-height: 62px;
   font-size: 15px;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .btn.mario-ctrl-btn.pressed {
-  transform: translateY(3px);
-  filter: brightness(0.95);
+  transform: translateY(3px) scale(0.97);
+  filter: brightness(0.93);
+}
+
+.mario-kbd-hint {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.mario-kbd-hint kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--card);
+  border: 1.5px solid var(--lip);
+  box-shadow: 0 2px 0 var(--lip);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mario-stage:not(.touch-active) .mario-controls {
+    display: none;
+  }
+
+  .mario-stage:not(.touch-active) .mario-kbd-hint {
+    display: flex;
+  }
 }
 
 /* ---- Bottle Vitamin D checkbox & log badge */

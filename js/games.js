@@ -104,6 +104,7 @@ let gameTimers = [];
 let gameState = null;
 let gameKeyHandler = null;
 let gameKeyUpHandler = null;
+let gameBlurHandler = null;
 
 function gameAddTimeout(fn, ms) {
   const id = setTimeout(fn, ms);
@@ -127,6 +128,10 @@ function gameCleanup() {
   if (gameKeyUpHandler) {
     document.removeEventListener('keyup', gameKeyUpHandler);
     gameKeyUpHandler = null;
+  }
+  if (gameBlurHandler) {
+    window.removeEventListener('blur', gameBlurHandler);
+    gameBlurHandler = null;
   }
   gameState = null;
 }
@@ -153,6 +158,8 @@ function gameSfx(kind) {
       jump: [[360, 0.06], [560, 0.09]],
       stomp: [[260, 0.05], [420, 0.06], [640, 0.08]],
       wood: [[190, 0.07], [140, 0.08]],
+      break: [[240, 0.05], [160, 0.06]],
+      boom: [[180, 0.07], [130, 0.09], [95, 0.11]],
       spring: [[330, 0.05], [520, 0.06], [780, 0.09]],
       miss: [[280, 0.12], [210, 0.15]],
       win: [[523, 0.09], [659, 0.09], [784, 0.09], [1047, 0.22]],
@@ -753,9 +760,9 @@ const MEM_LEVELS = [
   { pairs: 10, cols: 4, maxMoves: 25, peekMs: 1100, timeS: 75,  label: ['Playroom Sprint', 'Corrida de Brincar', 'Carrera de Juegos', 'Sprint d\'Éveil', 'Spiel-Sprint', 'Sprint di Gioco'] },
   { pairs: 10, cols: 5, maxMoves: 23, peekMs: 950,  timeS: 68,  label: ['Starlight Pairs', 'Pares de Estrelas', 'Parejas Estelares', 'Paires d\'Étoiles', 'Sternen-Paare', 'Coppie di Stelle'] },
   { pairs: 12, cols: 4, maxMoves: 29, peekMs: 1000, timeS: 78,  label: ['Cloud Parade', 'Desfile das Nuvens', 'Desfile de Nubes', 'Parade des Nuages', 'Wolken-Parade', 'Sfilata di Nuvole'] },
-  { pairs: 12, cols: 5, maxMoves: 27, peekMs: 850,  timeS: 72,  label: ['Rainbow Rush', 'Corrida Arco-Íris', 'Carrera Arcoíris', 'Course Arc-en-ciel', 'Regenbogen-Rennen', 'Corsa Arcobaleno'] },
-  { pairs: 15, cols: 5, maxMoves: 35, peekMs: 800,  timeS: 92,  label: ['Memory Master', 'Mestre da Memória', 'Maestro Memoria', 'Maître Mémoire', 'Memory-Meister', 'Maestro Memory'] },
-  { pairs: 15, cols: 5, maxMoves: 31, peekMs: 650,  timeS: 80,  label: ['Super Parents', 'Super Papás', 'Súper Papás', 'Super Parents', 'Super-Eltern', 'Super Genitori'] },
+  { pairs: 12, cols: 4, maxMoves: 27, peekMs: 850,  timeS: 72,  label: ['Rainbow Rush', 'Corrida Arco-Íris', 'Carrera Arcoíris', 'Course Arc-en-ciel', 'Regenbogen-Rennen', 'Corsa Arcobaleno'] },
+  { pairs: 15, cols: 5, maxMoves: 35, peekMs: 800,  timeS: 95,  label: ['Memory Master', 'Mestre da Memória', 'Maestro Memoria', 'Maître Mémoire', 'Memory-Meister', 'Maestro Memory'] },
+  { pairs: 15, cols: 5, maxMoves: 31, peekMs: 650,  timeS: 85,  label: ['Super Parents', 'Super Papás', 'Súper Papás', 'Super Parents', 'Super-Eltern', 'Super Genitori'] },
 ];
 
 const MEM_ICONS = [
