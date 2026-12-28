@@ -2059,6 +2059,28 @@ function homeBottleCb() {
   bottleHomeEditor();
 }
 
+function bottleVitdRelease(bottle) {
+  if (!bottle || !bottle.vitd) {
+    return false;
+  }
+  const oldDay = clockDayNumber(bottle.start);
+  const oldEntry = vitdEntryForDay(oldDay);
+
+  if (!oldEntry || oldEntry.start !== bottle.start) {
+    return false;
+  }
+  const fallback = moreList('bottles').find(function (other) {
+    return other.id !== bottle.id && other.vitd && clockDayNumber(other.start) === oldDay;
+  });
+
+  if (fallback) {
+    vitdSave(fallback.start, oldEntry);
+  } else {
+    vitdDelete(oldEntry);
+  }
+  return true;
+}
+
 function bottleHomeEditor(existing) {
   const editing = existing !== undefined && existing !== null;
   const panel = modal('edit');
@@ -2068,6 +2090,7 @@ function bottleHomeEditor(existing) {
   const today = localDateInputValue(now);
   let ml = editing ? existing.ml : bottleMl;
   let kind = editing ? (existing.kind || 'breast') : bottleKind;
+  let hasVitd = editing ? Boolean(existing.vitd) : false;
 
   label(panel, 'title center', editing
     ? T(`Edit bottle`, `Editar biberão`, `Editar biberón`, `Modifier le biberon`, `Fläschchen bearbeiten`, `Modifica biberon`)
@@ -2093,13 +2116,52 @@ function bottleHomeEditor(existing) {
   const grid = add(panel, el('div', 'field-grid'));
   const date = inputField(grid, T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`), 'date', localDateInputValue(baseEpoch), { max: today, class: 'text-input date-input' });
   const time = inputField(grid, T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`), 'time', `${pad2(here.hour)}:${pad2(here.minute)}`, { class: 'text-input date-input' });
+
+  const vitdWrap = add(panel, el('label', 'bottle-vitd-check' + (hasVitd ? ' checked' : '')));
+  const vitdBox = add(vitdWrap, el('input'));
+
+  vitdBox.type = 'checkbox';
+  vitdBox.checked = hasVitd;
+
+  const vitdIco = add(vitdWrap, el('span', 'bottle-vitd-ico'));
+
+  vitdIco.appendChild(icon('vitd'));
+
+  const vitdText = add(vitdWrap, el('span', 'bottle-vitd-text'));
+
+  add(vitdText, el('span', 'body', T(`Contains Vitamin D`, `Contém Vitamina D`, `Contiene Vitamina D`, `Contient de la Vitamine D`, `Enthält Vitamin D`, `Contiene Vitamina D`)));
+
+  const vitdHint = add(vitdText, el('span', 'small muted', T(`Already logged for this day`, `Já registada neste dia`, `Ya anotada este día`, `Déjà notée ce jour`, `Für diesen Tag bereits erfasst`, `Già segnata per questo giorno`)));
+
+  const updateVitdHint = function () {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.value);
+    const selDay = m ? dayNumberOf(Number(m[1]), Number(m[2]), Number(m[3])) : clockDayNumber(baseEpoch);
+    const isSameEditingVitd = editing && Boolean(existing.vitd) && selDay === clockDayNumber(existing.start);
+
+    vitdWrap.classList.toggle('checked', hasVitd);
+    vitdHint.hidden = !vitdGiven(selDay) || isSameEditingVitd;
+  };
+
+  vitdBox.addEventListener('change', function () {
+    clickSound();
+    hasVitd = vitdBox.checked;
+    updateVitdHint();
+  });
+  date.addEventListener('change', updateVitdHint);
+  updateVitdHint();
+
   const error = label(panel, 'small primary-text center', '');
   const buttons = add(panel, el('div', 'modal-buttons'));
 
   if (editing) {
     button(buttons, 'accent', wordDelete(), function () {
+      const vitdChanged = bottleVitdRelease(existing);
+
       moreDelete('bottles', existing.id);
       bottleChanged();
+      if (vitdChanged && typeof pushPlanUpdate === 'function') {
+        pushPlanUpdate();
+      }
       alertClose();
       refresh();
     });
@@ -2122,12 +2184,23 @@ function bottleHomeEditor(existing) {
     }
     bottleMl = ml;
     bottleKind = kind;
-    const record = { start: start, ml: ml, kind: kind };
+    const record = { start: start, ml: ml, kind: kind, vitd: hasVitd ? 1 : 0 };
+    let vitdChanged = false;
 
     if (editing) {
       record.id = existing.id;
+      if (existing.vitd && (!hasVitd || clockDayNumber(existing.start) !== clockDayNumber(start) || existing.start !== start)) {
+        vitdChanged = bottleVitdRelease(existing) || vitdChanged;
+      }
     }
     moreSave('bottles', record);
+    if (hasVitd) {
+      vitdSave(start, null);
+      vitdChanged = true;
+    }
+    if (vitdChanged && typeof pushPlanUpdate === 'function') {
+      pushPlanUpdate();
+    }
     bottleChanged();
     alertClose();
     happySound();
@@ -2135,7 +2208,9 @@ function bottleHomeEditor(existing) {
     if (!editing && homeRefs !== null && homeRefs.center.isConnected) {
       heartShower(homeRefs.ringBox, 10);
     }
-    toast(T(`Bottle saved: ${ml} ml`, `Biberão guardado: ${ml} ml`, `Biberón guardado: ${ml} ml`, `Biberon enregistré : ${ml} ml`, `Fläschchen gespeichert: ${ml} ml`, `Biberon salvato: ${ml} ml`));
+    toast(hasVitd && !editing
+      ? T(`Bottle + Vitamin D saved ✓`, `Biberão + Vitamina D guardados ✓`, `Biberón + Vitamina D guardados ✓`, `Biberon + Vitamine D enregistrés ✓`, `Fläschchen + Vitamin D gespeichert ✓`, `Biberon + Vitamina D salvati ✓`)
+      : T(`Bottle saved: ${ml} ml`, `Biberão guardado: ${ml} ml`, `Biberón guardado: ${ml} ml`, `Biberon enregistré : ${ml} ml`, `Fläschchen gespeichert: ${ml} ml`, `Biberon salvato: ${ml} ml`));
   });
 }
 

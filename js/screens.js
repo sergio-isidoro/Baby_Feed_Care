@@ -963,7 +963,14 @@ function showFeeds(summary, list) {
       });
 
       add(rowB, el('span', '', formatWhen(bottle.start)));
-      add(rowB, el('span', 'muted', `${T('Bottle', 'Biberão', 'Biberón', 'Biberon', 'Fläschchen', 'Biberon')} · ${bottle.kind === 'formula' ? T('Formula', 'Fórmula', 'Fórmula', 'Lait inf.', 'Pre', 'Artificiale') : T('Breast milk', 'Materno', 'Materna', 'Maternel', 'Muttermilch', 'Materno')}`));
+      const bottleInfo = add(rowB, el('span', 'muted', `${T('Bottle', 'Biberão', 'Biberón', 'Biberon', 'Fläschchen', 'Biberon')} · ${bottle.kind === 'formula' ? T('Formula', 'Fórmula', 'Fórmula', 'Lait inf.', 'Pre', 'Artificiale') : T('Breast milk', 'Materno', 'Materna', 'Maternel', 'Muttermilch', 'Materno')}`));
+
+      if (bottle.vitd) {
+        const badge = add(bottleInfo, el('span', 'bottle-vitd-badge'));
+
+        badge.appendChild(icon('vitd'));
+        add(badge, el('span', '', 'Vit. D'));
+      }
       add(rowB, el('span', 'total', `${bottle.ml} ml`));
       continue;
     }

@@ -798,9 +798,10 @@ function reportOpen() {
     for (const entry of detailEntries) {
       if (entry.kind === 'bottle') {
         const b = entry.record;
-        const kindLabel = b.kind === 'formula'
+        const kindLabel = (b.kind === 'formula'
           ? T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)
-          : T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`);
+          : T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`))
+          + (b.vitd ? ' · Vit. D ✓' : '');
 
         html += `<tr><td>${escapeHtml(formatWhen(b.start))}</td><td><span class="report-badge bottle">${escapeHtml(T(`Bottle`, `Biberão`, `Biberón`, `Biberon`, `Fläschchen`, `Biberon`))}</span></td><td>${escapeHtml(kindLabel)}</td><td><b>${b.ml} ml</b></td></tr>`;
       } else {
@@ -1984,7 +1985,10 @@ function historyMonthPdf(k) {
     ], allMonthFeeds.map(function (item) {
       if (item.bottle !== null) {
         const b = item.bottle;
-        const labelText = b.kind === 'formula' ? T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`) : T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`);
+        const labelText = (b.kind === 'formula'
+          ? T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)
+          : T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`))
+          + (b.vitd ? ' · Vit. D' : '');
 
         return [dmyOf(b.start), timeOf(b.start), T(`Bottle`, `Biberão`, `Biberón`, `Biberon`, `Fläschchen`, `Biberon`), labelText, `${b.ml} ml`, ''];
       }
