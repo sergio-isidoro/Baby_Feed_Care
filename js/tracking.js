@@ -2104,6 +2104,9 @@ function pumpHomeEditor(existing) {
   if (editing) {
     button(buttons, 'accent', wordDelete(), function () {
       moreDelete('pump', existing.id);
+      if (typeof pushPlanUpdate === 'function') {
+        pushPlanUpdate();
+      }
       alertClose();
       refresh();
     });
@@ -2133,6 +2136,9 @@ function pumpHomeEditor(existing) {
       record.id = existing.id;
     }
     moreSave('pump', record);
+    if (typeof pushPlanUpdate === 'function') {
+      pushPlanUpdate();
+    }
     alertClose();
     happySound();
     refresh();
@@ -3014,28 +3020,70 @@ function sleepHomeEditor(existing, index) {
 }
 
 function pumpShow(root) {
+  const now = clockNow();
+  const today = localDateInputValue(now);
   const box = card(root, 'page-card', 40);
 
   mlStepper(box, pumpMl, function (value) {
     pumpMl = value;
   });
-  choiceRow(box, [['fridge', T(`Fridge`, `Frigorífico`, `Nevera`, `Frigo`, `Kühlschrank`, `Frigo`)], ['freezer', T(`Freezer`, `Congelador`, `Congelador`, `Congélateur`, `Gefrierfach`, `Freezer`)], ['none', T(`Use now`, `Usar já`, `Usar ya`, `Tout de suite`, `Sofort`, `Subito`)]], pumpPlace, function (value) {
-    pumpPlace = value;
-  });
+
+  const places = add(box, el('div', 'segment'));
+  const placeButtons = {};
+  const placeOpts = [
+    ['fridge', T(`Fridge`, `Frigorífico`, `Nevera`, `Frigo`, `Kühlschrank`, `Frigo`)],
+    ['freezer', T(`Freezer`, `Congelador`, `Congelador`, `Congélateur`, `Gefrierfach`, `Freezer`)],
+    ['none', T(`Use now`, `Usar já`, `Usar ya`, `Tout de suite`, `Sofort`, `Subito`)],
+  ];
+
+  for (const [value, text] of placeOpts) {
+    placeButtons[value] = button(places, value === pumpPlace ? 'on' : '', text, function () {
+      clickSound();
+      pumpPlace = value;
+      for (const key of Object.keys(placeButtons)) {
+        placeButtons[key].classList.toggle('on', key === pumpPlace);
+      }
+    });
+  }
+
+  const grid = add(box, el('div', 'field-grid'));
+  const date = inputField(grid, T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`), 'date', today, { max: today, class: 'text-input date-input' });
+  const time = inputField(grid, T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`), 'time', localTimeInputValue(now), { class: 'text-input date-input' });
+  const error = label(box, 'small primary-text center', '');
+  const clearError = function () {
+    error.textContent = '';
+  };
+
+  date.addEventListener('change', clearError);
+  time.addEventListener('change', clearError);
+
   button(box, 'primary', T(`Log pumping`, `Registar extração`, `Anotar extracción`, `Noter le tirage`, `Abpumpen eintragen`, `Segna estrazione`), function (event) {
-    moreSave('pump', { start: clockNow(), ml: pumpMl, place: pumpPlace, used: pumpPlace === 'none' ? 1 : 0 });
+    const start = parseLocalDateTime(date.value, time.value);
+
+    if (start === null) {
+      error.textContent = T(`Choose a date and a time.`, `Escolhe a data e a hora.`, `Elige la fecha y la hora.`, `Choisissez la date et l'heure.`, `Wähle Datum und Uhrzeit.`, `Scegli data e ora.`);
+      return;
+    }
+    if (start > clockNow()) {
+      error.textContent = T(`The time cannot be in the future.`, `A hora não pode ser no futuro.`, `La hora no puede estar en el futuro.`, `L'heure ne peut pas être dans le futur.`, `Die Uhrzeit darf nicht in der Zukunft liegen.`, `L'ora non può essere nel futuro.`);
+      return;
+    }
+    moreSave('pump', { start: start, ml: pumpMl, place: pumpPlace, used: pumpPlace === 'none' ? 1 : 0 });
+    if (typeof pushPlanUpdate === 'function') {
+      pushPlanUpdate();
+    }
     happySound();
     burst(event.currentTarget, 'art_drop');
-    setTimeout(refresh, 400);
+    toast(T(`Pumping saved: ${pumpMl} ml`, `Extração guardada: ${pumpMl} ml`, `Extracción guardada: ${pumpMl} ml`, `Tirage enregistré : ${pumpMl} ml`, `Abpumpen gespeichert: ${pumpMl} ml`, `Estrazione salvata: ${pumpMl} ml`));
+    setTimeout(refresh, 350);
   });
 
   const rows = pop(add(root, el('div', 'log-list')), 60);
 
   for (const record of moreList('pump').slice(0, 40)) {
     const row = logRow(rows, '', function () {
-      confirmDelete(`${shortDate(record.start)} ${timeOf(record.start)} · ${record.ml} ml`, function () {
-        moreDelete('pump', record.id);
-      });
+      clickSound();
+      pumpHomeEditor(record);
     });
 
     add(row, el('span', '', `${dayName(clockDayNumber(record.start))} ${timeOf(record.start)}`));
