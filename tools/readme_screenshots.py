@@ -285,7 +285,7 @@ try:
     shot('12-stats', "go(SCREEN_EXTRAS); statTab = 'feeds'; statPeriod = 14; pageId = 'stats'; go(SCREEN_PAGE); return 1;", 2.0)
     shot('13-stats-milk', "statTab = 'milk'; statPeriod = 14; pageId = 'stats'; go(SCREEN_PAGE); return 1;", 2.0)
     shot('14-stats-diapers', "statTab = 'diapers'; statPeriod = 7; pageId = 'stats'; go(SCREEN_PAGE); return 1;", 2.0)
-    shot('15-medals', "statTab = 'medals'; pageId = 'stats'; go(SCREEN_PAGE); return 1;", 1.6)
+    shot('15-medals', "pageId = 'medals'; go(SCREEN_PAGE); return 1;", 1.6)
     shot('16-growth', "growthKind = 'weight'; pageId = 'growth'; go(SCREEN_PAGE); return 1;", 1.6)
     shot('17-growth-curve', "growthKind = 'weight'; pageId = 'growth'; go(SCREEN_PAGE); screenEl.scrollTop = 330; return 1;", 1.6)
     shot('18-bottle', "go(SCREEN_HOME); bottleHomeEditor(); return 1;", 1.0)

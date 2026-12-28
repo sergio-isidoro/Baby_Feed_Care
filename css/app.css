@@ -2248,6 +2248,45 @@ textarea.text-input {
   font-weight: 600;
 }
 
+.stock-row .warn,
+.small.warn {
+  color: #c77700;
+  font-weight: 600;
+}
+
+body.night .stock-row .warn,
+body.night .small.warn {
+  color: #ffbe55;
+}
+
+.log-row.stock-row.is-soon {
+  border-left: 4px solid #f0a500;
+  background: rgba(255, 196, 61, 0.12);
+}
+
+.log-row.stock-row.is-expired {
+  border-left: 4px solid #e0507f;
+  background: rgba(224, 80, 127, 0.12);
+}
+
+.stock-warn-banner {
+  border-left: 4px solid #f0a500;
+  background: rgba(255, 196, 61, 0.14);
+}
+
+.stock-warn-banner.urgent {
+  border-left-color: #e0507f;
+  background: rgba(224, 80, 127, 0.14);
+}
+
+body.night .stock-warn-banner {
+  background: rgba(255, 190, 85, 0.12);
+}
+
+body.night .stock-warn-banner.urgent {
+  background: rgba(224, 80, 127, 0.16);
+}
+
 .report {
   position: fixed;
   top: 0;

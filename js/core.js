@@ -96,9 +96,14 @@ function makeConfig() {
     // Sleep sounds: which one and for how long (0 = until stopped)
     sound_id: 0,
     sound_min: 30,
-    // Reminders: vitamin D every day at this hour (0 = off), a diaper check after so many hours (0 = off)
+    // Reminders: vitamin D every day at this hour (0 = off), a diaper check after so many hours (0 = off),
+    // bath interval in days (0 = off) and preferred hour, stored milk expiry warning lead days
     vitd_hour: 0,
     diaper_hours: 0,
+    bath_days: 0,
+    bath_hour: 19,
+    stock_fridge_warn: 1,
+    stock_freezer_warn: 7,
     vaccine_remind: 1,
     // Country (COUNTRIES): vaccine schedule and Mother's Day
     country: 'PT',

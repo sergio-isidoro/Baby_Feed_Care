@@ -377,6 +377,112 @@ function vitdGiveCb() {
 }
 
 // Pop-ups on Home when a reminder is due, once each on this phone
+function bathLastAt() {
+  return Number(markGet('bath_at', 0) || 0);
+}
+
+function bathGivenToday(today) {
+  const d = today === undefined ? todayNumber() : today;
+  const last = bathLastAt();
+
+  return last > 0 && clockDayNumber(last) === d;
+}
+
+function bathDueToday(today) {
+  if (config.bath_days <= 0) {
+    return false;
+  }
+  const d = today === undefined ? todayNumber() : today;
+  const last = bathLastAt();
+
+  return !last || (d - clockDayNumber(last)) >= config.bath_days;
+}
+
+function bathDaysLabel(days) {
+  if (days <= 0) {
+    return T(`Off`, `Desligado`, `Apagado`, `Désactivé`, `Aus`, `Spento`);
+  }
+  if (days === 1) {
+    return T(`Every day`, `Todos os dias`, `Cada día`, `Chaque jour`, `Jeden Tag`, `Ogni giorno`);
+  }
+  return T(`Every ${days} days`, `A cada ${days} dias`, `Cada ${days} días`, `Tous les ${days} jours`, `Alle ${days} Tage`, `Ogni ${days} giorni`);
+}
+
+function bathGiveCb() {
+  markSet('bath_at', clockNow());
+  phoneSet('bath-asked', todayNumber());
+  alertDismiss();
+  happySound();
+  heartShower(homeRefs ? homeRefs.ringBox : null, 12);
+  toast(T(`Bath logged ✓`, `Banho registado ✓`, `Baño anotado ✓`, `Bain noté ✓`, `Bad eingetragen ✓`, `Bagnetto segnato ✓`));
+  refresh();
+  if (typeof pushPlanUpdate === 'function') {
+    pushPlanUpdate();
+  }
+}
+
+function stockItemStatus(record, today) {
+  const d = today === undefined ? todayNumber() : today;
+  const limit = record.place === 'freezer' ? FREEZER_DAYS : FRIDGE_DAYS;
+  const ageDays = d - clockDayNumber(record.start);
+  const left = limit - ageDays;
+  const warnDays = record.place === 'freezer' ? Number(config.stock_freezer_warn || 0) : Number(config.stock_fridge_warn || 0);
+  let state = 'ok';
+
+  if (left < 0) {
+    state = 'expired';
+  } else if (left === 0) {
+    state = 'today';
+  } else if (warnDays > 0 && left <= warnDays) {
+    state = 'soon';
+  }
+  return {
+    record: record,
+    limit: limit,
+    ageDays: ageDays,
+    left: left,
+    warnDays: warnDays,
+    state: state,
+    alert: warnDays > 0 && left <= warnDays,
+  };
+}
+
+function stockExpiring(today) {
+  return stockList().map(function (record) {
+    return stockItemStatus(record, today);
+  }).filter(function (item) {
+    return item.alert;
+  }).sort(function (a, b) {
+    return a.left - b.left;
+  });
+}
+
+function stockLeftText(left) {
+  if (left < 0) {
+    return T(`Expired`, `Fora de prazo`, `Caducada`, `Expiré`, `Abgelaufen`, `Scaduto`);
+  }
+  if (left === 0) {
+    return T(`Expires today`, `Termina hoje`, `Caduca hoy`, `Expire aujourd'hui`, `Läuft heute ab`, `Scade oggi`);
+  }
+  if (left === 1) {
+    return T(`1 day left`, `Falta 1 dia`, `Queda 1 día`, `Encore 1 jour`, `Noch 1 Tag`, `Manca 1 giorno`);
+  }
+  return T(`${left} days left`, `Faltam ${left} dias`, `Quedan ${left} días`, `Encore ${left} jours`, `Noch ${left} Tage`, `Ancora ${left} giorni`);
+}
+
+function stockWarnDaysLabel(days) {
+  if (days <= 0) {
+    return T(`Off`, `Desligado`, `Apagado`, `Désactivé`, `Aus`, `Spento`);
+  }
+  if (days === 1) {
+    return T(`1 day`, `1 dia`, `1 día`, `1 jour`, `1 Tag`, `1 giorno`);
+  }
+  if (days === 7) {
+    return T(`1 week`, `1 semana`, `1 semana`, `1 semaine`, `1 Woche`, `1 settimana`);
+  }
+  return T(`${days} days`, `${days} dias`, `${days} días`, `${days} jours`, `${days} Tage`, `${days} giorni`);
+}
+
 function reminderCheck() {
   if (!babyBorn() || alertBox !== null || loginOpen || currentScreen !== SCREEN_HOME
     || document.visibilityState === 'hidden' || document.querySelector('.mum') !== null || feedActive()) {
@@ -395,6 +501,35 @@ function reminderCheck() {
       alertShow(MOOD_HAPPY, T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`), T(`Time for ${config.name}'s vitamin D drops.`, `Está na hora das gotinhas de vitamina D.`, `Es la hora de las gotitas de vitamina D.`, `C'est l'heure des gouttes de vitamine D.`, `Zeit für die Vitamin-D-Tropfen.`, `È l'ora delle gocce di vitamina D.`), T(`Given`, `Já dei`, `Ya se la di`, `C'est fait`, `Gegeben`, `Fatto`), vitdGiveCb, T(`Remind in 1h`, `Lembrar em 1h`, `Recordar en 1h`, `Rappeler dans 1h`, `In 1 Std. erinnern`, `Ricorda tra 1h`), null);
       return;
     }
+  }
+
+  if (config.bath_days > 0 && hour >= config.bath_hour && bathDueToday(today) && phoneGet('bath-asked') !== today) {
+    phoneSet('bath-asked', today);
+    alertShow(MOOD_HAPPY, T(`Bath time!`, `Hora do banho!`, `¡Hora del baño!`, `L'heure du bain !`, `Badezeit!`, `Ora del bagnetto!`), T(`Time for ${config.name}'s warm bath.`, `Está na hora do banho quentinho.`, `Es la hora del baño calentito.`, `C'est l'heure du bain chaud.`, `Zeit für das warme Bad.`, `È l'ora del bagnetto caldo.`), T(`Bath done`, `Já tomou`, `Ya se bañó`, `C'est fait`, `Gebadet`, `Fatto`), bathGiveCb, T(`Later`, `Depois`, `Después`, `Plus tard`, `Später`, `Dopo`), null);
+    return;
+  }
+
+  const expiring = stockExpiring(today);
+
+  if (expiring.length > 0 && phoneGet('stock-asked') !== today) {
+    phoneSet('stock-asked', today);
+    const top = expiring[0];
+    const extra = expiring.length > 1 ? ` (+${expiring.length - 1})` : '';
+
+    alertShow(
+      MOOD_NORMAL,
+      T(`Milk expiry alert`, `Aviso de validade do leite`, `Aviso de caducidad`, `Alerte lait stocké`, `Milch-Haltbarkeit`, `Avviso scadenza latte`),
+      `${placeName(top.record.place)} · ${top.record.ml} ml · ${stockLeftText(top.left)}${extra}`,
+      T(`See stock`, `Ver stock`, `Ver reserva`, `Voir réserve`, `Vorrat öffnen`, `Vedi scorta`),
+      function () {
+        alertDismiss();
+        milkTab = 'stock';
+        openPage('milk');
+      },
+      T(`Later`, `Depois`, `Después`, `Plus tard`, `Später`, `Dopo`),
+      null
+    );
+    return;
   }
 
   const last = markGet('diaper_at', 0);
@@ -461,6 +596,24 @@ function reminderEvents(now, quiet) {
     } : {}));
   }
 
+  let bathAt = 0;
+
+  if (config.setup_done !== 0 && config.bath_days > 0) {
+    const lastBath = bathLastAt();
+    const nextDay = lastBath > 0 ? Math.max(today, clockDayNumber(lastBath) + config.bath_days) : today;
+    let ts = at(nextDay, config.bath_hour);
+
+    if (ts <= now) {
+      ts = at(nextDay + 1, config.bath_hour);
+    }
+    bathAt = ts;
+  }
+  events.push(Object.assign({ id: 'bath', at: bathAt * 1000 }, bathAt ? {
+    title: T(`Bath time!`, `Hora do banho!`, `¡Hora del baño!`, `L'heure du bain !`, `Badezeit!`, `Ora del bagnetto!`),
+    body: T(`Time for the warm bath.`, `Está na hora do banho quentinho.`, `Es la hora del baño calentito.`, `C'est l'heure du bain chaud.`, `Zeit für das warme Bad.`, `È l'ora del bagnetto caldo.`),
+    silent: quiet(bathAt),
+  } : {}));
+
   const last = markGet('diaper_at', 0);
   let diaper = config.setup_done !== 0 && config.diaper_hours > 0 && last > 0 ? last + config.diaper_hours * 3600 : 0;
 
@@ -471,6 +624,35 @@ function reminderEvents(now, quiet) {
     title: T(`Diaper check`, `Ver a fralda`, `Revisar el pañal`, `Vérifier la couche`, `Windel prüfen`, `Controlla il pannolino`),
     body: T(`It has been ${config.diaper_hours} h since the last change.`, `Já passaram ${config.diaper_hours} h desde a última muda.`, `Han pasado ${config.diaper_hours} h desde el último cambio.`, `${config.diaper_hours} h depuis le dernier change.`, `${config.diaper_hours} Std. seit dem letzten Wechsel.`, `Sono passate ${config.diaper_hours} ore dall'ultimo cambio.`),
     silent: quiet(diaper),
+  } : {}));
+
+  let stockAt = 0;
+  let stockPick = null;
+
+  if (config.setup_done !== 0) {
+    for (const record of stockList()) {
+      const info = stockItemStatus(record, today);
+
+      if (info.warnDays <= 0) {
+        continue;
+      }
+      const warnDay = clockDayNumber(record.start) + info.limit - info.warnDays;
+      const targetDay = Math.max(today, warnDay);
+      let ts = at(targetDay, 9);
+
+      if (ts <= now) {
+        ts = at(today + 1, 9);
+      }
+      if (!stockAt || ts < stockAt || (ts === stockAt && info.left < stockPick.left)) {
+        stockAt = ts;
+        stockPick = stockItemStatus(record, clockDayNumber(ts));
+      }
+    }
+  }
+  events.push(Object.assign({ id: 'stock', at: stockAt * 1000 }, stockPick ? {
+    title: T(`Milk expiry alert`, `Aviso de validade do leite`, `Aviso de caducidad`, `Alerte lait stocké`, `Milch-Haltbarkeit`, `Avviso scadenza latte`),
+    body: `${placeName(stockPick.record.place)} · ${stockPick.record.ml} ml · ${stockLeftText(stockPick.left)}`,
+    silent: quiet(stockAt),
   } : {}));
 
   let vaccineAt = 0;
@@ -539,6 +721,83 @@ function remindersShow(root) {
     button(vit, 'primary', T(`Given today`, `Dei hoje`, `Dada hoy`, `Donnée aujourd'hui`, `Heute gegeben`, `Data oggi`), vitdGiveCb);
   }
 
+  const bath = card(root, 'page-card', 50);
+
+  label(bath, 'body', T(`Bath`, `Banho`, `Baño`, `Bain`, `Bad`, `Bagnetto`));
+
+  const bathFreqRow = add(bath, el('div', 'page-row'));
+
+  label(bathFreqRow, 'small muted grow', T(`Remind me`, `Lembrar`, `Recordar`, `Rappeler`, `Erinnern`, `Ricorda`));
+
+  const bathDayOpts = [0, 1, 2, 3];
+  const stepBathDays = function (direction) {
+    return function () {
+      const idx = bathDayOpts.indexOf(config.bath_days);
+
+      config.bath_days = bathDayOpts[clamp((idx < 0 ? 0 : idx) + direction, 0, bathDayOpts.length - 1)];
+      storeSaveConfig();
+      clickSound();
+      if (typeof pushPlanUpdate === 'function') {
+        pushPlanUpdate();
+      }
+      refresh();
+    };
+  };
+
+  button(bathFreqRow, 'soft round', '−', stepBathDays(-1));
+  bathFreqRow.appendChild(el('span', 'small primary-text stepper-value', bathDaysLabel(config.bath_days)));
+  button(bathFreqRow, 'soft round', '+', stepBathDays(1));
+
+  if (config.bath_days > 0) {
+    const bathHourRow = add(bath, el('div', 'page-row'));
+
+    label(bathHourRow, 'small muted grow', T(`At`, `Às`, `A las`, `À`, `Um`, `Alle`));
+
+    const bathHourOpts = [9, 10, 11, 12, 16, 17, 18, 19, 20, 21];
+    const stepBathHour = function (direction) {
+      return function () {
+        const idx = bathHourOpts.indexOf(config.bath_hour);
+
+        config.bath_hour = bathHourOpts[clamp((idx < 0 ? 7 : idx) + direction, 0, bathHourOpts.length - 1)];
+        storeSaveConfig();
+        clickSound();
+        if (typeof pushPlanUpdate === 'function') {
+          pushPlanUpdate();
+        }
+        refresh();
+      };
+    };
+
+    button(bathHourRow, 'soft round', '−', stepBathHour(-1));
+    bathHourRow.appendChild(el('span', 'small primary-text stepper-value', formatHour(config.bath_hour, true)));
+    button(bathHourRow, 'soft round', '+', stepBathHour(1));
+  }
+
+  const lastBath = bathLastAt();
+
+  if (bathGivenToday(today)) {
+    const bathDoneRow = add(bath, el('div', 'vitd-given-row'));
+
+    label(bathDoneRow, 'small primary-text', T(`Given today · ${timeOf(lastBath)} ✓`, `Dado hoje · ${timeOf(lastBath)} ✓`, `Dado hoy · ${timeOf(lastBath)} ✓`, `Fait aujourd'hui · ${timeOf(lastBath)} ✓`, `Heute gebadet · ${timeOf(lastBath)} ✓`, `Fatto oggi · ${timeOf(lastBath)} ✓`));
+    button(bathDoneRow, 'soft', T(`Undo`, `Desfazer`, `Deshacer`, `Annuler`, `Rückgängig`, `Annulla`), function () {
+      markSet('bath_at', 0);
+      clickSound();
+      if (typeof pushPlanUpdate === 'function') {
+        pushPlanUpdate();
+      }
+      refresh();
+    });
+  } else {
+    if (lastBath > 0) {
+      const ago = today - clockDayNumber(lastBath);
+
+      label(bath, 'small muted', ago === 1
+        ? T(`Last bath: yesterday`, `Último banho: ontem`, `Último baño: ayer`, `Dernier bain : hier`, `Letztes Bad: gestern`, `Ultimo bagnetto: ieri`)
+        : T(`Last bath: ${ago} days ago`, `Último banho: há ${ago} dias`, `Último baño: hace ${ago} días`, `Dernier bain : il y a ${ago} jours`, `Letztes Bad: vor ${ago} Tagen`, `Ultimo bagnetto: ${ago} giorni fa`));
+    }
+    button(bath, 'primary', T(`Bath given today`, `Banho dado hoje`, `Baño dado hoy`, `Bain donné aujourd'hui`, `Heute gebadet`, `Bagnetto fatto oggi`), bathGiveCb);
+  }
+
   const diaper = card(root, 'page-card', 60);
   const diaperRow = add(diaper, el('div', 'page-row'));
 
@@ -572,6 +831,72 @@ function remindersShow(root) {
     label(diaper, 'small muted', lastDiaper > 0
       ? T(`Last change ${clockFormatDuration(clockNow() - lastDiaper)} ago`, `Última muda há ${clockFormatDuration(clockNow() - lastDiaper)}`, `Último cambio hace ${clockFormatDuration(clockNow() - lastDiaper)}`, `Dernier change il y a ${clockFormatDuration(clockNow() - lastDiaper)}`, `Letzter Wechsel vor ${clockFormatDuration(clockNow() - lastDiaper)}`, `Ultimo cambio ${clockFormatDuration(clockNow() - lastDiaper)} fa`)
       : T(`Counts from the next diaper logged in Home or Log.`, `Conta a partir da próxima fralda registada no Início ou Registo.`, `Cuenta desde el próximo pañal anotado en Inicio o Registro.`, `Compte à partir de la prochaine couche notée dans Accueil ou Journal.`, `Zählt ab der nächsten Windel in Start oder Protokoll.`, `Conta dal prossimo pannolino segnato in Home o Registro.`));
+  }
+
+  const stockCard = card(root, 'page-card', 70);
+
+  label(stockCard, 'body', T(`Stored milk expiry`, `Validade do leite guardado`, `Caducidad de la leche`, `Péremption du lait`, `Haltbarkeit Muttermilch`, `Scadenza latte conservato`));
+
+  const freezerRow = add(stockCard, el('div', 'page-row'));
+
+  label(freezerRow, 'small muted grow', T(`Freezer (6 mo)`, `Congelador (6 meses)`, `Congelador (6 meses)`, `Congélateur (6 mois)`, `Gefrierfach (6 Mon.)`, `Freezer (6 mesi)`));
+
+  const freezerOpts = [0, 1, 2, 3, 5, 7];
+  const stepFreezer = function (direction) {
+    return function () {
+      const idx = freezerOpts.indexOf(Number(config.stock_freezer_warn || 0));
+
+      config.stock_freezer_warn = freezerOpts[clamp((idx < 0 ? 5 : idx) + direction, 0, freezerOpts.length - 1)];
+      storeSaveConfig();
+      clickSound();
+      if (typeof pushPlanUpdate === 'function') {
+        pushPlanUpdate();
+      }
+      refresh();
+    };
+  };
+
+  button(freezerRow, 'soft round', '−', stepFreezer(-1));
+  freezerRow.appendChild(el('span', 'small primary-text stepper-value', stockWarnDaysLabel(Number(config.stock_freezer_warn || 0))));
+  button(freezerRow, 'soft round', '+', stepFreezer(1));
+
+  const fridgeRow = add(stockCard, el('div', 'page-row'));
+
+  label(fridgeRow, 'small muted grow', T(`Fridge (${FRIDGE_DAYS} d)`, `Frigorífico (${FRIDGE_DAYS} dias)`, `Nevera (${FRIDGE_DAYS} días)`, `Frigo (${FRIDGE_DAYS} j)`, `Kühlschrank (${FRIDGE_DAYS} T.)`, `Frigo (${FRIDGE_DAYS} g)`));
+
+  const fridgeOpts = [0, 1, 2];
+  const stepFridge = function (direction) {
+    return function () {
+      const idx = fridgeOpts.indexOf(Number(config.stock_fridge_warn || 0));
+
+      config.stock_fridge_warn = fridgeOpts[clamp((idx < 0 ? 1 : idx) + direction, 0, fridgeOpts.length - 1)];
+      storeSaveConfig();
+      clickSound();
+      if (typeof pushPlanUpdate === 'function') {
+        pushPlanUpdate();
+      }
+      refresh();
+    };
+  };
+
+  button(fridgeRow, 'soft round', '−', stepFridge(-1));
+  fridgeRow.appendChild(el('span', 'small primary-text stepper-value', stockWarnDaysLabel(Number(config.stock_fridge_warn || 0))));
+  button(fridgeRow, 'soft round', '+', stepFridge(1));
+
+  const expiringNow = stockExpiring(today);
+
+  if (expiringNow.length > 0) {
+    const expRow = add(stockCard, el('div', 'vitd-given-row'));
+
+    label(expRow, 'small warn', T(`${expiringNow.length} stored ${expiringNow.length === 1 ? 'bottle' : 'bottles'} expiring or expired`, `${expiringNow.length} ${expiringNow.length === 1 ? 'frasco a expirar ou fora de prazo' : 'frascos a expirar ou fora de prazo'}`, `${expiringNow.length} ${expiringNow.length === 1 ? 'toma por caducar o caducada' : 'tomas por caducar o caducadas'}`, `${expiringNow.length} ${expiringNow.length === 1 ? 'réserve bientôt expirée ou expirée' : 'réserves bientôt expirées ou expirées'}`, `${expiringNow.length} ${expiringNow.length === 1 ? 'Portion läuft ab / abgelaufen' : 'Portionen laufen ab / abgelaufen'}`, `${expiringNow.length} ${expiringNow.length === 1 ? 'porzione in scadenza o scaduta' : 'porzioni in scadenza o scadute'}`));
+    button(expRow, 'soft', T(`See stock`, `Ver stock`, `Ver reserva`, `Voir réserve`, `Vorrat öffnen`, `Vedi scorta`), function () {
+      milkTab = 'stock';
+      openPage('milk');
+    });
+  } else if (stockList().length > 0) {
+    label(stockCard, 'small muted', T(`All stored milk is within date.`, `Todo o leite guardado está dentro da validade.`, `Toda la leche guardada está en fecha.`, `Tout le lait stocké est encore bon.`, `Die gesamte Milch ist noch haltbar.`, `Tutto il latte conservato è valido.`));
+  } else {
+    label(stockCard, 'small muted', T(`Warns between 1 week and 1 day before stored milk expires.`, `Avisa entre 1 semana e 1 dia antes de terminar a validade do leite guardado.`, `Avisa entre 1 semana y 1 día antes de que caduque la leche guardada.`, `Alerte entre 1 semaine et 1 jour avant la péremption du lait stocké.`, `Warnt 1 Woche bis 1 Tag vor Ablauf der gelagerten Milch.`, `Avvisa da 1 settimana a 1 giorno prima della scadenza del latte.`));
   }
 
   const vac = card(root, 'page-card', 80);
@@ -641,7 +966,7 @@ pageRegister('reminders', {
     return T(`Reminders`, `Lembretes`, `Recordatorios`, `Rappels`, `Erinnerungen`, `Promemoria`);
   },
   note: function () {
-    return T(`Vitamin D, diaper, vaccines`, `Vitamina D, fralda, vacinas`, `Vitamina D, pañal, vacunas`, `Vitamine D, couche, vaccins`, `Vitamin D, Windel, Impfungen`, `Vitamina D, pannolino, vaccini`);
+    return T(`Vitamin D, bath, diaper, stock, vaccines`, `Vitamina D, banho, fralda, stock, vacinas`, `Vitamina D, baño, pañal, reserva, vacunas`, `Vitamine D, bain, couche, réserve, vaccins`, `Vitamin D, Bad, Windel, Vorrat, Impfungen`, `Vitamina D, bagnetto, pannolino, scorta, vaccini`);
   },
   show: remindersShow,
 });
@@ -2614,7 +2939,9 @@ function stockList() {
 }
 
 function stockShow(root) {
+  const today = todayNumber();
   const stock = stockList();
+  const expiring = stockExpiring(today);
   const total = stock.reduce(function (sum, record) {
     return sum + record.ml;
   }, 0);
@@ -2623,16 +2950,39 @@ function stockShow(root) {
   label(box, 'large primary-text center', `${total} ml`);
   label(box, 'small muted center', T(`Use the oldest first. Fridge: up to ${FRIDGE_DAYS} days. Freezer: up to 6 months.`, `Usa primeiro o mais antigo. Frigorífico: até ${FRIDGE_DAYS} dias. Congelador: até 6 meses.`, `Usa primero la más antigua. Nevera: hasta ${FRIDGE_DAYS} días. Congelador: hasta 6 meses.`, `Utilisez d'abord le plus ancien. Frigo : ${FRIDGE_DAYS} jours max. Congélateur : 6 mois max.`, `Das Älteste zuerst. Kühlschrank: bis ${FRIDGE_DAYS} Tage. Gefrierfach: bis 6 Monate.`, `Usa prima il più vecchio. Frigo: fino a ${FRIDGE_DAYS} giorni. Freezer: fino a 6 mesi.`));
 
+  if (expiring.length > 0) {
+    const expiredCount = expiring.filter(function (item) {
+      return item.left < 0;
+    }).length;
+    const soonCount = expiring.length - expiredCount;
+    const top = expiring[0];
+    const banner = card(root, 'page-card stock-warn-banner' + (top.left <= 0 ? ' urgent' : ''), 50);
+
+    label(banner, 'body', T(`Expiry alert`, `Aviso de validade`, `Aviso de caducidad`, `Alerte péremption`, `Haltbarkeitshinweis`, `Avviso scadenza`));
+
+    const parts = [];
+
+    if (expiredCount > 0) {
+      parts.push(T(`${expiredCount} expired`, `${expiredCount} fora de prazo`, `${expiredCount} caducada(s)`, `${expiredCount} expiré(s)`, `${expiredCount} abgelaufen`, `${expiredCount} scaduto/i`));
+    }
+    if (soonCount > 0) {
+      parts.push(T(`${soonCount} expiring soon`, `${soonCount} a terminar validade`, `${soonCount} por caducar`, `${soonCount} bientôt expiré(s)`, `${soonCount} läuft bald ab`, `${soonCount} in scadenza`));
+    }
+    label(banner, 'small', parts.join(' · '));
+    label(banner, 'small muted', `${placeName(top.record.place)} · ${shortDate(top.record.start)} · ${top.record.ml} ml · ${stockLeftText(top.left)}`);
+  }
+
   const rows = pop(add(root, el('div', 'log-list')), 60);
 
   for (const record of stock) {
-    const ageDays = todayNumber() - clockDayNumber(record.start);
-    const limit = record.place === 'freezer' ? FREEZER_DAYS : FRIDGE_DAYS;
-    const row = logRow(rows, 'stock-row', null);
+    const info = stockItemStatus(record, today);
+    const rowCls = 'stock-row' + (info.left < 0 ? ' is-expired' : (info.left === 0 || info.state === 'soon' ? ' is-soon' : ''));
+    const txtCls = 'small ' + (info.left < 0 ? 'old' : (info.left === 0 || info.state === 'soon' ? 'warn' : 'muted'));
+    const row = logRow(rows, rowCls, null);
     const text = add(row, el('span', ''));
 
     add(text, el('div', '', `${shortDate(record.start)} · ${record.ml} ml`));
-    add(text, el('div', 'small ' + (ageDays > limit ? 'old' : 'muted'), `${placeName(record.place)} · ${ageDays > limit ? T(`too old`, `fora de prazo`, `caducada`, `trop ancien`, `zu alt`, `scaduto`) : T(`${limit - ageDays} days left`, `faltam ${limit - ageDays} dias`, `quedan ${limit - ageDays} días`, `encore ${limit - ageDays} jours`, `noch ${limit - ageDays} Tage`, `ancora ${limit - ageDays} giorni`)}`));
+    add(text, el('div', txtCls, `${placeName(record.place)} · ${stockLeftText(info.left)}`));
     button(row, 'soft small-btn', T(`Use`, `Usar`, `Usar`, `Utiliser`, `Nutzen`, `Usa`), function () {
       moreSave('pump', Object.assign({}, record, { used: 1 }));
       moreSave('bottles', { start: clockNow(), ml: record.ml, kind: 'breast' });
@@ -2675,8 +3025,13 @@ pageRegister('milk', {
     const total = stockList().reduce(function (sum, record) {
       return sum + record.ml;
     }, 0);
+    const base = T(`Stock: ${total} ml`, `Stock: ${total} ml`, `Reserva: ${total} ml`, `Réserve : ${total} ml`, `Vorrat: ${total} ml`, `Scorta: ${total} ml`);
+    const expiringCount = stockExpiring().length;
 
-    return T(`Stock: ${total} ml`, `Stock: ${total} ml`, `Reserva: ${total} ml`, `Réserve : ${total} ml`, `Vorrat: ${total} ml`, `Scorta: ${total} ml`);
+    if (expiringCount > 0) {
+      return `${base} · ⚠ ${expiringCount} ${T(`expiring`, `a expirar`, `por caducar`, `bientôt expiré`, `läuft ab`, `in scadenza`)}`;
+    }
+    return base;
   },
   show: milkShow,
 });

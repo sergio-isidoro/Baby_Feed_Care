@@ -1651,7 +1651,7 @@ function extrasShow() {
   const trackIds = ['milk', 'growth', 'reminders', 'stats'];
   const memoryIds = ['diary', 'report', 'history'];
   const restIds = PAGE_ORDER.filter(function (id) {
-    return trackIds.indexOf(id) < 0 && memoryIds.indexOf(id) < 0 && id !== 'game';
+    return trackIds.indexOf(id) < 0 && memoryIds.indexOf(id) < 0 && id !== 'game' && id !== 'medals';
   });
 
   const trackSec = extrasSection(root, 'track', T('Tracking & health', 'Acompanhamento', 'Seguimiento', 'Suivi et santé', 'Entwicklung & Gesundheit', 'Monitoraggio e salute'));
@@ -1659,8 +1659,8 @@ function extrasShow() {
   sections.push(trackSec);
   extrasPageMenu(trackSec, trackIds, 120);
 
-  // ---- Fun & games subwindow button
-  const funSec = extrasSection(root, 'fun', T('Fun & games', 'Diversão', 'Diversión', 'Jeux et détente', 'Spaß & Spiele', 'Giochi e svago'));
+  // ---- Fun, games & medals section
+  const funSec = extrasSection(root, 'fun', T('Fun & medals', 'Diversão e medalhas', 'Diversión y medallas', 'Jeux et médailles', 'Spaß & Medaillen', 'Giochi e medaglie'));
 
   sections.push(funSec);
   const funMenu = card(funSec, 'extras-menu', 140);
@@ -1680,6 +1680,22 @@ function extrasShow() {
     ? gamesMenuSummary()
     : T('3 cute baby games', '3 jogos fofos sobre bebés', '3 juegos tiernos de bebés', '3 jeux mignons sur bébé', '3 süße Baby-Spiele', '3 giochini dolci per bebè')));
   add(gamesBtn, el('span', 'extras-item-arrow', '›'));
+
+  if (PAGES.medals) {
+    const medalsBtn = add(funMenu, el('button', 'extras-item'));
+
+    medalsBtn.type = 'button';
+    medalsBtn.addEventListener('click', function () {
+      openPage('medals');
+    });
+    image(medalsBtn, pageIcon(PAGES.medals));
+
+    const medalsText = add(medalsBtn, el('div', 'extras-item-text'));
+
+    add(medalsText, el('span', 'body', PAGES.medals.title()));
+    add(medalsText, el('span', 'small muted', PAGES.medals.note()));
+    add(medalsBtn, el('span', 'extras-item-arrow', '›'));
+  }
 
   const memSec = extrasSection(root, 'memory', T('Memories & reports', 'Memórias e relatórios', 'Recuerdos e informes', 'Souvenirs et rapports', 'Erinnerungen & Berichte', 'Ricordi e resoconti'));
 
@@ -2045,7 +2061,7 @@ function soundsCreate(parent, offClass) {
 
 // ---------------------------------------------------------------- Statistics
 
-const STAT_TABS = ['feeds', 'sleep', 'diapers', 'milk', 'medals'];
+const STAT_TABS = ['feeds', 'sleep', 'diapers', 'milk'];
 const STAT_PERIODS = [7, 14, 30];
 let statTab = 'feeds';
 let statPeriod = 7;
@@ -2405,13 +2421,15 @@ function statsMedals(root) {
 }
 
 function statsShow(root) {
+  if (STAT_TABS.indexOf(statTab) < 0) {
+    statTab = 'feeds';
+  }
   const tabs = add(root, el('div', 'segment'));
   const names = [
     T(`Feeds`, `Mamadas`, `Tomas`, `Tétées`, `Stillen`, `Poppate`),
     T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`),
     T(`Diapers`, `Fraldas`, `Pañales`, `Couches`, `Windeln`, `Pannolini`),
     T(`Milk`, `Leite`, `Leche`, `Lait`, `Milch`, `Latte`),
-    T(`Medals`, `Medalhas`, `Medallas`, `Médailles`, `Medaillen`, `Medaglie`),
   ];
 
   STAT_TABS.forEach(function (id, i) {
@@ -2421,16 +2439,15 @@ function statsShow(root) {
       refresh();
     });
   });
-  if (statTab !== 'medals') {
-    const periods = add(root, el('div', 'segment'));
 
-    for (const days of STAT_PERIODS) {
-      button(periods, days === statPeriod ? 'on' : '', T(`${days} days`, `${days} dias`, `${days} días`, `${days} jours`, `${days} Tage`, `${days} giorni`), function () {
-        statPeriod = days;
-        clickSound();
-        refresh();
-      });
-    }
+  const periods = add(root, el('div', 'segment'));
+
+  for (const days of STAT_PERIODS) {
+    button(periods, days === statPeriod ? 'on' : '', T(`${days} days`, `${days} dias`, `${days} días`, `${days} jours`, `${days} Tage`, `${days} giorni`), function () {
+      statPeriod = days;
+      clickSound();
+      refresh();
+    });
   }
 
   const days = statDays();
@@ -2441,8 +2458,6 @@ function statsShow(root) {
     statsDiapers(root, days);
   } else if (statTab === 'milk') {
     statsMilk(root, days);
-  } else if (statTab === 'medals') {
-    statsMedals(root);
   } else {
     statsFeeds(root, days);
   }
@@ -2454,7 +2469,23 @@ pageRegister('stats', {
     return T(`Statistics`, `Estatísticas`, `Estadísticas`, `Statistiques`, `Statistik`, `Statistiche`);
   },
   note: function () {
-    return T(`Charts and medals`, `Gráficos e medalhas`, `Gráficos y medallas`, `Graphiques et médailles`, `Diagramme und Medaillen`, `Grafici e medaglie`);
+    return T(`Charts and averages`, `Gráficos e médias`, `Gráficos y medias`, `Graphiques et moyennes`, `Diagramme und Werte`, `Grafici e medie`);
   },
   show: statsShow,
+});
+
+pageRegister('medals', {
+  icon: 'art_medal',
+  title: function () {
+    return T(`Medals`, `Medalhas`, `Medallas`, `Médailles`, `Medaillen`, `Medaglie`);
+  },
+  note: function () {
+    const total = MEDAL_GROUPS.reduce(function (sum, group) {
+      return sum + group.list.length;
+    }, 0);
+    const earned = medalsReached().length;
+
+    return T(`${earned} / ${total} unlocked`, `${earned} / ${total} desbloqueadas`, `${earned} / ${total} desbloqueadas`, `${earned} / ${total} débloquées`, `${earned} / ${total} freigeschaltet`, `${earned} / ${total} sbloccate`);
+  },
+  show: statsMedals,
 });

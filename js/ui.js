@@ -78,6 +78,13 @@ const WEB_ART = {
     + '<circle cx="23.4" cy="18.3" r="1.6" fill="#ff7fa5" stroke="#5b4366" stroke-width="0.9"/>'
     + '<path d="M16 4.5l1 2.1 2.3.3-1.7 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.7-1.6 2.3-.3z" fill="#ffd54f" stroke="#5b4366" stroke-width="1" stroke-linejoin="round"/>'
     + '</svg>'],
+  art_medal: [32, 32, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    + '<path d="M10 3h5l2.5 10h-5L10 3z" fill="#ff8fab" stroke="#5b4366" stroke-width="1.4" stroke-linejoin="round"/>'
+    + '<path d="M22 3h-5l-2.5 10h5L22 3z" fill="#9adbb3" stroke="#5b4366" stroke-width="1.4" stroke-linejoin="round"/>'
+    + '<circle cx="16" cy="20" r="9.2" fill="#ffd54f" stroke="#5b4366" stroke-width="1.6"/>'
+    + '<circle cx="16" cy="20" r="6.5" fill="#ffe899" stroke="#e0a92b" stroke-width="1.1"/>'
+    + '<path d="M16 14.8l1.45 3.1 3.35.42-2.48 2.32.64 3.34L16 22.3l-2.96 1.68.64-3.34-2.48-2.32 3.35-.42z" fill="#ff9f43" stroke="#5b4366" stroke-width="0.9" stroke-linejoin="round"/>'
+    + '</svg>'],
 };
 
 for (const name of Object.keys(WEB_ART)) {
