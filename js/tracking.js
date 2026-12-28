@@ -3074,13 +3074,59 @@ function stockList() {
   });
 }
 
-function stockLogUseBottle(record) {
+function stockLogUseBottle(record, withVitd) {
+  const now = clockNow();
+
   moreSave('pump', Object.assign({}, record, { used: 1 }));
-  moreSave('bottles', { start: clockNow(), ml: record.ml, kind: 'breast' });
+  moreSave('bottles', { start: now, ml: record.ml, kind: 'breast', vitd: withVitd ? 1 : 0 });
+  if (withVitd) {
+    vitdSave(now, null);
+  }
   bottleChanged();
   happySound();
-  toast(T(`Bottle of ${record.ml} ml logged`, `Biberão de ${record.ml} ml registado`, `Biberón de ${record.ml} ml anotado`, `Biberon de ${record.ml} ml noté`, `Fläschchen mit ${record.ml} ml eingetragen`, `Biberon da ${record.ml} ml segnato`));
+  toast(withVitd
+    ? T(`Bottle (${record.ml} ml) + Vitamin D logged ✓`, `Biberão (${record.ml} ml) + Vitamina D registados ✓`, `Biberón (${record.ml} ml) + Vitamina D anotados ✓`, `Biberon (${record.ml} ml) + Vitamine D notés ✓`, `Fläschchen (${record.ml} ml) + Vitamin D gespeichert ✓`, `Biberon (${record.ml} ml) + Vitamina D segnati ✓`)
+    : T(`Bottle of ${record.ml} ml logged`, `Biberão de ${record.ml} ml registado`, `Biberón de ${record.ml} ml anotado`, `Biberon de ${record.ml} ml noté`, `Fläschchen mit ${record.ml} ml eingetragen`, `Biberon da ${record.ml} ml segnato`));
   refresh();
+}
+
+function stockUseBottlePrompt(record) {
+  const panel = modal('edit');
+  let hasVitd = false;
+
+  label(panel, 'title center', T(`Log bottle from stock`, `Registar biberão do stock`, `Anotar biberón de reserva`, `Noter un biberon du stock`, `Fläschchen aus Vorrat`, `Segna biberon dalla scorta`));
+  label(panel, 'body primary-text center', `${placeName(record.place)} · ${shortDate(record.start)} · ${record.ml} ml`);
+
+  const vitdWrap = add(panel, el('label', 'bottle-vitd-check'));
+  const vitdBox = add(vitdWrap, el('input'));
+
+  vitdBox.type = 'checkbox';
+  vitdBox.checked = false;
+
+  const vitdIco = add(vitdWrap, el('span', 'bottle-vitd-ico'));
+
+  vitdIco.appendChild(icon('vitd'));
+
+  const vitdText = add(vitdWrap, el('span', 'bottle-vitd-text'));
+
+  add(vitdText, el('span', 'body', T(`Contains Vitamin D`, `Contém Vitamina D`, `Contiene Vitamina D`, `Contient de la Vitamine D`, `Enthält Vitamin D`, `Contiene Vitamina D`)));
+
+  const vitdHint = add(vitdText, el('span', 'small muted', T(`Already logged today`, `Já registada hoje`, `Ya anotada hoy`, `Déjà notée aujourd'hui`, `Heute bereits erfasst`, `Già segnata oggi`)));
+
+  vitdHint.hidden = !vitdGiven(todayNumber());
+  vitdBox.addEventListener('change', function () {
+    clickSound();
+    hasVitd = vitdBox.checked;
+    vitdWrap.classList.toggle('checked', hasVitd);
+  });
+
+  const buttons = add(panel, el('div', 'modal-buttons'));
+
+  button(buttons, 'soft', wordCancel(), alertClose);
+  button(buttons, 'primary', T(`Log bottle`, `Registar biberão`, `Anotar biberón`, `Noter biberon`, `Speichern`, `Segna biberon`), function () {
+    alertClose();
+    stockLogUseBottle(record, hasVitd);
+  });
 }
 
 function stockFrozenAlert(record) {
@@ -3111,8 +3157,8 @@ function stockFrozenAlert(record) {
     refresh();
   });
   button(actions, 'soft', T(`Already thawed · log bottle`, `Já descongelado · registar biberão`, `Ya descongelada · anotar biberón`, `Déjà décongelé · noter biberon`, `Schon aufgetaut · Fläschchen`, `Già scongelato · segna biberon`), function () {
-    alertClose();
-    stockLogUseBottle(record);
+    clickSound();
+    stockUseBottlePrompt(record);
   });
   button(actions, 'soft', wordCancel(), alertClose);
 }
@@ -3188,7 +3234,8 @@ function stockShow(root) {
         );
         return;
       }
-      stockLogUseBottle(record);
+      clickSound();
+      stockUseBottlePrompt(record);
     });
     button(row, 'soft small-btn', '✕', function () {
       confirmDelete(`${shortDate(record.start)} · ${record.ml} ml`, function () {
