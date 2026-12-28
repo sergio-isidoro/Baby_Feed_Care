@@ -115,7 +115,9 @@ const today = todayNumber();
 const born = new Date((today - 128) * 86400000 + 43200000);
 Object.assign(config, { setup_done: 1, name: 'Lia', gender: GENDER_GIRL, language: 0, lang_chosen: 1, country: 'GB',
   birth_year: born.getUTCFullYear(), birth_month: born.getUTCMonth() + 1, birth_day: born.getUTCDate(),
-  buzzer_on: 0, auto_night: 0, night_start: 22, night_end: 7, vitd_hour: 10, diaper_hours: 3, sleep_s: 0 });
+  buzzer_on: 0, auto_night: 0, night_start: 22, night_end: 7, vitd_hour: 10, diaper_hours: 3,
+  bath_days: 2, bath_hour: 19, stock_fridge_warn: 1, stock_freezer_warn: 7,
+  feed_adaptive: 1, feed_meal_ml: 90, sleep_s: 0 });
 history = []; naps = []; days = [];
 for (let d = 34; d >= 0; d--) {
   const dayStart = Math.floor(new Date((today - d) * 86400000).getTime() / 1000) + new Date().getTimezoneOffset() * 60;
@@ -158,9 +160,14 @@ if (history.filter(function (r) { return clockDayNumber(r.start) === today; }).l
   history.unshift({ id: newId(), mt: 1, start: now - 5400, left: 480, right: 360, endedRight: false, end: now - 4560, burp: 1 });
   history.unshift({ id: newId(), mt: 1, start: now - 1800, left: 420, right: 300, endedRight: true, end: now - 1080, burp: 1 });
 }
-more.bottles.push({ id: newId(), mt: 1, start: now - 3600, ml: 90, kind: 'breast' });
+more.bottles.push({ id: newId(), mt: 1, start: now - 3600, ml: 90, kind: 'breast', vitd: 1 });
 more.bottles.push({ id: newId(), mt: 1, start: now - 86400 - 14400, ml: 110, kind: 'formula' });
 more.bottles.sort(function (a, b) { return b.start - a.start; });
+// Active stock showcasing thawed (24h), expiring fridge (1d), and expiring freezer (4d)
+more.pump.push({ id: newId(), mt: 1, start: now - 45 * 86400, ml: 110, place: 'thawed', thawed_at: now - 4 * 3600, used: 0 });
+more.pump.push({ id: newId(), mt: 1, start: now - 3 * 86400, ml: 100, place: 'fridge', used: 0 });
+more.pump.push({ id: newId(), mt: 1, start: now - 176 * 86400, ml: 120, place: 'freezer', used: 0 });
+more.pump.sort(function (a, b) { return b.start - a.start; });
 state.last_feed_end = Math.max(history[0].end, more.bottles[0].start);
 state.last_side = history[0].endedRight ? SIDE_RIGHT : SIDE_LEFT;
 // Detailed diapers (wet+dirty, wet-only, dirty-only, note)
@@ -213,6 +220,7 @@ phoneSet('mum-welcome', [mumSeenKey()]); phoneSet('mum-future', [mumSeenKey()]);
 phoneSet('medals', medalsReached().map(function (m) { return m.key; }));
 phoneSet('fest', 'fest-' + today);
 phoneSet('vitd-asked-at', now); phoneSet('vac-asked', today); phoneSet('diaper-asked', markGet('diaper_at', 0));
+phoneSet('bath-asked', today); phoneSet('stock-asked', today);
 storageSet(PARTY_KEY, String(today));
 persist();
 await syncNow();
@@ -265,6 +273,7 @@ try:
     shot('50-add-entry', "go(SCREEN_HOME); homeAddLogMenu(); return 1;", 1.0)
     shot('04-feeding', """go(SCREEN_HOME); appFeedStart(SIDE_LEFT); session.seconds = [512, 191]; session.side = SIDE_RIGHT;
       session.stint = 191; session.last_tick = clockNow(); sessionTick(); heartShower(sessionRefs.ringBox, 8); return 1;""", 1.0)
+    shot('62-home-feeding-bg', "go(SCREEN_HOME); return 1;", 1.4)
     shot('05-feed-done', "appFeedFinish(); return 1;", 3.2)
     shot('06-log-feeds', "logTab = TAB_FEEDS; go(SCREEN_HISTORY); return 1;")
     shot('08-log-diapers', "logTab = TAB_DIAPERS; go(SCREEN_HISTORY); return 1;")
@@ -288,11 +297,13 @@ try:
     shot('15-medals', "pageId = 'medals'; go(SCREEN_PAGE); return 1;", 1.6)
     shot('16-growth', "growthKind = 'weight'; pageId = 'growth'; go(SCREEN_PAGE); return 1;", 1.6)
     shot('17-growth-curve', "growthKind = 'weight'; pageId = 'growth'; go(SCREEN_PAGE); screenEl.scrollTop = 330; return 1;", 1.6)
-    shot('18-bottle', "go(SCREEN_HOME); bottleHomeEditor(); return 1;", 1.0)
-    shot('54-pumping', "go(SCREEN_HOME); pumpHomeEditor(); return 1;", 1.0)
+    shot('18-bottle', "go(SCREEN_HOME); bottleHomeEditor(); const b = document.querySelector('.bottle-vitd-check input'); if (b) { b.checked = true; b.dispatchEvent(new Event('change')); } return 1;", 1.0)
+    shot('54-pumping', "milkTab = 'pump'; pageId = 'milk'; go(SCREEN_PAGE); return 1;", 1.0)
     shot('19-milk-stock', "milkTab = 'stock'; pageId = 'milk'; go(SCREEN_PAGE); return 1;")
+    shot('63-frozen-thaw', "milkTab = 'stock'; pageId = 'milk'; go(SCREEN_PAGE); const f = stockList().find(function (r) { return r.place === 'freezer'; }); if (f) stockFrozenAlert(f); return 1;", 1.0)
+    shot('64-stock-use-vitd', "milkTab = 'stock'; pageId = 'milk'; go(SCREEN_PAGE); const f = stockList().find(function (r) { return r.place === 'fridge'; }); if (f) stockUseBottlePrompt(f); return 1;", 1.0)
     shot('20-reminders', "pageId = 'reminders'; go(SCREEN_PAGE); return 1;")
-    shot('21-vaccines', "pageId = 'reminders'; go(SCREEN_PAGE); screenEl.scrollTop = 330; return 1;")
+    shot('21-vaccines', "pageId = 'reminders'; go(SCREEN_PAGE); const vc = document.querySelector('.vac-row'); if (vc && vc.closest('.page-card')) vc.closest('.page-card').scrollIntoView(); return 1;")
     shot('22-diary', "pageId = 'diary'; go(SCREEN_PAGE); return 1;")
     shot('23-report', "pageId = 'report'; go(SCREEN_PAGE); reportDays = 14; reportOpen(); return 1;")
     shot('24-settings-screen', "settingsTab = 'screen'; go(SCREEN_SETTINGS); return 1;")
