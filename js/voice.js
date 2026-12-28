@@ -2254,7 +2254,7 @@ function voiceRun(action, phrase) {
     const screen = NAV_SCREENS[tabs[action]];
 
     voiceCloseLayers();
-    go(screen === SCREEN_HOME && feedActive() ? SCREEN_SESSION : screen);
+    go(screen);
     return navLabels()[tabs[action]];
   }
   if (action.indexOf('page_') === 0 && PAGES[action.slice(5)]) {

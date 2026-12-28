@@ -100,7 +100,17 @@ function homeTick() {
   if (!feedActive() && recomputeLastFeed()) {
     storeSaveState();
   }
-  if (state.last_feed_end === 0) {
+  if (feedActive()) {
+    const swapS = Math.max(1, config.swap_min * 60);
+
+    refs.nextLabel.textContent = feedPaused()
+      ? T('Feeding paused', 'Mamada em pausa', 'Toma en pausa', 'Tétée en pause', 'Stillen pausiert', 'Poppata in pausa')
+      : `${T('Feeding now', 'A mamar agora', 'Mamando ahora', 'Tétée en cours', 'Stillt gerade', 'Poppata in corso')} · ${sideName(feedCurrentSide())}`;
+    refs.nextValue.className = 'title next-value';
+    refs.nextValue.textContent = formatMmSs(feedTotalSeconds());
+    refs.ring.set(Math.floor((Math.min(feedSideStintSeconds(), swapS) * 1000) / swapS));
+    mood = MOOD_HAPPY;
+  } else if (state.last_feed_end === 0) {
     refs.nextLabel.textContent = T('First feed / bottle', 'Primeira mamada/biberão', 'Primera toma / biberón', 'Première tétée / biberon', 'Erstes Stillen / Fläschchen', 'Prima poppata / biberon');
     refs.nextValue.className = 'body next-value';
     refs.nextValue.textContent = T('whenever you like', 'quando quiser', 'cuando quieras', 'quand vous voulez', 'wann du willst', 'quando vuoi');
@@ -303,14 +313,16 @@ function homeSmileEndCb() {
   }
 }
 
-function homeSideButton(parent, side, suggested, delayMs) {
+function homeSideButton(parent, side, suggested, delayMs, hintOverride) {
   const node = pop(button(parent, (suggested ? 'primary' : 'soft') + ' side', undefined, homeStartCb(side)), delayMs);
   const labelText = side === SIDE_LEFT
     ? T('Left breast', 'Mama esquerda', 'Pecho izquierdo', 'Sein gauche', 'Linke Brust', 'Seno sinistro')
     : T('Right breast', 'Mama direita', 'Pecho derecho', 'Sein droit', 'Rechte Brust', 'Seno destro');
 
   add(node, el('span', 'body', labelText));
-  if (suggested) {
+  if (hintOverride) {
+    add(node, el('span', 'hint', hintOverride));
+  } else if (suggested) {
     add(node, el('span', 'hint', T('suggested', 'sugerida', 'sugerido', 'suggéré', 'empfohlen', 'consigliato')));
   }
 }
@@ -388,10 +400,14 @@ function homeShow() {
   refs.ago = label(last, 'small muted last-ago', '');
 
   const sides = add(root, el('div', 'home-sides'));
-  const suggested = feedSuggestedSide();
+  const feedingNow = feedActive();
+  const activeSide = feedCurrentSide();
+  const suggested = feedingNow ? activeSide : feedSuggestedSide();
+  const hintResume = T('resume', 'retomar', 'reanudar', 'reprendre', 'weiter', 'riprendi');
+  const hintSwitch = T('switch', 'trocar', 'cambiar', 'changer', 'wechseln', 'cambia');
 
-  homeSideButton(sides, SIDE_LEFT, suggested === SIDE_LEFT, 80);
-  homeSideButton(sides, SIDE_RIGHT, suggested === SIDE_RIGHT, 120);
+  homeSideButton(sides, SIDE_LEFT, suggested === SIDE_LEFT, 80, feedingNow ? (activeSide === SIDE_LEFT ? hintResume : hintSwitch) : '');
+  homeSideButton(sides, SIDE_RIGHT, suggested === SIDE_RIGHT, 120, feedingNow ? (activeSide === SIDE_RIGHT ? hintResume : hintSwitch) : '');
 
   // Quick-add sub-window: bottle, pumping, diaper, mood and sleep
   const addLogButton = pop(buttonIcon(sides, 'soft home-action-btn', 'plus', T(`Add entry`, `Adicionar registo`, `Añadir registro`, `Ajouter un suivi`, `Eintrag hinzufügen`, `Aggiungi registro`), homeAddLogCb), 160);

@@ -2427,7 +2427,7 @@ function navLabels() {
 function navHandler(target) {
   return function () {
     clickSound();
-    go(target === SCREEN_HOME && feedActive() ? SCREEN_SESSION : target);
+    go(target);
   };
 }
 
@@ -2589,8 +2589,10 @@ function refresh() {
   if (config.setup_done === 0 || loginOpen) {
     return;
   }
-  if (currentScreen === SCREEN_SESSION || currentScreen === SCREEN_HOME) {
+  if (currentScreen === SCREEN_SESSION) {
     go(feedActive() ? SCREEN_SESSION : SCREEN_HOME);
+  } else if (currentScreen === SCREEN_HOME) {
+    go(SCREEN_HOME);
   } else if (currentScreen === SCREEN_LIGHT) {
     lightUpdate();
   } else {
