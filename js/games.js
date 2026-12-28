@@ -1,8 +1,8 @@
 'use strict';
 
-// ---------------------------------------------------------------- Cute Baby Games (3 games x 5 levels)
+// ---------------------------------------------------------------- Cute Baby Games (5 games x 12 levels)
 
-const GAME_LEVELS = 5;
+const GAME_LEVELS = 12;
 
 const GAMES_LIST = [
   {
@@ -32,12 +32,12 @@ const GAMES_LIST = [
     },
     desc: function () {
       return T(
-        'Peek, match cute baby pairs & use your free hint!',
-        'Memoriza, junta pares fofos e usa a dica grátis!',
-        '¡Memoriza, junta parejas y usa la pista gratis!',
-        'Mémorise, assemble les paires et utilise l\'indice !',
-        'Merk dir süße Paare & nutze deinen Tipp!',
-        'Memorizza, abbina le coppie e usa l\'indizio!'
+        'Peek, match cute pairs & beat the clock on higher levels!',
+        'Memoriza, junta pares fofos e vence o relógio!',
+        '¡Memoriza, junta parejas y vence al reloj!',
+        'Mémorise, assemble les paires et bats le chrono !',
+        'Merk dir Paare & schlage die Uhr!',
+        'Memorizza, abbina le coppie e batti il tempo!'
       );
     },
   },
@@ -59,14 +59,51 @@ const GAMES_LIST = [
       );
     },
   },
+  {
+    id: 'teddy_sling',
+    emoji: '🎯',
+    color: '#ffaa72',
+    title: function () {
+      return T('Teddy Slingshot', 'Fisga do Ursinho', 'Tirachinas del Osito', 'Fronde de Nounours', 'Teddy-Schleuder', 'Fionda di Orsetto');
+    },
+    desc: function () {
+      return T(
+        'Pull, aim & smash grumpy cloud towers!',
+        'Puxa, aponta e derruba torres das nuvens zangadas!',
+        '¡Tira, apunta y derriba torres de nubes!',
+        'Tire, vise et renverse les nuages grognons !',
+        'Ziehen, zielen & Grummelwolken-Türme umwerfen!',
+        'Tira, mira e abbatti le torri di nuvole!'
+      );
+    },
+  },
+  {
+    id: 'super_baby',
+    emoji: '⭐',
+    color: '#6ed4a4',
+    title: function () {
+      return T('Super Baby Hop', 'Super Bebé', 'Súper Bebé', 'Super Bébé', 'Super-Baby-Hop', 'Super Bebè');
+    },
+    desc: function () {
+      return T(
+        'Run, jump, bonk ? blocks & reach the flag!',
+        'Corre, salta, bate nos blocos ? e chega à bandeira!',
+        '¡Corre, salta, golpea bloques ? y llega a la meta!',
+        'Cours, saute, frappe les blocs ? jusqu\'au drapeau !',
+        'Renn, hüpf, klopf ?-Blöcke & erreiche die Fahne!',
+        'Corri, salta, colpisci i blocchi ? fino alla bandiera!'
+      );
+    },
+  },
 ];
 
 let activeGameId = 'milk_catch';
-let activeGameLevel = 0; // 0..4
+let activeGameLevel = 0; // 0..11
 let gameRafId = 0;
 let gameTimers = [];
 let gameState = null;
 let gameKeyHandler = null;
+let gameKeyUpHandler = null;
 
 function gameAddTimeout(fn, ms) {
   const id = setTimeout(fn, ms);
@@ -86,6 +123,10 @@ function gameCleanup() {
   if (gameKeyHandler) {
     document.removeEventListener('keydown', gameKeyHandler);
     gameKeyHandler = null;
+  }
+  if (gameKeyUpHandler) {
+    document.removeEventListener('keyup', gameKeyUpHandler);
+    gameKeyUpHandler = null;
   }
   gameState = null;
 }
@@ -108,6 +149,11 @@ function gameSfx(kind) {
       pop: [[680, 0.055]],
       combo: [[784, 0.06], [1047, 0.09]],
       power: [[523, 0.06], [659, 0.06], [784, 0.06], [1047, 0.14]],
+      launch: [[300, 0.07], [460, 0.08], [620, 0.09]],
+      jump: [[360, 0.06], [560, 0.09]],
+      stomp: [[260, 0.05], [420, 0.06], [640, 0.08]],
+      wood: [[190, 0.07], [140, 0.08]],
+      spring: [[330, 0.05], [520, 0.06], [780, 0.09]],
       miss: [[280, 0.12], [210, 0.15]],
       win: [[523, 0.09], [659, 0.09], [784, 0.09], [1047, 0.22]],
     };
@@ -142,7 +188,7 @@ function gameDef(id) {
 
 function gameProgress(id) {
   const raw = markGet('game:' + id, null);
-  const base = { unlocked: 1, stars: [0, 0, 0, 0, 0], best: 0 };
+  const base = { unlocked: 1, stars: new Array(GAME_LEVELS).fill(0), best: 0 };
 
   if (!raw || typeof raw !== 'object') {
     return base;
@@ -150,7 +196,7 @@ function gameProgress(id) {
   base.unlocked = clamp(Number(raw.unlocked) || 1, 1, GAME_LEVELS);
   base.best = Number(raw.best) || 0;
   if (Array.isArray(raw.stars)) {
-    for (let i = 0; i < GAME_LEVELS; i++) {
+    for (let i = 0; i < Math.min(raw.stars.length, GAME_LEVELS); i++) {
       base.stars[i] = clamp(Number(raw.stars[i]) || 0, 0, 3);
     }
   }
@@ -197,14 +243,16 @@ function gamesTotalStars() {
 
 function gamesMenuSummary() {
   const stars = gamesTotalStars();
+  const maxStars = GAMES_LIST.length * GAME_LEVELS * 3;
+  const count = GAMES_LIST.length;
 
   return T(
-    `3 cute baby games · ★ ${stars}/45`,
-    `3 jogos fofos sobre bebés · ★ ${stars}/45`,
-    `3 juegos tiernos de bebés · ★ ${stars}/45`,
-    `3 jeux mignons sur bébé · ★ ${stars}/45`,
-    `3 süße Baby-Spiele · ★ ${stars}/45`,
-    `3 giochini dolci per bebè · ★ ${stars}/45`
+    `${count} cute baby games · ★ ${stars}/${maxStars}`,
+    `${count} jogos fofos sobre bebés · ★ ${stars}/${maxStars}`,
+    `${count} juegos tiernos de bebés · ★ ${stars}/${maxStars}`,
+    `${count} jeux mignons sur bébé · ★ ${stars}/${maxStars}`,
+    `${count} süße Baby-Spiele · ★ ${stars}/${maxStars}`,
+    `${count} giochini dolci per bebè · ★ ${stars}/${maxStars}`
   );
 }
 
@@ -271,8 +319,10 @@ function gamesMenuShow() {
 
     const meta = add(body, el('div', 'game-pick-meta'));
 
-    add(meta, el('span', 'game-pill', T(`Lvl ${prog.unlocked}/5`, `Nív. ${prog.unlocked}/5`, `Niv. ${prog.unlocked}/5`, `Niv. ${prog.unlocked}/5`, `Lvl ${prog.unlocked}/5`, `Liv. ${prog.unlocked}/5`)));
-    add(meta, el('span', 'game-pill stars', `★ ${stars}/15`));
+    const maxStars = GAME_LEVELS * 3;
+
+    add(meta, el('span', 'game-pill', T(`Lvl ${prog.unlocked}/${GAME_LEVELS}`, `Nív. ${prog.unlocked}/${GAME_LEVELS}`, `Niv. ${prog.unlocked}/${GAME_LEVELS}`, `Niv. ${prog.unlocked}/${GAME_LEVELS}`, `Lvl ${prog.unlocked}/${GAME_LEVELS}`, `Liv. ${prog.unlocked}/${GAME_LEVELS}`)));
+    add(meta, el('span', 'game-pill stars', `★ ${stars}/${maxStars}`));
     add(btn, el('span', 'extras-item-arrow', '›'));
   }
 
@@ -333,11 +383,18 @@ function gameShowOverlay(stage, won, stars, title, message, levelIndex, onReplay
 // ================================================================
 
 const CATCH_LEVELS = [
-  { goalBottles: 8, goalVitd: 0, speed: 120, spawnMs: 900, badChance: 0.13, magnetChance: 0, theme: 'morning', label: ['Morning Bottle', 'Manhã quentinha', 'Mañana calentita', 'Matin doux', 'Guten-Morgen-Fläschchen', 'Mattina dolce'] },
-  { goalBottles: 11, goalVitd: 2, speed: 145, spawnMs: 790, badChance: 0.17, magnetChance: 0.08, theme: 'day', label: ['Sunny Vitamin D', 'Sol e Vitamina D', 'Sol y Vitamina D', 'Soleil et Vitamine D', 'Sonniges Vitamin D', 'Sole e Vitamina D'] },
-  { goalBottles: 14, goalVitd: 3, speed: 168, spawnMs: 690, badChance: 0.21, magnetChance: 0.09, theme: 'pastel', label: ['Snack Rush', 'Hora do lanche', 'Hora de merendar', 'Goûter joyeux', 'Snack-Zeit', 'Merenda felice'] },
-  { goalBottles: 17, goalVitd: 4, speed: 192, spawnMs: 610, badChance: 0.25, magnetChance: 0.10, theme: 'night', label: ['Starry Night Feed', 'Noite estrelada', 'Noche estrellada', 'Nuit étoilée', 'Sternennacht', 'Notte stellata'] },
-  { goalBottles: 20, goalVitd: 5, speed: 215, spawnMs: 550, badChance: 0.28, magnetChance: 0.11, theme: 'rainbow', label: ['Super Baby Feast', 'Festa do Bebé', 'Fiesta del Bebé', 'Fête de Bébé', 'Super-Baby-Fest', 'Festa del Bebè'] },
+  { goalBottles: 8,  goalVitd: 0, speed: 120, spawnMs: 900, badChance: 0.13, magnetChance: 0,    sway: 0,  theme: 'morning', label: ['Morning Bottle', 'Manhã quentinha', 'Mañana calentita', 'Matin doux', 'Guten-Morgen-Fläschchen', 'Mattina dolce'] },
+  { goalBottles: 11, goalVitd: 2, speed: 145, spawnMs: 790, badChance: 0.17, magnetChance: 0.08, sway: 0,  theme: 'day',     label: ['Sunny Vitamin D', 'Sol e Vitamina D', 'Sol y Vitamina D', 'Soleil et Vitamine D', 'Sonniges Vitamin D', 'Sole e Vitamina D'] },
+  { goalBottles: 13, goalVitd: 3, speed: 165, spawnMs: 700, badChance: 0.20, magnetChance: 0.09, sway: 0,  theme: 'pastel',  label: ['Snack Rush', 'Hora do lanche', 'Hora de merendar', 'Goûter joyeux', 'Snack-Zeit', 'Merenda felice'] },
+  { goalBottles: 15, goalVitd: 3, speed: 185, spawnMs: 630, badChance: 0.23, magnetChance: 0.10, sway: 18, theme: 'day',     label: ['Breezy Feed', 'Brisa do leite', 'Brisa de leche', 'Brise lactée', 'Windiges Fläschchen', 'Brezza di latte'] },
+  { goalBottles: 17, goalVitd: 4, speed: 205, spawnMs: 570, badChance: 0.26, magnetChance: 0.10, sway: 24, theme: 'night',   label: ['Starry Night Feed', 'Noite estrelada', 'Noche estrellada', 'Nuit étoilée', 'Sternennacht', 'Notte stellata'] },
+  { goalBottles: 19, goalVitd: 5, speed: 222, spawnMs: 520, badChance: 0.28, magnetChance: 0.11, sway: 30, theme: 'rainbow', label: ['Rainbow Feast', 'Festa arco-íris', 'Fiesta arcoíris', 'Fête arc-en-ciel', 'Regenbogen-Fest', 'Festa arcobaleno'] },
+  { goalBottles: 21, goalVitd: 5, speed: 240, spawnMs: 480, badChance: 0.30, magnetChance: 0.11, sway: 36, theme: 'morning', label: ['Busy Morning', 'Manhã apressada', 'Mañana rápida', 'Matin animé', 'Flotter Morgen', 'Mattina vivace'] },
+  { goalBottles: 23, goalVitd: 6, speed: 256, spawnMs: 445, badChance: 0.32, magnetChance: 0.11, sway: 42, theme: 'pastel',  label: ['Cloud Drift', 'Dança das nuvens', 'Danza de nubes', 'Danse des nuages', 'Wolkentanz', 'Danza tra le nuvole'] },
+  { goalBottles: 25, goalVitd: 6, speed: 272, spawnMs: 415, badChance: 0.34, magnetChance: 0.12, sway: 48, theme: 'night',   label: ['Midnight Dash', 'Corrida da noite', 'Carrera nocturna', 'Course de nuit', 'Mitternachts-Lauf', 'Corsa di mezzanotte'] },
+  { goalBottles: 27, goalVitd: 7, speed: 288, spawnMs: 385, badChance: 0.36, magnetChance: 0.12, sway: 52, theme: 'day',     label: ['Super Giggles', 'Super gargalhadas', 'Súper risas', 'Super fous rires', 'Super-Kichern', 'Super risate'] },
+  { goalBottles: 28, goalVitd: 7, speed: 302, spawnMs: 360, badChance: 0.38, magnetChance: 0.12, sway: 57, theme: 'night',   label: ['Stormy Milk Sky', 'Céu de leite', 'Cielo de leche', 'Ciel de lait', 'Milch-Sturm', 'Cielo di latte'] },
+  { goalBottles: 30, goalVitd: 8, speed: 315, spawnMs: 340, badChance: 0.40, magnetChance: 0.13, sway: 62, theme: 'rainbow', label: ['Champion Baby', 'Bebé campeão', 'Bebé campeón', 'Bébé champion', 'Baby-Champion', 'Bebè campione'] },
 ];
 
 function mountCatchGame(ui, levelIndex) {
@@ -513,7 +570,7 @@ function mountCatchGame(ui, levelIndex) {
           : (kind === 'heart' ? '💖' : '⏰')));
     const node = add(stage, el('div', 'catch-item ' + kind, emoji));
     const x = 0.09 + Math.random() * 0.82;
-    const item = { kind: kind, x: x, y: -24, speed: cfg.speed * (0.86 + Math.random() * 0.34), node: node };
+    const item = { kind: kind, x: x, baseX: x, phase: Math.random() * 6.28, y: -24, speed: cfg.speed * (0.86 + Math.random() * 0.34), node: node };
 
     node.style.left = (x * st.w) + 'px';
     node.style.top = item.y + 'px';
@@ -590,9 +647,14 @@ function mountCatchGame(ui, levelIndex) {
       const item = st.items[i];
 
       item.y += item.speed * dt;
+      if (cfg.sway > 0) {
+        item.baseX += (item.x - item.baseX) * (st.magnetLeft > 0 ? 0.05 : 0);
+        item.x = clamp(item.baseX + Math.sin(item.y * 0.025 + item.phase) * (cfg.sway / Math.max(200, st.w)), 0.07, 0.93);
+      }
       // Golden star magnet pulls bottles & Vitamin D toward basket
       if (st.magnetLeft > 0 && (item.kind === 'bottle' || item.kind === 'vitd') && item.y > 20) {
         item.x += (st.x - item.x) * Math.min(1, dt * 3.8);
+        item.baseX = item.x;
       }
       item.node.style.left = (item.x * st.w) + 'px';
       item.node.style.top = item.y + 'px';
@@ -682,11 +744,18 @@ function mountCatchGame(ui, levelIndex) {
 // ================================================================
 
 const MEM_LEVELS = [
-  { pairs: 3, cols: 3, maxMoves: 8, peekMs: 1100, label: ['First Smiles', 'Primeiros Sorrisos', 'Primeras Sonrisas', 'Premiers Sourires', 'Erstes Lächeln', 'Primi Sorrisi'] },
-  { pairs: 4, cols: 4, maxMoves: 10, peekMs: 1200, label: ['Cozy Nursery', 'Quartinho Fofo', 'Habitación Dulce', 'Chambre Douce', 'Kuschelzimmer', 'Cameretta Dolce'] },
-  { pairs: 6, cols: 3, maxMoves: 16, peekMs: 1400, label: ['Naptime Magic', 'Magia da Sesta', 'Magia de Siesta', 'Magie de Sieste', 'Schläfchen-Zauber', 'Magia della Nanna'] },
-  { pairs: 8, cols: 4, maxMoves: 22, peekMs: 1600, label: ['Sunny Routine', 'Rotina do Sol', 'Rutina del Sol', 'Routine Solaire', 'Sonnige Routine', 'Routine del Sole'] },
-  { pairs: 10, cols: 4, maxMoves: 28, peekMs: 1800, label: ['Super Parents', 'Super Papás', 'Súper Papás', 'Super Parents', 'Super-Eltern', 'Super Genitori'] },
+  { pairs: 3,  cols: 3, maxMoves: 8,  peekMs: 1200, timeS: 0,   label: ['First Smiles', 'Primeiros Sorrisos', 'Primeras Sonrisas', 'Premiers Sourires', 'Erstes Lächeln', 'Primi Sorrisi'] },
+  { pairs: 4,  cols: 4, maxMoves: 10, peekMs: 1200, timeS: 0,   label: ['Cozy Nursery', 'Quartinho Fofo', 'Habitación Dulce', 'Chambre Douce', 'Kuschelzimmer', 'Cameretta Dolce'] },
+  { pairs: 6,  cols: 3, maxMoves: 15, peekMs: 1300, timeS: 0,   label: ['Naptime Magic', 'Magia da Sesta', 'Magia de Siesta', 'Magie de Sieste', 'Schläfchen-Zauber', 'Magia della Nanna'] },
+  { pairs: 6,  cols: 4, maxMoves: 14, peekMs: 1100, timeS: 0,   label: ['Sweet Lullaby', 'Embalar Suave', 'Dulce Nana', 'Douce Berceuse', 'Sanftes Lied', 'Dolce Ninna'] },
+  { pairs: 8,  cols: 4, maxMoves: 20, peekMs: 1200, timeS: 0,   label: ['Sunny Routine', 'Rotina do Sol', 'Rutina del Sol', 'Routine Solaire', 'Sonnige Routine', 'Routine del Sole'] },
+  { pairs: 8,  cols: 4, maxMoves: 18, peekMs: 950,  timeS: 0,   label: ['Quick Peek', 'Olhar Rápido', 'Mirada Rápida', 'Coup d\'Œil', 'Schneller Blick', 'Sguardo Veloce'] },
+  { pairs: 10, cols: 4, maxMoves: 25, peekMs: 1100, timeS: 75,  label: ['Playroom Sprint', 'Corrida de Brincar', 'Carrera de Juegos', 'Sprint d\'Éveil', 'Spiel-Sprint', 'Sprint di Gioco'] },
+  { pairs: 10, cols: 5, maxMoves: 23, peekMs: 950,  timeS: 68,  label: ['Starlight Pairs', 'Pares de Estrelas', 'Parejas Estelares', 'Paires d\'Étoiles', 'Sternen-Paare', 'Coppie di Stelle'] },
+  { pairs: 12, cols: 4, maxMoves: 29, peekMs: 1000, timeS: 78,  label: ['Cloud Parade', 'Desfile das Nuvens', 'Desfile de Nubes', 'Parade des Nuages', 'Wolken-Parade', 'Sfilata di Nuvole'] },
+  { pairs: 12, cols: 5, maxMoves: 27, peekMs: 850,  timeS: 72,  label: ['Rainbow Rush', 'Corrida Arco-Íris', 'Carrera Arcoíris', 'Course Arc-en-ciel', 'Regenbogen-Rennen', 'Corsa Arcobaleno'] },
+  { pairs: 15, cols: 5, maxMoves: 35, peekMs: 800,  timeS: 92,  label: ['Memory Master', 'Mestre da Memória', 'Maestro Memoria', 'Maître Mémoire', 'Memory-Meister', 'Maestro Memory'] },
+  { pairs: 15, cols: 5, maxMoves: 31, peekMs: 650,  timeS: 80,  label: ['Super Parents', 'Super Papás', 'Súper Papás', 'Super Parents', 'Super-Eltern', 'Super Genitori'] },
 ];
 
 const MEM_ICONS = [
@@ -700,6 +769,12 @@ const MEM_ICONS = [
   { id: 'note', emoji: '🎵', msg: ['Soft lullaby magic!', 'Magia da canção de embalar!', '¡Canción de cuna!', 'Douce berceuse magique !', 'Sanftes Schlaflied!', 'Dolce ninna nanna!'] },
   { id: 'cloud', emoji: '☁️', msg: ['Floating on gentle clouds!', 'Nas nuvens fofinhas!', '¡En nubes suaves!', 'Sur un doux nuage !', 'Auf weichen Wolken!', 'Sulle nuvole soffici!'] },
   { id: 'sock', emoji: '🧦', msg: ['Tiny warm little toes!', 'Pezinhos quentinhos!', '¡Piecitos calentitos!', 'Petits petons bien chauds !', 'Kleine warme Füßchen!', 'Piedini piccoli al caldo!'] },
+  { id: 'bow', emoji: '🎀', msg: ['Sweetest little bow!', 'Laço mais fofinho!', '¡El lazo más tierno!', 'Le plus joli ruban !', 'Süßeste Schleife!', 'Il fiocchetto più dolce!'] },
+  { id: 'rainbow', emoji: '🌈', msg: ['Bright rainbow smiles!', 'Sorrisos de arco-íris!', '¡Sonrisas de arcoíris!', 'Sourires arc-en-ciel !', 'Regenbogen-Lächeln!', 'Sorrisi d\'arcobaleno!'] },
+  { id: 'cupcake', emoji: '🧁', msg: ['Tiny celebration treat!', 'Docinho de festa!', '¡Dulce celebración!', 'Petite douceur de fête !', 'Kleiner Festtagsgruß!', 'Dolce momento di festa!'] },
+  { id: 'balloon', emoji: '🎈', msg: ['Floating high with joy!', 'A voar de alegria!', '¡Flotando de alegría!', 'Tout léger de bonheur !', 'Schwebend vor Freude!', 'Leggero di gioia!'] },
+  { id: 'butterfly', emoji: '🦋', msg: ['Gentle little flutter!', 'Voo tão delicado!', '¡Suave aleteo!', 'Tout doux papillon !', 'Zarter Schmetterling!', 'Dolce farfallina!'] },
+  { id: 'crown', emoji: '👑', msg: ['Our tiny superstar!', 'A nossa super-estrela!', '¡Nuestra estrellita!', 'Notre petite star !', 'Unser kleiner Star!', 'La nostra stellina!'] },
 ];
 
 function mountMemoryGame(ui, levelIndex) {
@@ -727,21 +802,50 @@ function mountMemoryGame(ui, levelIndex) {
     peeking: true,
     locked: true,
     first: null,
+    timeLeft: cfg.timeS || 0,
     done: false,
   };
 
   gameState = st;
   stage.className = 'game-stage mem-stage';
 
-  const grid = add(stage, el('div', 'mem-grid'));
+  const grid = add(stage, el('div', 'mem-grid' + (cfg.cols >= 5 ? ' dense' : '')));
 
   grid.style.gridTemplateColumns = `repeat(${cfg.cols}, minmax(0, 1fr))`;
 
   function updateHud() {
     hudGoal.textContent = `🧸 ${st.matched}/${cfg.pairs}`;
-    hudStat.textContent = T(`Moves ${st.moves}/${cfg.maxMoves}`, `Jogadas ${st.moves}/${cfg.maxMoves}`, `Movs ${st.moves}/${cfg.maxMoves}`, `Coups ${st.moves}/${cfg.maxMoves}`, `Züge ${st.moves}/${cfg.maxMoves}`, `Mosse ${st.moves}/${cfg.maxMoves}`);
+    hudStat.textContent = cfg.timeS > 0
+      ? `⏱ ${Math.ceil(Math.max(0, st.timeLeft))}s · ${st.moves}/${cfg.maxMoves}`
+      : T(`Moves ${st.moves}/${cfg.maxMoves}`, `Jogadas ${st.moves}/${cfg.maxMoves}`, `Movs ${st.moves}/${cfg.maxMoves}`, `Coups ${st.moves}/${cfg.maxMoves}`, `Züge ${st.moves}/${cfg.maxMoves}`, `Mosse ${st.moves}/${cfg.maxMoves}`);
     hudScore.textContent = (st.combo >= 2 ? `🔥x${st.combo} ` : '') + `★ ${Math.max(10, st.matched * 30 + st.combo * 5 - Math.max(0, st.moves - cfg.pairs) * 5)}`;
     goalFill.style.width = `${Math.round((st.matched * 100) / Math.max(1, cfg.pairs))}%`;
+  }
+
+  function tickClock() {
+    if (gameState !== st || st.done || cfg.timeS <= 0) {
+      return;
+    }
+    if (!st.peeking) {
+      st.timeLeft -= 1;
+      updateHud();
+      if (st.timeLeft <= 0) {
+        st.done = true;
+        hintBtn.hidden = true;
+        gameSfx('miss');
+        gameShowOverlay(
+          stage,
+          false,
+          0,
+          T('Time flew by!', 'O tempo voou!', '¡El tiempo voló!', 'Le temps a filé !', 'Die Zeit verflog!', 'Il tempo è volato!'),
+          T('So close! Try again to beat the clock.', 'Quase lá! Tenta de novo vencer o relógio.', '¡Casi! Intenta vencer al reloj.', 'Presque ! Réessaie contre le chrono.', 'Fast geschafft! Versuch es nochmal.', 'Quasi! Riprova contro il tempo.'),
+          levelIndex,
+          function () { gameOpen('baby_memory', levelIndex); }
+        );
+        return;
+      }
+    }
+    gameAddTimeout(tickClock, 1000);
   }
 
   function finish() {
@@ -873,6 +977,9 @@ function mountMemoryGame(ui, levelIndex) {
       'Tippe zwei Karten an, um Paare zu finden!',
       'Tocca due carte per trovare le coppie!'
     );
+    if (cfg.timeS > 0) {
+      gameAddTimeout(tickClock, 1000);
+    }
   }, cfg.peekMs);
 }
 
@@ -881,11 +988,18 @@ function mountMemoryGame(ui, levelIndex) {
 // ================================================================
 
 const BUBBLE_LEVELS = [
-  { targets: { heart: 8 }, timeS: 30, speed: 62, spawnMs: 680, sleepChance: 0, rainbowChance: 0, label: ['Heart Bubbles', 'Bolinhas de Coração', 'Burbujas de Corazón', 'Bulles Cœur', 'Herz-Blasen', 'Bolle Cuore'] },
-  { targets: { heart: 6, star: 5 }, timeS: 34, speed: 74, spawnMs: 610, sleepChance: 0, rainbowChance: 0.08, label: ['Sparkle Giggles', 'Estrelas e Risos', 'Estrellas y Risas', 'Étoiles et Rires', 'Glitzer-Kichern', 'Stelle e Risate'] },
-  { targets: { star: 6, note: 6 }, timeS: 36, speed: 84, spawnMs: 550, sleepChance: 0.16, rainbowChance: 0.09, label: ['Lullaby Bubbles', 'Bolinhas Musicais', 'Burbujas Musicales', 'Bulles Berceuse', 'Schlaflied-Blasen', 'Bolle Musicali'] },
-  { targets: { vitd: 5, heart: 6 }, timeS: 38, speed: 94, spawnMs: 500, sleepChance: 0.19, rainbowChance: 0.10, label: ['Sunny Bubbles', 'Sol e Sorrisos', 'Sol y Sonrisas', 'Soleil et Sourires', 'Sonnen-Blasen', 'Bolle di Sole'] },
-  { targets: { vitd: 6, star: 6, note: 5 }, timeS: 42, speed: 104, spawnMs: 460, sleepChance: 0.22, rainbowChance: 0.11, label: ['Rainbow Bath', 'Banho Arco-Íris', 'Baño Arcoíris', 'Bain Arc-en-ciel', 'Regenbogen-Bad', 'Bagnetto Arcobaleno'] },
+  { targets: { heart: 8 },                         timeS: 30, speed: 62,  spawnMs: 680, sleepChance: 0,    rainbowChance: 0,    scale: 1.00, label: ['Heart Bubbles', 'Bolinhas de Coração', 'Burbujas de Corazón', 'Bulles Cœur', 'Herz-Blasen', 'Bolle Cuore'] },
+  { targets: { heart: 6, star: 5 },                timeS: 34, speed: 74,  spawnMs: 610, sleepChance: 0,    rainbowChance: 0.08, scale: 1.00, label: ['Sparkle Giggles', 'Estrelas e Risos', 'Estrellas y Risas', 'Étoiles et Rires', 'Glitzer-Kichern', 'Stelle e Risate'] },
+  { targets: { star: 6, note: 6 },                 timeS: 35, speed: 86,  spawnMs: 550, sleepChance: 0.14, rainbowChance: 0.09, scale: 0.96, label: ['Lullaby Bubbles', 'Bolinhas Musicais', 'Burbujas Musicales', 'Bulles Berceuse', 'Schlaflied-Blasen', 'Bolle Musicali'] },
+  { targets: { vitd: 5, heart: 7 },                timeS: 36, speed: 96,  spawnMs: 500, sleepChance: 0.18, rainbowChance: 0.10, scale: 0.94, label: ['Sunny Bubbles', 'Sol e Sorrisos', 'Sol y Sonrisas', 'Soleil et Sourires', 'Sonnen-Blasen', 'Bolle di Sole'] },
+  { targets: { vitd: 6, star: 6, note: 5 },        timeS: 38, speed: 108, spawnMs: 455, sleepChance: 0.21, rainbowChance: 0.10, scale: 0.92, label: ['Rainbow Bath', 'Banho Arco-Íris', 'Baño Arcoíris', 'Bain Arc-en-ciel', 'Regenbogen-Bad', 'Bagnetto Arcobaleno'] },
+  { targets: { heart: 8, note: 7, vitd: 5 },       timeS: 38, speed: 118, spawnMs: 420, sleepChance: 0.23, rainbowChance: 0.10, scale: 0.90, label: ['Foam Fiesta', 'Festa de Espuma', 'Fiesta de Espuma', 'Fête de Mousse', 'Schaum-Party', 'Festa di Schiuma'] },
+  { targets: { star: 9, note: 8, vitd: 6 },        timeS: 40, speed: 128, spawnMs: 390, sleepChance: 0.26, rainbowChance: 0.09, scale: 0.88, label: ['Fizzy Breeze', 'Brisa de Bolinhas', 'Brisa Burbujeante', 'Brise Pétillante', 'Sprudel-Brise', 'Brezza Frizzante'] },
+  { targets: { heart: 9, star: 8, vitd: 7 },       timeS: 40, speed: 138, spawnMs: 360, sleepChance: 0.28, rainbowChance: 0.09, scale: 0.86, label: ['Golden Splash', 'Salpico Dourado', 'Salpicadura Dorada', 'Éclat Doré', 'Gold-Spritzer', 'Schizzi d\'Oro'] },
+  { targets: { heart: 7, star: 7, note: 7, vitd: 6 }, timeS: 42, speed: 148, spawnMs: 335, sleepChance: 0.30, rainbowChance: 0.09, scale: 0.84, label: ['Quadruple Pop', 'Quatro em Um', 'Cuatro Objetivos', 'Quatre Cibles', 'Vierer-Pop', 'Quattro Obiettivi'] },
+  { targets: { heart: 8, star: 8, note: 8, vitd: 7 }, timeS: 42, speed: 158, spawnMs: 310, sleepChance: 0.32, rainbowChance: 0.08, scale: 0.82, label: ['Bubble Storm', 'Tempestade de Bolas', 'Tormenta de Burbujas', 'Tempête de Bulles', 'Blasen-Sturm', 'Tempesta di Bolle'] },
+  { targets: { heart: 9, star: 9, note: 8, vitd: 8 }, timeS: 43, speed: 168, spawnMs: 290, sleepChance: 0.33, rainbowChance: 0.08, scale: 0.80, label: ['Turbo Giggles', 'Risos Turbo', 'Risas Turbo', 'Rires Turbo', 'Turbo-Kichern', 'Risate Turbo'] },
+  { targets: { heart: 10, star: 10, note: 10, vitd: 9 }, timeS: 45, speed: 176, spawnMs: 270, sleepChance: 0.35, rainbowChance: 0.08, scale: 0.78, label: ['Bubble Champion', 'Campeão das Bolas', 'Campeón Burbujas', 'Champion des Bulles', 'Blasen-Champion', 'Campione di Bolle'] },
 ];
 
 const BUBBLE_EMOJI = {
@@ -1113,7 +1227,8 @@ function mountBubbleGame(ui, levelIndex) {
 
   function spawnBubble() {
     const kind = pickKind();
-    const size = kind === 'rainbow' ? 58 : (50 + Math.round(Math.random() * 14));
+    const scale = cfg.scale || 1;
+    const size = Math.round((kind === 'rainbow' ? 58 : (50 + Math.random() * 14)) * scale);
     const node = add(stage, el('button', 'bubble-orb ' + kind, BUBBLE_EMOJI[kind]));
 
     node.type = 'button';
@@ -1207,6 +1322,12 @@ function gameLevelLabel(gameId, idx) {
   if (gameId === 'baby_memory') {
     return TL(...MEM_LEVELS[idx].label);
   }
+  if (gameId === 'teddy_sling' && typeof SLING_LEVELS !== 'undefined') {
+    return TL(...SLING_LEVELS[idx].label);
+  }
+  if (gameId === 'super_baby' && typeof MARIO_LEVELS !== 'undefined') {
+    return TL(...MARIO_LEVELS[idx].label);
+  }
   return TL(...BUBBLE_LEVELS[idx].label);
 }
 
@@ -1242,8 +1363,9 @@ function gamePageShow(root) {
     gamesMenuShow();
   });
 
-  // Level selector pills (1..5)
+  // Scrollable level selector pills (1..12)
   const lvRow = add(shell, el('div', 'game-levels'));
+  let activeLvBtn = null;
 
   for (let i = 0; i < GAME_LEVELS; i++) {
     const unlocked = i < prog.unlocked;
@@ -1260,6 +1382,14 @@ function gamePageShow(root) {
         gameOpen(def.id, i);
       });
     }
+    if (active) {
+      activeLvBtn = btn;
+    }
+  }
+  if (activeLvBtn && activeLvBtn.scrollIntoView) {
+    requestAnimationFrame(function () {
+      activeLvBtn.scrollIntoView({ inline: 'center', block: 'nearest' });
+    });
   }
 
   // Objective HUD + live goal progress bar + cute message banner
@@ -1288,6 +1418,10 @@ function gamePageShow(root) {
     mountCatchGame(ui, activeGameLevel);
   } else if (def.id === 'baby_memory') {
     mountMemoryGame(ui, activeGameLevel);
+  } else if (def.id === 'teddy_sling' && typeof mountSlingGame === 'function') {
+    mountSlingGame(ui, activeGameLevel);
+  } else if (def.id === 'super_baby' && typeof mountMarioGame === 'function') {
+    mountMarioGame(ui, activeGameLevel);
   } else {
     mountBubbleGame(ui, activeGameLevel);
   }

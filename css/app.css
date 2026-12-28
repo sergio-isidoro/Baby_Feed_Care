@@ -5631,8 +5631,11 @@ body.offline #app {
 .games-menu-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 4px;
+  max-height: 64vh;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .game-pick-card {
@@ -5731,18 +5734,27 @@ body.offline #app {
 }
 
 .game-levels {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
   gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.game-levels::-webkit-scrollbar {
+  display: none;
 }
 
 .game-lv-pill {
+  flex: 0 0 auto;
+  min-width: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
-  padding: 6px 2px;
+  padding: 6px 6px;
   border: 2px solid var(--soft);
   border-radius: 14px;
   background: var(--card);
@@ -6339,11 +6351,129 @@ body.offline #app {
 .bubble-ring.bad { border-color: #d94862; }
 .bubble-ring.soft { border-color: #6f94e8; }
 
+.mem-grid.dense {
+  gap: 5px;
+}
+
+.mem-grid.dense .mem-front,
+.mem-grid.dense .mem-back {
+  font-size: 20px;
+  border-radius: 10px;
+}
+
 @keyframes ring-pop {
   to {
     transform: translate(-50%, -50%) scale(1.65);
     opacity: 0;
   }
+}
+
+/* ---- Arcade Canvas Games: Teddy Slingshot & Super Baby Hop */
+
+.sling-stage,
+.mario-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  min-height: 0;
+  height: auto;
+  background: var(--card);
+}
+
+.game-canvas-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid var(--soft);
+  box-shadow: 0 4px 0 var(--lip);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.sling-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.sling-queue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sling-ammo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft);
+  font-size: 18px;
+  border: 2px solid transparent;
+}
+
+.sling-ammo.current {
+  border-color: var(--primary);
+  background: #fff;
+  transform: scale(1.08);
+}
+
+.sling-ammo.used {
+  opacity: 0.3;
+}
+
+.mario-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mario-dpad {
+  display: flex;
+  gap: 8px;
+}
+
+.btn.mario-ctrl-btn {
+  min-width: 60px;
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 16px;
+  font-size: 20px;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn.mario-ctrl-btn.jump {
+  min-width: 108px;
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+
+.btn.mario-ctrl-btn.pressed {
+  transform: translateY(3px);
+  filter: brightness(0.95);
 }
 
 /* ---- Bottle Vitamin D checkbox & log badge */

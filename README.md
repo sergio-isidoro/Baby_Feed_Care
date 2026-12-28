@@ -9,13 +9,13 @@ French, German, and Italian).
 
 **Zero build step, zero dependencies:** clean modular static files — `index.html`, `sw.js`,
 `css/` (`fonts.css`, `app.css`, `print.css`), and `js/` (`manifest.js`, `art.js`, `core.js`,
-`ui.js`, `screens.js`, `voice.js`, `tracking.js`, `reports.js`, `night-sync.js`, `games.js`,
+`ui.js`, `screens.js`, `voice.js`, `tracking.js`, `reports.js`, `night-sync.js`, `games.js`, `games-arcade.js`,
 `settings.js`) — with embedded Fredoka fonts, art, and icons. Any static web server can serve this
 folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v12`) |
+| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v13`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
 | `css/app.css`, `css/print.css` | UI styles and single-page A4 print stylesheet |
 | `js/manifest.js`, `js/art.js` | Dynamic PWA manifest and generated art/icons (`tools/gen_web_art.py`) |
@@ -24,7 +24,7 @@ folder directly.
 | `js/tracking.js` | Reminders (Vitamin D, bath, diapers, stock expiry, vaccines), arrow/wheel time picker, bottle Vitamin D sync, growth, pumping date/time, 24h frozen milk thawing, mood, diapers, sleep, diary |
 | `js/reports.js` | Doctor's Report (HTML, CSV, direct A4 PDF), PDF/ZIP writers, and Full History ZIP/PDFs |
 | `js/night-sync.js`, `js/settings.js` | Night light, accounts/sync/offline vault, Web Push, Settings, Wizard, and startup |
-| `js/games.js` | Games menu subwindow and 3 baby-themed leveled games with synced progress |
+| `js/games.js`, `js/games-arcade.js` | Games menu and 5 baby games × 12 levels (Catch the Milk, Baby Memory, Bubble Giggles, Teddy Slingshot, Super Baby Hop) |
 | `server/`, `node/`, `scripts/`, `tools/` | Python & Node servers, Windows/Pi/TLS scripts, and asset/screenshot generators |
 
 | Served by | What works |
@@ -78,15 +78,15 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 
 | | | |
 |:-:|:-:|:-:|
-| <img src="docs/screenshots/09-extras.jpg" width="230"><br>Extras by tab: night & comfort (light, lullaby, sleep sounds) | <img src="docs/screenshots/10-extras-more.jpg" width="230"><br>Tracking, Games, Medals, memories, and reports | <img src="docs/screenshots/15-medals.jpg" width="230"><br>Medals in Extras: 59 medals across 11 categories with progress bar |
+| <img src="docs/screenshots/09-extras.jpg" width="230"><br>Extras by tab: night & comfort (light, lullaby, sleep sounds) | <img src="docs/screenshots/10-extras-more.jpg" width="230"><br>Tracking, Games, Medals, memories, and reports | <img src="docs/screenshots/15-medals.jpg" width="230"><br>Medals in Extras: 62 medals across 11 categories with progress bar |
 | <img src="docs/screenshots/11-night-light.jpg" width="230"><br>Night light with star projector | | |
 
-### Games
+### Games (5 games × 12 levels)
 
-| | |
-|:-:|:-:|
-| <img src="docs/screenshots/58-games-menu.jpg" width="230"><br>Games subwindow: 3 baby-themed games with level & star progress | <img src="docs/screenshots/59-game-catch.jpg" width="230"><br>Catch the Milk: catch warm bottles & Vitamin D drops |
-| <img src="docs/screenshots/60-game-memory.jpg" width="230"><br>Baby Memory: 3D flip pairs with sweet messages | <img src="docs/screenshots/61-game-bubbles.jpg" width="230"><br>Bubble Giggles: pop floating target soap bubbles |
+| | | |
+|:-:|:-:|:-:|
+| <img src="docs/screenshots/58-games-menu.jpg" width="230"><br>Games menu: 5 baby-themed games, 60 levels & 180 stars | <img src="docs/screenshots/59-game-catch.jpg" width="230"><br>Catch the Milk: wind sway, bottles, Vitamin D & magnets | <img src="docs/screenshots/60-game-memory.jpg" width="230"><br>Baby Memory: 3D flip pairs up to 30 cards + timed levels |
+| <img src="docs/screenshots/61-game-bubbles.jpg" width="230"><br>Bubble Giggles: multi-target bubbles & rainbow bonuses | <img src="docs/screenshots/65-game-sling.jpg" width="230"><br>Teddy Slingshot: physics towers, bouncy pillows & wind | <img src="docs/screenshots/66-game-mario.jpg" width="230"><br>Super Baby Hop: ? blocks, springs, clouds & flagpoles |
 
 ### Statistics
 
@@ -183,17 +183,22 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 - **Monthly birthdays & birthdays:** party hat, bunting, confetti, an alert, and a 9:00 notification.
 - **Festive days:** Christmas, New Year, Carnival, Easter, Mother's Day (by country), Valentine's Day,
   and Halloween.
-- **Medals (59 across 11 categories):** accessible directly from **Extras** — progress bar,
+- **Medals (62 across 11 categories):** accessible directly from **Extras** — progress bar,
   category-tinted ribbons, numeric progress on locked medals, and tappable messages covering days
   together, breastfeeds, **Vitamin D**, diapers, naps/sleep, bottles, pumping, diary moments, growth
   checks, mood entries, and game levels cleared.
 
 **Extras**
-- **Games:** tap **Games** in Extras to open a subwindow with 3 cute, relaxing baby-themed games
-  (**Catch the Milk**, **Baby Memory**, and **Bubble Giggles**), each with 5 progressive levels,
-  concrete objectives, goal/time bars, pause control, power-ups (star magnet, peek hint, rainbow
-  bubbles), Web Audio SFX, 1–3 star ratings, encouraging personalized messages, and synced progress.
-- **Medals (59 across 11 categories):** dedicated **Medals** button in Extras (moved out of Statistics)
+- **Games (5 games × 12 levels = 60 levels, 180 stars):** tap **Games** in Extras to play
+  **Catch the Milk** (escalating speed + wind sway), **Baby Memory** (up to 15 pairs / 30 cards with
+  countdown timers on levels 7–12), **Bubble Giggles** (up to 4 targets, shrinking fast bubbles,
+  rainbow bonuses), **Teddy Slingshot** (Angry-Birds-style drag-to-aim physics with trajectory arc,
+  mid-air duck dash & star shockwave powers, foam/wood/stone/bouncy-pillow towers, wind & moving
+  shields), and **Super Baby Hop** (Super-Mario-style scrolling platformer with `?` surprise milk
+  blocks, Vitamin D shield, bouncy crib springs, moving cloud platforms, grumpy clouds, toy spikes,
+  multi-touch controls & keyboard support). Every game includes 1–3★ ratings, pause, Web Audio SFX,
+  encouraging messages, and synced progress.
+- **Medals (62 across 11 categories):** dedicated **Medals** button in Extras (moved out of Statistics)
   with progress bar, category-tinted ribbons, numeric progress on locked medals, and tappable messages.
 - **Lullaby** (4 songs; floating notes, ‹ › arrows) and **Night light** (colour, brightness, rotating
   star projector).

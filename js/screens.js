@@ -1685,7 +1685,7 @@ function extrasShow() {
   add(gamesText, el('span', 'body', T('Games', 'Jogos', 'Juegos', 'Jeux', 'Spiele', 'Giochi')));
   add(gamesText, el('span', 'small muted', typeof gamesMenuSummary === 'function'
     ? gamesMenuSummary()
-    : T('3 cute baby games', '3 jogos fofos sobre bebés', '3 juegos tiernos de bebés', '3 jeux mignons sur bébé', '3 süße Baby-Spiele', '3 giochini dolci per bebè')));
+    : T('5 cute baby games', '5 jogos fofos sobre bebés', '5 juegos tiernos de bebés', '5 jeux mignons sur bébé', '5 süße Baby-Spiele', '5 giochini dolci per bebè')));
   add(gamesBtn, el('span', 'extras-item-arrow', '›'));
 
   if (PAGES.medals) {

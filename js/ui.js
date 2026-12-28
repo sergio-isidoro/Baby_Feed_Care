@@ -986,7 +986,7 @@ const MEDAL_GROUPS = [
   { kind: 'diary', prefix: 'm', list: [1, 5, 10, 25, 50], ribbonA: '#f06292', ribbonB: '#ffd54f' },
   { kind: 'growth', prefix: 'g', list: [1, 5, 10, 20], ribbonA: '#5cc689', ribbonB: '#b4eccb' },
   { kind: 'mood', prefix: 'e', list: [5, 25, 50, 100], ribbonA: '#ff9a6b', ribbonB: '#ffd3b8' },
-  { kind: 'games', prefix: 'j', list: [1, 3, 6, 9, 15], ribbonA: '#b07cf0', ribbonB: '#ff7fa5' },
+  { kind: 'games', prefix: 'j', list: [1, 3, 6, 10, 15, 25, 40, 60], ribbonA: '#b07cf0', ribbonB: '#ff7fa5' },
 ];
 
 function medalSvg(text, ribbonA, ribbonB) {
