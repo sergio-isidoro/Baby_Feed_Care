@@ -1076,9 +1076,9 @@ function openDatePicker(currentIso, maxIso, onPick) {
 }
 
 // Custom time picker respecting config.clock_12h (24H vs 12H AM/PM) everywhere:
-// editable HH:MM inputs + smooth scroll-snap drum wheels + fine steppers + relative chips
+// up/down chevron arrows + smooth scroll-snap hour and minute drum wheels only
 function openTimePicker(currentHHMM, onPick) {
-  const ITEM_H = 36;
+  const ITEM_H = 42;
   const nowParts = clockSplit(clockNow());
   const parsed = /^(\d{1,2}):(\d{2})/.exec(String(currentHHMM || ''));
   let hour = parsed ? clamp(Number(parsed[1]), 0, 23) : nowParts.hour;
@@ -1087,65 +1087,45 @@ function openTimePicker(currentHHMM, onPick) {
   const backdrop = add(document.body, el('div', 'cal-backdrop'));
   const pop = add(backdrop, el('div', 'cal-pop time-pop'));
 
-  // ---- Editable header: HH : MM (+ AM/PM toggle in 12h mode)
-  const head = add(pop, el('div', 'time-edit-head'));
-  const hourInput = add(head, el('input', 'time-num-input'));
+  const upSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const downSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  hourInput.type = 'text';
-  hourInput.inputMode = 'numeric';
-  hourInput.maxLength = 2;
-  hourInput.setAttribute('aria-label', T('Hour', 'Hora', 'Hora', 'Heure', 'Stunde', 'Ora'));
-
-  add(head, el('span', 'time-sep', ':'));
-
-  const minInput = add(head, el('input', 'time-num-input'));
-
-  minInput.type = 'text';
-  minInput.inputMode = 'numeric';
-  minInput.maxLength = 2;
-  minInput.setAttribute('aria-label', T('Minute', 'Minuto', 'Minuto', 'Minute', 'Minute', 'Minuto'));
-
-  let amBtn = null;
-  let pmBtn = null;
-
-  if (is12) {
-    const ampm = add(head, el('div', 'segment time-ampm'));
-
-    amBtn = button(ampm, '', 'AM', function () {
-      clickSound();
-      if (hour >= 12) {
-        hour -= 12;
-        paint(true);
-      }
-    });
-    pmBtn = button(ampm, '', 'PM', function () {
-      clickSound();
-      if (hour < 12) {
-        hour += 12;
-        paint(true);
-      }
-    });
-  }
-
-  // ---- Dual scroll-snap drum wheels
+  // ---- Dual scroll-snap drum wheels with independent sync state
   const wheelsRow = add(pop, el('div', 'time-wheels'));
   const hourValues = is12 ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : Array.from({ length: 24 }, function (_, i) { return i; });
   const minValues = Array.from({ length: 60 }, function (_, i) { return i; });
 
-  let syncing = false;
-  let syncReleaseTimer = 0;
-
-  function buildWheel(values, formatFn, onSelect) {
+  function buildWheel(colTitle, values, formatFn, onSelect, upLabel, downLabel) {
     const col = add(wheelsRow, el('div', 'time-wheel-col'));
-    const upBtn = button(col, 'soft time-nudge', '▲', null);
+
+    add(col, el('div', 'time-wheel-label', colTitle));
+
+    const upBtn = button(col, 'soft time-nudge', undefined, null);
+
+    upBtn.innerHTML = upSvg;
+    upBtn.setAttribute('aria-label', upLabel);
+
     const wrap = add(col, el('div', 'time-wheel-wrap'));
 
     add(wrap, el('div', 'time-wheel-band'));
     const scroller = add(wrap, el('div', 'time-wheel'));
     const items = [];
+    let syncing = false;
+    let syncTargetTop = 0;
+    let syncReleaseTimer = 0;
     let scrollTimer = 0;
 
-    values.forEach(function (val, idx) {
+    function highlight(idx) {
+      items.forEach(function (node, i) {
+        node.classList.toggle('active', i === idx);
+      });
+    }
+
+    function currentIdx() {
+      return clamp(Math.round(scroller.scrollTop / ITEM_H), 0, values.length - 1);
+    }
+
+    values.forEach(function (val) {
       const btn = add(scroller, el('button', 'time-wheel-item', formatFn(val)));
 
       btn.type = 'button';
@@ -1158,18 +1138,30 @@ function openTimePicker(currentHHMM, onPick) {
     });
 
     scroller.addEventListener('scroll', function () {
+      const idx = currentIdx();
+
+      highlight(idx);
       if (syncing) {
-        return;
+        if (Math.abs(scroller.scrollTop - syncTargetTop) <= 1) {
+          return;
+        }
+        syncing = false;
+        clearTimeout(syncReleaseTimer);
       }
+      onSelect(values[idx], false);
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(function () {
-        const idx = clamp(Math.round(scroller.scrollTop / ITEM_H), 0, values.length - 1);
+        const settled = currentIdx();
 
-        onSelect(values[idx], false);
-      }, 60);
+        highlight(settled);
+        onSelect(values[settled], false);
+      }, 80);
     }, { passive: true });
 
-    const downBtn = button(col, 'soft time-nudge', '▼', null);
+    const downBtn = button(col, 'soft time-nudge', undefined, null);
+
+    downBtn.innerHTML = downSvg;
+    downBtn.setAttribute('aria-label', downLabel);
 
     return {
       scroller: scroller,
@@ -1177,19 +1169,21 @@ function openTimePicker(currentHHMM, onPick) {
       upBtn: upBtn,
       downBtn: downBtn,
       values: values,
-      setValue: function (val, smooth) {
+      getValue: function () {
+        return values[currentIdx()];
+      },
+      setValue: function (val, smooth, forceScroll) {
         const idx = values.indexOf(val);
 
         if (idx < 0) {
           return;
         }
-        items.forEach(function (node, i) {
-          node.classList.toggle('active', i === idx);
-        });
+        highlight(idx);
         const targetTop = idx * ITEM_H;
 
-        if (Math.abs(scroller.scrollTop - targetTop) > 1) {
+        if (forceScroll !== false && Math.abs(scroller.scrollTop - targetTop) > 1) {
           syncing = true;
+          syncTargetTop = targetTop;
           clearTimeout(syncReleaseTimer);
           if (smooth && scroller.scrollTo) {
             scroller.scrollTo({ top: targetTop, behavior: 'smooth' });
@@ -1200,6 +1194,10 @@ function openTimePicker(currentHHMM, onPick) {
             syncing = false;
           }, smooth ? 260 : 80);
         }
+      },
+      destroy: function () {
+        clearTimeout(syncReleaseTimer);
+        clearTimeout(scrollTimer);
       },
     };
   }
@@ -1216,130 +1214,89 @@ function openTimePicker(currentHHMM, onPick) {
   }
 
   const hourWheel = buildWheel(
+    T('Hour', 'Hora', 'Hora', 'Heure', 'Std.', 'Ora'),
     hourValues,
     function (v) { return is12 ? String(v) : pad2(v); },
-    function (v, smooth) {
+    function (v, fromTap) {
       applyHourValue(v);
-      paint(smooth);
-    }
+      if (fromTap) {
+        paint(true);
+      } else {
+        paintAmPm();
+      }
+    },
+    T('Previous hour', 'Hora anterior', 'Hora anterior', 'Heure précédente', 'Vorherige Stunde', 'Ora precedente'),
+    T('Next hour', 'Hora seguinte', 'Hora siguiente', 'Heure suivante', 'Nächste Stunde', 'Ora successiva')
   );
+
   add(wheelsRow, el('div', 'time-wheels-sep', ':'));
+
   const minWheel = buildWheel(
+    T('Min', 'Min', 'Min', 'Min', 'Min', 'Min'),
     minValues,
     pad2,
-    function (v, smooth) {
+    function (v, fromTap) {
       minute = clamp(v, 0, 59);
-      paint(smooth);
-    }
+      if (fromTap) {
+        paint(true);
+      }
+    },
+    T('Previous minute', 'Minuto anterior', 'Minuto anterior', 'Minute précédente', 'Vorherige Minute', 'Minuto precedente'),
+    T('Next minute', 'Minuto seguinte', 'Minuto siguiente', 'Minute suivante', 'Nächste Minute', 'Minuto successivo')
   );
 
-  // ---- Relative quick-shift chips (very handy for parents logging past feeds/diapers)
-  const quickRow = add(pop, el('div', 'time-quick'));
-  const shifts = [
-    [-60, '-1h'],
-    [-30, '-30m'],
-    [-15, '-15m'],
-    [-5, '-5m'],
-  ];
+  let amBtn = null;
+  let pmBtn = null;
 
-  for (const [deltaMin, text] of shifts) {
-    button(quickRow, 'soft', text, function () {
+  if (is12) {
+    const ampm = add(wheelsRow, el('div', 'segment time-ampm'));
+
+    amBtn = button(ampm, '', 'AM', function () {
       clickSound();
-      const total = (hour * 60 + minute + deltaMin + 1440) % 1440;
-
-      hour = Math.floor(total / 60);
-      minute = total % 60;
-      paint(true);
+      if (hour >= 12) {
+        hour -= 12;
+        paintAmPm();
+      }
+    });
+    pmBtn = button(ampm, '', 'PM', function () {
+      clickSound();
+      if (hour < 12) {
+        hour += 12;
+        paintAmPm();
+      }
     });
   }
 
   const foot = add(pop, el('div', 'cal-foot'));
 
   function close() {
-    clearTimeout(syncReleaseTimer);
+    hourWheel.destroy();
+    minWheel.destroy();
     backdrop.remove();
   }
 
-  function commitTypedInputs() {
-    const rawH = hourInput.value.replace(/\D/g, '');
-    const rawM = minInput.value.replace(/\D/g, '');
-
-    if (rawH !== '') {
-      const hNum = Number(rawH);
-
-      if (is12) {
-        const pm = hour >= 12;
-        const h12 = clamp(hNum, 1, 12) % 12;
-
-        hour = pm ? h12 + 12 : h12;
-      } else {
-        hour = clamp(hNum, 0, 23);
-      }
-    }
-    if (rawM !== '') {
-      minute = clamp(Number(rawM), 0, 59);
+  function paintAmPm() {
+    if (amBtn && pmBtn) {
+      amBtn.classList.toggle('on', hour < 12);
+      pmBtn.classList.toggle('on', hour >= 12);
     }
   }
 
   function paint(smooth) {
     const dispHour = is12 ? (hour % 12 || 12) : hour;
 
-    if (document.activeElement !== hourInput) {
-      hourInput.value = is12 ? String(dispHour) : pad2(dispHour);
-    }
-    if (document.activeElement !== minInput) {
-      minInput.value = pad2(minute);
-    }
-    if (amBtn && pmBtn) {
-      amBtn.classList.toggle('on', hour < 12);
-      pmBtn.classList.toggle('on', hour >= 12);
-    }
-    hourWheel.setValue(dispHour, Boolean(smooth));
-    minWheel.setValue(minute, Boolean(smooth));
+    paintAmPm();
+    hourWheel.setValue(dispHour, Boolean(smooth), true);
+    minWheel.setValue(minute, Boolean(smooth), true);
   }
 
-  function wireNumericInput(inputEl, isHour) {
-    inputEl.addEventListener('focus', function () {
-      setTimeout(function () {
-        inputEl.select();
-      }, 0);
-    });
-    inputEl.addEventListener('input', function () {
-      inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 2);
-      if (inputEl.value.length === 2) {
-        const num = Number(inputEl.value);
-
-        if (isHour) {
-          applyHourValue(is12 ? clamp(num, 1, 12) : clamp(num, 0, 23));
-          hourWheel.setValue(is12 ? (hour % 12 || 12) : hour, true);
-          if (amBtn && pmBtn) {
-            amBtn.classList.toggle('on', hour < 12);
-            pmBtn.classList.toggle('on', hour >= 12);
-          }
-        } else {
-          minute = clamp(num, 0, 59);
-          minWheel.setValue(minute, true);
-        }
-      }
-    });
-    inputEl.addEventListener('blur', function () {
-      commitTypedInputs();
-      paint(true);
-    });
-    inputEl.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        commitTypedInputs();
-        paint(true);
-        inputEl.blur();
-      }
-    });
-  }
-
-  wireNumericInput(hourInput, true);
-  wireNumericInput(minInput, false);
+  let lastStepAt = 0;
 
   function stepHour(delta) {
+    const nowMs = Date.now();
+    const smooth = (nowMs - lastStepAt) >= 180;
+
+    lastStepAt = nowMs;
     clickSound();
     if (is12) {
       const pm = hour >= 12;
@@ -1349,13 +1306,17 @@ function openTimePicker(currentHHMM, onPick) {
     } else {
       hour = (hour + 24 + delta) % 24;
     }
-    paint(true);
+    paint(smooth);
   }
 
   function stepMin(delta) {
+    const nowMs = Date.now();
+    const smooth = (nowMs - lastStepAt) >= 180;
+
+    lastStepAt = nowMs;
     clickSound();
     minute = (minute + 60 + delta) % 60;
-    paint(true);
+    paint(smooth);
   }
 
   holdRepeat(hourWheel.upBtn, function () { stepHour(-1); });
@@ -1374,8 +1335,6 @@ function openTimePicker(currentHHMM, onPick) {
 
     hour = cur.hour;
     minute = cur.minute;
-    hourInput.blur();
-    minInput.blur();
     paint(true);
   });
   button(foot, 'soft', wordCancel(), function () {
@@ -1384,7 +1343,6 @@ function openTimePicker(currentHHMM, onPick) {
   });
   button(foot, 'primary', T(`OK`, `OK`, `OK`, `OK`, `OK`, `OK`), function () {
     clickSound();
-    commitTypedInputs();
     onPick(`${pad2(hour)}:${pad2(minute)}`);
     close();
   });
