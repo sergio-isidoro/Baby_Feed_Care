@@ -8,14 +8,14 @@ multi-phone sync, and Web Push notifications — in **six languages** (English, 
 French, German, and Italian).
 
 **Zero build step, zero dependencies:** clean modular static files — `index.html`, `sw.js`,
-`manifest.webmanifest`, `icons/`, `css/` (`fonts.css`, `app.css`, `print.css`), and `js/` (`art.js`,
+`manifest.json`, `icons/`, `css/` (`fonts.css`, `app.css`, `print.css`), and `js/` (`art.js`,
 `core.js`, `ui.js`, `screens.js`, `voice.js`, `tracking.js`, `reports.js`, `night-sync.js`,
 `games.js`, `games-arcade.js`, `settings.js`) — with embedded Fredoka fonts, art, and icons. Any
 static web server can serve this folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js`, `manifest.webmanifest`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v17`) |
+| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v18`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
 | `css/app.css`, `css/print.css` | UI styles and single-page A4 print stylesheet |
 | `js/art.js` | Generated art and icons (`tools/gen_web_art.py`) |
@@ -343,7 +343,7 @@ server (disable with `--no-push`).
 
 - **Android (Chrome):** open the app over **HTTPS** (DuckDNS + Let's Encrypt, or a trusted local
   CA) and tap **⋮ → Install app** (or **Settings → Screen → Install app** when offered). Chrome
-  requires a trusted HTTPS page plus the real `manifest.webmanifest` and PNG icons to install a true
+  requires a trusted HTTPS page plus the real `manifest.json` and PNG icons to install a true
   standalone app instead of a shortcut. You can also toggle **Settings → Always fullscreen**.
 - **iPad:** toggle **Settings → Always fullscreen** to enter fullscreen on tap.
 - **iPhone:** iOS does not allow page fullscreen in browsers; add the app to the **Home Screen**

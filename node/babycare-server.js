@@ -43,6 +43,7 @@ const NAME = option('name', 'babycare');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
@@ -99,6 +100,8 @@ function serveFile(req, res) {
     file = path.join(ROOT, 'index.html');
   } else if (route === '/sw.js') {
     file = path.join(ROOT, 'sw.js');
+  } else if (route === '/manifest.json') {
+    file = path.join(ROOT, 'manifest.json');
   } else if (route === '/manifest.webmanifest') {
     file = path.join(ROOT, 'manifest.webmanifest');
   } else if (route.startsWith('/css/') || route.startsWith('/js/') || route.startsWith('/icons/')) {

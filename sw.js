@@ -2,7 +2,7 @@
 // Baby Feed Care service worker: keeps an offline copy of the app files so it opens without
 // the server (away from home, server off), and shows the notifications the server pushes.
 // User data lives in localStorage and syncs on the next connection; /api/ is never cached.
-const APP_CACHE = 'babycare-app-v17';
+const APP_CACHE = 'babycare-app-v18';
 const PAGE_WAIT_MS = 3500;
 const APP_ASSETS = [
   '',
@@ -10,7 +10,7 @@ const APP_ASSETS = [
   'css/fonts.css',
   'css/app.css',
   'css/print.css',
-  'manifest.webmanifest',
+  'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
@@ -112,7 +112,7 @@ self.addEventListener('fetch', function (event) {
   }
 
   const isNavigation = request.mode === 'navigate' || rel === '' || rel === 'index.html';
-  const isAsset = rel.startsWith('css/') || rel.startsWith('js/') || rel.startsWith('icons/') || rel.startsWith('fonts/') || rel === 'manifest.webmanifest' || rel === 'push-icon.png';
+  const isAsset = rel.startsWith('css/') || rel.startsWith('js/') || rel.startsWith('icons/') || rel.startsWith('fonts/') || rel === 'manifest.json' || rel === 'manifest.webmanifest' || rel === 'push-icon.png';
 
   if (!isNavigation && !isAsset) {
     return;

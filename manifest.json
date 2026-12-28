@@ -10,6 +10,7 @@
   "orientation": "any",
   "background_color": "#FFF0F5",
   "theme_color": "#FFF0F5",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "icons/icon-192.png",

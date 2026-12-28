@@ -46,7 +46,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Files the browser may see. Everything else (server scripts, CLAUDE.md, ...) is hidden.
 PUBLIC_DIRS = ('fonts/', 'css/', 'js/', 'icons/')
-PUBLIC_FILES = ('index.html', 'sw.js', 'manifest.webmanifest')
+PUBLIC_FILES = ('index.html', 'sw.js', 'manifest.json', 'manifest.webmanifest')
 BODY_MAX_BYTES = 4_200_000
 TOUCH_ICON = re.compile(r'id="app-touch-icon" href="data:image/png;base64,([A-Za-z0-9+/=]+)"')
 
