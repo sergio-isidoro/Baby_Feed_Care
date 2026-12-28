@@ -71,6 +71,8 @@ function makeConfig() {
     brightness: 100,
     swap_min: 15,
     feed_interval_min: 180,
+    feed_adaptive: 0,
+    feed_meal_ml: 90,
     sleep_s: 60,
     birth_year: today.getFullYear(),
     birth_month: today.getMonth() + 1,
@@ -1317,7 +1319,7 @@ function feedApplyLastEnd(newEnd) {
   if (newEnd > prevEnd) {
     feedSnoozeSet(0);
     feedAlertSet(0);
-  } else if (newEnd > 0 && newEnd + config.feed_interval_min * 60 <= clockNow()) {
+  } else if (newEnd > 0 && newEnd + feedIntervalSeconds() <= clockNow()) {
     feedAlertSet(newEnd);
   } else {
     feedAlertSet(0);
@@ -1467,13 +1469,86 @@ function feedSuggestedSide() {
   return state.last_side === SIDE_LEFT ? SIDE_RIGHT : SIDE_LEFT;
 }
 
+function feedIntervalSeconds() {
+  const baseSec = Math.max(60, Number(config.feed_interval_min || 180)) * 60;
+  const lastEnd = state.last_feed_end || 0;
+
+  if (!config.feed_adaptive || lastEnd === 0) {
+    return baseSec;
+  }
+
+  const windowStart = lastEnd - 1800;
+  const windowEnd = lastEnd + 60;
+  const bottles = typeof more !== 'undefined' && more && Array.isArray(more.bottles) ? more.bottles : [];
+  let mealMl = 0;
+
+  for (const bottle of bottles) {
+    if (bottle && bottle.start >= windowStart && bottle.start <= windowEnd) {
+      mealMl += Math.max(0, Number(bottle.ml) || 0);
+    }
+  }
+
+  let mealBreastSec = 0;
+
+  for (const record of history || []) {
+    if (!record) {
+      continue;
+    }
+    const dur = (record.left || 0) + (record.right || 0);
+    const end = record.end || (record.start + dur);
+
+    if (dur > 0 && end >= windowStart && end <= windowEnd) {
+      mealBreastSec += dur;
+    }
+  }
+
+  const targetMl = Math.max(30, Number(config.feed_meal_ml || 90));
+  let ratio = 0;
+
+  if (mealMl > 0) {
+    ratio += mealMl / targetMl;
+  }
+  if (mealBreastSec > 0) {
+    const recent = [];
+
+    for (const record of history || []) {
+      if (!record) {
+        continue;
+      }
+      const dur = (record.left || 0) + (record.right || 0);
+
+      if (dur > 0) {
+        recent.push(dur);
+        if (recent.length >= 14) {
+          break;
+        }
+      }
+    }
+    if (recent.length >= 3) {
+      const avgBreastSec = recent.reduce(function (sum, v) { return sum + v; }, 0) / recent.length;
+
+      if (avgBreastSec > 0) {
+        ratio += mealBreastSec / avgBreastSec;
+      }
+    } else if (mealMl === 0) {
+      return baseSec;
+    }
+  }
+  if (ratio <= 0) {
+    return baseSec;
+  }
+  const clampedRatio = Math.min(Math.max(ratio, 0.25), 1.5);
+
+  return Math.min(Math.max(Math.round((baseSec * clampedRatio) / 60) * 60, 30 * 60), 360 * 60);
+}
+
 function feedSecondsToNext() {
   const lastEnd = state.last_feed_end;
 
   if (lastEnd === 0) {
     return 0;
   }
-  return lastEnd + config.feed_interval_min * 60 - clockNow();
+  return lastEnd + feedIntervalSeconds() - clockNow();
 }
 
 function feedSnooze(seconds) {

@@ -2452,7 +2452,7 @@ function pushPlan() {
   let feedAt = 0;
 
   if (!feedActive() && config.setup_done !== 0 && state.last_feed_end !== 0) {
-    feedAt = Math.max(state.last_feed_end + config.feed_interval_min * 60, snoozeUntil);
+    feedAt = Math.max(state.last_feed_end + feedIntervalSeconds(), snoozeUntil);
     if (feedAt <= now || (alertedFor === state.last_feed_end && snoozeUntil <= now)) {
       feedAt = 0;
     }

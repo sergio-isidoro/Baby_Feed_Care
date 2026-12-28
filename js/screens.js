@@ -117,7 +117,7 @@ function homeTick() {
     refs.ring.set(0);
   } else {
     const remaining = feedSecondsToNext();
-    const interval = config.feed_interval_min * 60;
+    const interval = feedIntervalSeconds();
 
     if (remaining > 0) {
       refs.nextLabel.textContent = T('Next feed or bottle in', 'Próxima mamada ou biberão em', 'Próxima toma o biberón en', 'Prochaine tétée ou biberon dans', 'Nächstes Stillen oder Fläschchen in', 'Prossima poppata o biberon tra');

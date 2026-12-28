@@ -14,6 +14,7 @@ const STEPPER_LANGUAGE = 8;
 const STEPPER_THEME = 9;
 const STEPPER_NIGHT_MODE = 10;
 const STEPPER_COUNTRY = 11;
+const STEPPER_MEAL_ML = 12;
 const NIGHT_OFF = 0;
 const NIGHT_SCHEDULED = 1;
 const NIGHT_ALWAYS = 2;
@@ -37,6 +38,25 @@ const VOLUME_NAMES = [
 
 
 let stepperValues = [];
+let feedAdaptiveNoteEl = null;
+
+function feedAdaptiveNoteText() {
+  const fullMin = Math.max(60, Number(config.feed_interval_min || 180));
+  const fullH = `${Math.floor(fullMin / 60)}:${pad2(fullMin % 60)} h`;
+  const halfMin = Math.round(fullMin / 2);
+  const halfH = `${Math.floor(halfMin / 60)}:${pad2(halfMin % 60)} h`;
+  const mealMl = Math.max(30, Number(config.feed_meal_ml || 90));
+  const halfMl = Math.round(mealMl / 2);
+
+  return T(
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (scales bottles and breastfeed average)`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (ajusta por biberão e média de mamadas)`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (ajusta por biberón y media de tomas)`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (adapte selon biberons et tétées)`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (skaliert Fläschchen und Stilldauer)`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (scala su biberon e media poppate)`
+  );
+}
 
 function clamp(value, low, high) {
   return Math.min(Math.max(value, low), high);
@@ -55,6 +75,16 @@ function showStepperValue(id) {
     }
     case STEPPER_FEED: {
       target.textContent = `${Math.floor(config.feed_interval_min / 60)}:${pad2(config.feed_interval_min % 60)} h`;
+      if (feedAdaptiveNoteEl && feedAdaptiveNoteEl.isConnected) {
+        feedAdaptiveNoteEl.textContent = feedAdaptiveNoteText();
+      }
+      break;
+    }
+    case STEPPER_MEAL_ML: {
+      target.textContent = `${config.feed_meal_ml} ml`;
+      if (feedAdaptiveNoteEl && feedAdaptiveNoteEl.isConnected) {
+        feedAdaptiveNoteEl.textContent = feedAdaptiveNoteText();
+      }
       break;
     }
     case STEPPER_SWAP: {
@@ -128,6 +158,10 @@ function stepperCb(id, direction) {
         config.feed_interval_min = clamp(config.feed_interval_min + direction * 15, 60, 360);
         break;
       }
+      case STEPPER_MEAL_ML: {
+        config.feed_meal_ml = clamp(config.feed_meal_ml + direction * 10, 30, 300);
+        break;
+      }
       case STEPPER_SWAP: {
         config.swap_min = clamp(config.swap_min + direction, 3, 40);
         break;
@@ -186,6 +220,12 @@ function stepperCb(id, direction) {
     }
     showStepperValue(id);
     storeSaveConfig();
+    if (id === STEPPER_FEED || id === STEPPER_MEAL_ML) {
+      feedDismissStaleAlert();
+      if (typeof pushPlanUpdate === 'function') {
+        pushPlanUpdate();
+      }
+    }
     if (id === STEPPER_NIGHT_START || id === STEPPER_NIGHT_END || id === STEPPER_NIGHT_BRIGHTNESS) {
       refreshNight(SCREEN_SETTINGS);
     }
@@ -261,6 +301,16 @@ function clickSoundSwitchCb(event) {
 function quietNightSwitchCb(event) {
   config.quiet_night = event.target.checked ? 1 : 0;
   storeSaveConfig();
+}
+
+function feedAdaptiveSwitchCb(event) {
+  config.feed_adaptive = event.target.checked ? 1 : 0;
+  storeSaveConfig();
+  feedDismissStaleAlert();
+  if (typeof pushPlanUpdate === 'function') {
+    pushPlanUpdate();
+  }
+  settingsRefresh();
 }
 
 function bedsideSwitchCb(event) {
@@ -500,6 +550,13 @@ function settingsShow() {
   if (showAll || settingsTab === 'feeds') {
     heading(2);
     addStepper(list, T('Milk time reminder every', 'Hora do Leite a cada', 'Hora de la leche cada', 'Heure du lait tous les', 'Milchzeit alle', 'Ora del latte ogni'), STEPPER_FEED);
+    addSwitch(list, T('Calculate time by amount fed', 'Calcular tempo pelo alimentado', 'Calcular tiempo según lo tomado', 'Calculer le délai selon la quantité', 'Zeit nach Trinkmenge berechnen', 'Calcola tempo in base alla quantità'), config.feed_adaptive !== 0, feedAdaptiveSwitchCb);
+    if (config.feed_adaptive !== 0) {
+      addStepper(list, T('Amount per meal', 'Quantidade por refeição', 'Cantidad por toma', 'Quantité par repas', 'Menge pro Mahlzeit', 'Quantità per poppata'), STEPPER_MEAL_ML);
+      feedAdaptiveNoteEl = label(list, 'row-note-block small muted', feedAdaptiveNoteText());
+    } else {
+      feedAdaptiveNoteEl = null;
+    }
     addStepper(list, T('Switch breast after', 'Trocar de mama após', 'Cambiar de pecho tras', 'Changer de sein après', 'Seite wechseln nach', 'Cambia seno dopo'), STEPPER_SWAP);
     addPushRow(list);
   }

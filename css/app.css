@@ -4296,6 +4296,12 @@ a.btn {
   font-size: 13px;
 }
 
+.row-note-block {
+  padding: 2px 14px 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .row.with-note {
   padding-top: 8px;
   padding-bottom: 10px;
