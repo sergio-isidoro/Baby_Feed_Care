@@ -592,7 +592,7 @@ function sessionShow() {
   refs.minute = Math.floor(feedTotalSeconds() / 60);
   babySwitcher(root);
   sessionRefs = refs;
-  loadScreen(root, -1);
+  loadScreen(root, 0);
   setTick(sessionTick);
 }
 
@@ -723,6 +723,23 @@ function editStepper(parent, title, what) {
 
 function editSaveCb() {
   if (edit.adding) {
+    if (edit.dateInput && edit.timeInput) {
+      const start = parseLocalDateTime(edit.dateInput.value, edit.timeInput.value);
+
+      if (start === null) {
+        if (edit.errorLabel) {
+          edit.errorLabel.textContent = T(`Choose a date and a time.`, `Escolhe a data e a hora.`, `Elige la fecha y la hora.`, `Choisissez la date et l'heure.`, `Wähle Datum und Uhrzeit.`, `Scegli data e ora.`);
+        }
+        return;
+      }
+      if (start > clockNow()) {
+        if (edit.errorLabel) {
+          edit.errorLabel.textContent = T(`The time cannot be in the future.`, `A hora não pode ser no futuro.`, `La hora no puede estar en el futuro.`, `L'heure ne peut pas être dans le futur.`, `Die Uhrzeit darf nicht in der Zukunft liegen.`, `L'ora non può essere nel futuro.`);
+        }
+        return;
+      }
+      edit.start = start;
+    }
     if (!appLogAdd(edit.start, edit.left, edit.right)) {
       return;
     }
@@ -743,10 +760,21 @@ function openEditor(title) {
   const panel = modal('edit');
 
   label(panel, 'title center', title);
-  edit.startLabel = edit.adding ? editStepper(panel, T('Started', 'Início', 'Inicio', 'Début', 'Beginn', 'Inizio'), 'start') : null;
+  edit.startLabel = null;
+  edit.dateInput = null;
+  edit.timeInput = null;
+  edit.errorLabel = null;
+  if (edit.adding) {
+    const today = localDateInputValue(clockNow());
+    const grid = add(panel, el('div', 'field-grid'));
+
+    edit.dateInput = inputField(grid, T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`), 'date', localDateInputValue(edit.start), { max: today, class: 'text-input date-input' });
+    edit.timeInput = inputField(grid, T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`), 'time', localTimeInputValue(edit.start), { class: 'text-input date-input' });
+  }
   edit.leftLabel = editStepper(panel, sideName(SIDE_LEFT), 'left');
   edit.rightLabel = editStepper(panel, sideName(SIDE_RIGHT), 'right');
   showEditValues();
+  edit.errorLabel = edit.adding ? label(panel, 'small primary-text center', '') : null;
 
   const row = add(panel, el('div', 'modal-buttons'));
 

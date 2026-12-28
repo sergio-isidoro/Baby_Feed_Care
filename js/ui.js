@@ -22,12 +22,21 @@ const MOOD_HUNGRY = 3;
 const HOLD_DELAY_MS = 450;
 const HOLD_REPEAT_MS = 110;
 
+const appEl = document.getElementById('app');
+const feedBarEl = document.getElementById('feed-bar');
 const screenEl = document.getElementById('screen');
 const navEl = document.getElementById('nav');
 const topEl = document.getElementById('top');
 const sleepEl = document.getElementById('sleep');
 const dimEl = document.getElementById('dim');
 const fxEl = document.getElementById('fx');
+
+if (feedBarEl) {
+  feedBarEl.addEventListener('click', function () {
+    clickSound();
+    go(SCREEN_SESSION);
+  });
+}
 
 function fxClear() {
   fxEl.textContent = '';
@@ -1903,6 +1912,7 @@ function swapDueCb() {
   buzzerStop();
   alertClose();
   feedSwap();
+  feedBarUpdate();
   refresh();
   if (currentScreen === SCREEN_SESSION && sessionRefs !== null) {
     heartShower(sessionRefs.ringBox, 20);
@@ -2102,6 +2112,7 @@ function appFeedFinish() {
   alertClose();
   happySound();
   feedFinish();
+  feedBarUpdate();
   go(SCREEN_HOME);
   // A real feed was logged: a little summary, and time to burp
   if (history.length > 0 && history[0].id !== before) {
@@ -2380,6 +2391,7 @@ function setTick(tick) {
 
 function tickCb() {
   handleEvent(feedTick());
+  feedBarUpdate();
   updateWakeLock();
   hotwordCheck();
   micFloatSync();
@@ -2415,8 +2427,41 @@ function navLabels() {
 function navHandler(target) {
   return function () {
     clickSound();
-    go(target);
+    go(target === SCREEN_HOME && feedActive() ? SCREEN_SESSION : target);
   };
+}
+
+let feedBarNodes = null;
+
+function feedBarUpdate() {
+  if (!feedBarEl || !appEl) {
+    return;
+  }
+  const show = feedActive() && currentScreen !== SCREEN_SESSION && currentScreen !== SCREEN_LIGHT && !loginOpen && config.setup_done !== 0;
+
+  feedBarEl.hidden = !show;
+  appEl.classList.toggle('has-feed-bar', show);
+  if (!show) {
+    return;
+  }
+  if (feedBarNodes === null) {
+    feedBarEl.textContent = '';
+    const dot = add(feedBarEl, el('span', 'feeding-dot feed-bar-dot'));
+    const text = add(feedBarEl, el('span', 'feed-bar-text', ''));
+    const timer = add(feedBarEl, el('span', 'feed-bar-timer', ''));
+    const resume = add(feedBarEl, el('span', 'feed-bar-resume', ''));
+
+    feedBarNodes = { dot: dot, text: text, timer: timer, resume: resume };
+  }
+  const paused = feedPaused();
+
+  feedBarEl.classList.toggle('paused', paused);
+  feedBarNodes.dot.classList.toggle('paused', paused);
+  feedBarNodes.text.textContent = paused
+    ? T('Feeding paused', 'Mamada em pausa', 'Toma en pausa', 'Tétée en pause', 'Stillen pausiert', 'Poppata in pausa')
+    : `${T('Feeding', 'A mamar', 'Mamando', 'Tétée', 'Stillen', 'Poppata')} · ${sideName(feedCurrentSide())}`;
+  feedBarNodes.timer.textContent = formatMmSs(feedTotalSeconds());
+  feedBarNodes.resume.textContent = T('Resume ›', 'Retomar ›', 'Reanudar ›', 'Reprendre ›', 'Weiter ›', 'Riprendi ›');
 }
 
 // Four tabs; the highlight slides over from the tab the user came from (ui_nav_add)
@@ -2450,6 +2495,9 @@ function navBuild(selected) {
     tab.addEventListener('click', navHandler(NAV_SCREENS[i]));
     maskIcon(tab, icons[i]);
     add(tab, el('span', '', labels[i]));
+    if (i === 0 && feedActive()) {
+      add(tab, el('span', 'nav-feed-dot'));
+    }
   }
 }
 
@@ -2532,6 +2580,7 @@ function go(screen) {
     }
   }
   // The night light has no loadScreen: the microphone comes above it here
+  feedBarUpdate();
   micFloatSync();
 }
 

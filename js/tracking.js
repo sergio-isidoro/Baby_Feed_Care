@@ -750,8 +750,10 @@ function openDatePicker(currentIso, maxIso, onPick) {
   render();
 }
 
-// Custom time picker respecting config.clock_12h (24H vs 12H AM/PM) everywhere
+// Custom time picker respecting config.clock_12h (24H vs 12H AM/PM) everywhere:
+// editable HH:MM inputs + smooth scroll-snap drum wheels + fine steppers + relative chips
 function openTimePicker(currentHHMM, onPick) {
+  const ITEM_H = 36;
   const nowParts = clockSplit(clockNow());
   const parsed = /^(\d{1,2}):(\d{2})/.exec(String(currentHHMM || ''));
   let hour = parsed ? clamp(Number(parsed[1]), 0, 23) : nowParts.hour;
@@ -760,75 +762,257 @@ function openTimePicker(currentHHMM, onPick) {
   const backdrop = add(document.body, el('div', 'cal-backdrop'));
   const pop = add(backdrop, el('div', 'cal-pop time-pop'));
 
-  const preview = label(pop, 'time-preview', '');
-  const steppers = add(pop, el('div', 'time-steppers'));
+  // ---- Editable header: HH : MM (+ AM/PM toggle in 12h mode)
+  const head = add(pop, el('div', 'time-edit-head'));
+  const hourInput = add(head, el('input', 'time-num-input'));
 
-  const hourCol = add(steppers, el('div', 'time-col'));
-  const hourUp = button(hourCol, 'soft round', '+', null);
-  const hourVal = label(hourCol, 'time-val', '');
-  const hourDown = button(hourCol, 'soft round', '−', null);
+  hourInput.type = 'text';
+  hourInput.inputMode = 'numeric';
+  hourInput.maxLength = 2;
+  hourInput.setAttribute('aria-label', T('Hour', 'Hora', 'Hora', 'Heure', 'Stunde', 'Ora'));
 
-  label(steppers, 'time-sep', ':');
+  add(head, el('span', 'time-sep', ':'));
 
-  const minCol = add(steppers, el('div', 'time-col'));
-  const minUp = button(minCol, 'soft round', '+', null);
-  const minVal = label(minCol, 'time-val', '');
-  const minDown = button(minCol, 'soft round', '−', null);
+  const minInput = add(head, el('input', 'time-num-input'));
+
+  minInput.type = 'text';
+  minInput.inputMode = 'numeric';
+  minInput.maxLength = 2;
+  minInput.setAttribute('aria-label', T('Minute', 'Minuto', 'Minuto', 'Minute', 'Minute', 'Minuto'));
 
   let amBtn = null;
   let pmBtn = null;
 
   if (is12) {
-    const ampm = add(steppers, el('div', 'segment time-ampm'));
+    const ampm = add(head, el('div', 'segment time-ampm'));
 
     amBtn = button(ampm, '', 'AM', function () {
       clickSound();
       if (hour >= 12) {
         hour -= 12;
-        paint();
+        paint(true);
       }
     });
     pmBtn = button(ampm, '', 'PM', function () {
       clickSound();
       if (hour < 12) {
         hour += 12;
-        paint();
+        paint(true);
       }
     });
   }
 
-  const quickRow = add(pop, el('div', 'time-quick'));
-  const quickBtns = {};
+  // ---- Dual scroll-snap drum wheels
+  const wheelsRow = add(pop, el('div', 'time-wheels'));
+  const hourValues = is12 ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : Array.from({ length: 24 }, function (_, i) { return i; });
+  const minValues = Array.from({ length: 60 }, function (_, i) { return i; });
 
-  for (const m of [0, 15, 30, 45]) {
-    quickBtns[m] = button(quickRow, 'soft', `:${pad2(m)}`, function () {
+  let syncing = false;
+  let syncReleaseTimer = 0;
+
+  function buildWheel(values, formatFn, onSelect) {
+    const col = add(wheelsRow, el('div', 'time-wheel-col'));
+    const upBtn = button(col, 'soft time-nudge', '▲', null);
+    const wrap = add(col, el('div', 'time-wheel-wrap'));
+
+    add(wrap, el('div', 'time-wheel-band'));
+    const scroller = add(wrap, el('div', 'time-wheel'));
+    const items = [];
+    let scrollTimer = 0;
+
+    values.forEach(function (val, idx) {
+      const btn = add(scroller, el('button', 'time-wheel-item', formatFn(val)));
+
+      btn.type = 'button';
+      btn.dataset.val = String(val);
+      btn.addEventListener('click', function () {
+        clickSound();
+        onSelect(val, true);
+      });
+      items.push(btn);
+    });
+
+    scroller.addEventListener('scroll', function () {
+      if (syncing) {
+        return;
+      }
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(function () {
+        const idx = clamp(Math.round(scroller.scrollTop / ITEM_H), 0, values.length - 1);
+
+        onSelect(values[idx], false);
+      }, 60);
+    }, { passive: true });
+
+    const downBtn = button(col, 'soft time-nudge', '▼', null);
+
+    return {
+      scroller: scroller,
+      items: items,
+      upBtn: upBtn,
+      downBtn: downBtn,
+      values: values,
+      setValue: function (val, smooth) {
+        const idx = values.indexOf(val);
+
+        if (idx < 0) {
+          return;
+        }
+        items.forEach(function (node, i) {
+          node.classList.toggle('active', i === idx);
+        });
+        const targetTop = idx * ITEM_H;
+
+        if (Math.abs(scroller.scrollTop - targetTop) > 1) {
+          syncing = true;
+          clearTimeout(syncReleaseTimer);
+          if (smooth && scroller.scrollTo) {
+            scroller.scrollTo({ top: targetTop, behavior: 'smooth' });
+          } else {
+            scroller.scrollTop = targetTop;
+          }
+          syncReleaseTimer = setTimeout(function () {
+            syncing = false;
+          }, smooth ? 260 : 80);
+        }
+      },
+    };
+  }
+
+  function applyHourValue(val) {
+    if (is12) {
+      const pm = hour >= 12;
+      const h12 = val % 12;
+
+      hour = pm ? h12 + 12 : h12;
+    } else {
+      hour = clamp(val, 0, 23);
+    }
+  }
+
+  const hourWheel = buildWheel(
+    hourValues,
+    function (v) { return is12 ? String(v) : pad2(v); },
+    function (v, smooth) {
+      applyHourValue(v);
+      paint(smooth);
+    }
+  );
+  add(wheelsRow, el('div', 'time-wheels-sep', ':'));
+  const minWheel = buildWheel(
+    minValues,
+    pad2,
+    function (v, smooth) {
+      minute = clamp(v, 0, 59);
+      paint(smooth);
+    }
+  );
+
+  // ---- Relative quick-shift chips (very handy for parents logging past feeds/diapers)
+  const quickRow = add(pop, el('div', 'time-quick'));
+  const shifts = [
+    [-60, '-1h'],
+    [-30, '-30m'],
+    [-15, '-15m'],
+    [-5, '-5m'],
+  ];
+
+  for (const [deltaMin, text] of shifts) {
+    button(quickRow, 'soft', text, function () {
       clickSound();
-      minute = m;
-      paint();
+      const total = (hour * 60 + minute + deltaMin + 1440) % 1440;
+
+      hour = Math.floor(total / 60);
+      minute = total % 60;
+      paint(true);
     });
   }
 
   const foot = add(pop, el('div', 'cal-foot'));
 
   function close() {
+    clearTimeout(syncReleaseTimer);
     backdrop.remove();
   }
 
-  function paint() {
-    preview.textContent = formatClock(hour, minute);
-    hourVal.textContent = is12 ? String(hour % 12 || 12) : pad2(hour);
-    minVal.textContent = pad2(minute);
+  function commitTypedInputs() {
+    const rawH = hourInput.value.replace(/\D/g, '');
+    const rawM = minInput.value.replace(/\D/g, '');
+
+    if (rawH !== '') {
+      const hNum = Number(rawH);
+
+      if (is12) {
+        const pm = hour >= 12;
+        const h12 = clamp(hNum, 1, 12) % 12;
+
+        hour = pm ? h12 + 12 : h12;
+      } else {
+        hour = clamp(hNum, 0, 23);
+      }
+    }
+    if (rawM !== '') {
+      minute = clamp(Number(rawM), 0, 59);
+    }
+  }
+
+  function paint(smooth) {
+    const dispHour = is12 ? (hour % 12 || 12) : hour;
+
+    if (document.activeElement !== hourInput) {
+      hourInput.value = is12 ? String(dispHour) : pad2(dispHour);
+    }
+    if (document.activeElement !== minInput) {
+      minInput.value = pad2(minute);
+    }
     if (amBtn && pmBtn) {
       amBtn.classList.toggle('on', hour < 12);
       pmBtn.classList.toggle('on', hour >= 12);
     }
-    for (const [m, btn] of Object.entries(quickBtns)) {
-      const active = Number(m) === minute;
-
-      btn.classList.toggle('primary', active);
-      btn.classList.toggle('soft', !active);
-    }
+    hourWheel.setValue(dispHour, Boolean(smooth));
+    minWheel.setValue(minute, Boolean(smooth));
   }
+
+  function wireNumericInput(inputEl, isHour) {
+    inputEl.addEventListener('focus', function () {
+      setTimeout(function () {
+        inputEl.select();
+      }, 0);
+    });
+    inputEl.addEventListener('input', function () {
+      inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 2);
+      if (inputEl.value.length === 2) {
+        const num = Number(inputEl.value);
+
+        if (isHour) {
+          applyHourValue(is12 ? clamp(num, 1, 12) : clamp(num, 0, 23));
+          hourWheel.setValue(is12 ? (hour % 12 || 12) : hour, true);
+          if (amBtn && pmBtn) {
+            amBtn.classList.toggle('on', hour < 12);
+            pmBtn.classList.toggle('on', hour >= 12);
+          }
+        } else {
+          minute = clamp(num, 0, 59);
+          minWheel.setValue(minute, true);
+        }
+      }
+    });
+    inputEl.addEventListener('blur', function () {
+      commitTypedInputs();
+      paint(true);
+    });
+    inputEl.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        commitTypedInputs();
+        paint(true);
+        inputEl.blur();
+      }
+    });
+  }
+
+  wireNumericInput(hourInput, true);
+  wireNumericInput(minInput, false);
 
   function stepHour(delta) {
     clickSound();
@@ -840,19 +1024,19 @@ function openTimePicker(currentHHMM, onPick) {
     } else {
       hour = (hour + 24 + delta) % 24;
     }
-    paint();
+    paint(true);
   }
 
   function stepMin(delta) {
     clickSound();
     minute = (minute + 60 + delta) % 60;
-    paint();
+    paint(true);
   }
 
-  holdRepeat(hourUp, function () { stepHour(1); });
-  holdRepeat(hourDown, function () { stepHour(-1); });
-  holdRepeat(minUp, function () { stepMin(1); });
-  holdRepeat(minDown, function () { stepMin(-1); });
+  holdRepeat(hourWheel.upBtn, function () { stepHour(-1); });
+  holdRepeat(hourWheel.downBtn, function () { stepHour(1); });
+  holdRepeat(minWheel.upBtn, function () { stepMin(-1); });
+  holdRepeat(minWheel.downBtn, function () { stepMin(1); });
 
   backdrop.addEventListener('click', function (event) {
     if (event.target === backdrop) {
@@ -865,7 +1049,9 @@ function openTimePicker(currentHHMM, onPick) {
 
     hour = cur.hour;
     minute = cur.minute;
-    paint();
+    hourInput.blur();
+    minInput.blur();
+    paint(true);
   });
   button(foot, 'soft', wordCancel(), function () {
     clickSound();
@@ -873,10 +1059,16 @@ function openTimePicker(currentHHMM, onPick) {
   });
   button(foot, 'primary', T(`OK`, `OK`, `OK`, `OK`, `OK`, `OK`), function () {
     clickSound();
+    commitTypedInputs();
     onPick(`${pad2(hour)}:${pad2(minute)}`);
     close();
   });
-  paint();
+
+  // Initial snap without animation
+  paint(false);
+  requestAnimationFrame(function () {
+    paint(false);
+  });
 }
 
 function inputField(parent, title, type, value, attributes) {
