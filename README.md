@@ -15,7 +15,7 @@ folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v14`) |
+| `index.html`, `sw.js` | App shell and offline/push service worker (`babycare-app-v15`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
 | `css/app.css`, `css/print.css` | UI styles and single-page A4 print stylesheet |
 | `js/manifest.js`, `js/art.js` | Dynamic PWA manifest and generated art/icons (`tools/gen_web_art.py`) |
@@ -86,7 +86,7 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 | | | |
 |:-:|:-:|:-:|
 | <img src="docs/screenshots/58-games-menu.jpg" width="230"><br>Games menu: 5 baby-themed games, 60 levels & 180 stars | <img src="docs/screenshots/59-game-catch.jpg" width="230"><br>Catch the Milk: wind sway, bottles, Vitamin D & magnets | <img src="docs/screenshots/60-game-memory.jpg" width="230"><br>Baby Memory: 3D flip pairs up to 30 cards + timed levels |
-| <img src="docs/screenshots/61-game-bubbles.jpg" width="230"><br>Bubble Giggles: multi-target bubbles & rainbow bonuses | <img src="docs/screenshots/65-game-sling.jpg" width="230"><br>Teddy Slingshot: vector plushies, toppling towers & wind | <img src="docs/screenshots/66-game-mario.jpg" width="230"><br>Super Baby Hop: parallax world, multi-touch & PC keys |
+| <img src="docs/screenshots/61-game-bubbles.jpg" width="230"><br>Bubble Giggles: multi-target bubbles & rainbow bonuses | <img src="docs/screenshots/65-game-sling.jpg" width="230"><br>Teddy Slingshot: crisp HiDPI plushies, toppling towers & wind | <img src="docs/screenshots/66-game-mario.jpg" width="230"><br>Super Baby Hop: crisp HiDPI vector world, multi-touch & PC keys |
 
 ### Statistics
 
@@ -192,15 +192,15 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 - **Games (5 games × 12 levels = 60 levels, 180 stars):** tap **Games** in Extras to play
   **Catch the Milk** (escalating speed + wind sway), **Baby Memory** (up to 15 pairs / 30 cards with
   countdown timers on levels 7–12), **Bubble Giggles** (up to 4 targets, shrinking fast bubbles,
-  rainbow bonuses), **Teddy Slingshot** (Angry-Birds-style drag-to-aim physics with custom vector
-  plushies, quilted/beveled/tufted blocks, toppling towers, ghost trail, shockwave ring, duck
-  afterimages, wind ribbons & moving shields, plus `Space`/`P`/`R` shortcuts), and **Super Baby Hop**
-  (Super-Mario-style parallax platformer with `?` surprise milk blocks, Vitamin D shield, coiled
-  crib springs, moving cloud platforms, grumpy clouds, toy spikes, finish castle & rainbow flag,
-  coyote time, jump buffer, variable jump height, unified thumb-slide **multi-touch** D-pad + jump on
-  phones, and button-free **`Space` + Arrow** keyboard controls on PC). Every game includes 1–3★
-  ratings, pause, Web Audio SFX, encouraging messages, and synced progress — verified solvable across
-  all 60 levels.
+  rainbow bonuses), **Teddy Slingshot** (Angry-Birds-style drag-to-aim physics with supersampled
+  HiDPI custom vector plushies, crisp outlined quilted/beveled/tufted blocks, toppling towers, ghost
+  trail, shockwave ring, duck afterimages, wind ribbons & moving shields, plus `Space`/`P`/`R`
+  shortcuts), and **Super Baby Hop** (Super-Mario-style supersampled HiDPI parallax platformer with
+  crisp vector stars/items, `?` surprise milk blocks, Vitamin D shield, coiled crib springs, moving
+  cloud platforms, grumpy clouds, toy spikes, finish castle & rainbow flag, coyote time, jump buffer,
+  variable jump height, unified thumb-slide **multi-touch** D-pad + jump on phones, and button-free
+  **`Space` + Arrow** keyboard controls on PC). Every game includes 1–3★ ratings, pause, Web Audio
+  SFX, encouraging messages, and synced progress — verified solvable across all 60 levels.
 - **Medals (62 across 11 categories):** dedicated **Medals** button in Extras (moved out of Statistics)
   with progress bar, category-tinted ribbons, numeric progress on locked medals, and tappable messages.
 - **Lullaby** (4 songs; floating notes, ‹ › arrows) and **Night light** (colour, brightness, rotating
