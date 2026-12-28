@@ -48,12 +48,13 @@ lan_ip() {
 
 copy_app() {
     [ -f "$SRC_DIR/index.html" ] || die "index.html not found in $SRC_DIR"
-    install -d -m 755 "$PREFIX" "$PREFIX/css" "$PREFIX/js" "$PREFIX/server" "$PREFIX/fonts"
+    install -d -m 755 "$PREFIX" "$PREFIX/css" "$PREFIX/js" "$PREFIX/icons" "$PREFIX/server" "$PREFIX/fonts"
     # Static web app files (no build step)
-    install -m 644 "$SRC_DIR/index.html" "$SRC_DIR/sw.js" "$PREFIX/"
+    install -m 644 "$SRC_DIR/index.html" "$SRC_DIR/sw.js" "$SRC_DIR/manifest.webmanifest" "$PREFIX/"
     install -m 644 "$SRC_DIR"/css/* "$PREFIX/css/"
     install -m 644 "$SRC_DIR"/js/* "$PREFIX/js/"
-    rm -rf "$PREFIX/icons" "$PREFIX/manifest.webmanifest"
+    install -m 644 "$SRC_DIR"/icons/* "$PREFIX/icons/"
+    rm -f "$PREFIX/js/manifest.js"
     install -m 644 "$SRC_DIR"/fonts/* "$PREFIX/fonts/"
     install -m 755 "$SRC_DIR/server/babycare_server.py" "$PREFIX/server/"
     install -m 644 "$SRC_DIR/server/accounts.py" "$SRC_DIR/server/certs.py" "$SRC_DIR/server/push.py" \

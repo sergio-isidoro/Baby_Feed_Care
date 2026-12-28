@@ -466,8 +466,50 @@ function fullscreenSwitchCb(event) {
   }
 }
 
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', function (event) {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (typeof currentScreen !== 'undefined' && currentScreen === SCREEN_SETTINGS) {
+    go(SCREEN_SETTINGS);
+  }
+});
+
+window.addEventListener('appinstalled', function () {
+  deferredInstallPrompt = null;
+  if (typeof currentScreen !== 'undefined' && currentScreen === SCREEN_SETTINGS) {
+    go(SCREEN_SETTINGS);
+  }
+});
+
+function installAppCb() {
+  if (!deferredInstallPrompt) {
+    return;
+  }
+  clickSound();
+  const promptEvent = deferredInstallPrompt;
+
+  deferredInstallPrompt = null;
+  promptEvent.prompt();
+  promptEvent.userChoice.catch(noop).then(function () {
+    if (typeof currentScreen !== 'undefined' && currentScreen === SCREEN_SETTINGS) {
+      go(SCREEN_SETTINGS);
+    }
+  });
+}
+
 // "Always fullscreen": iPhone Safari has no fullscreen for pages, only the home screen icon
 function addFullscreenRow(list) {
+  if (deferredInstallPrompt && !runningStandalone()) {
+    const control = addRow(list, T('Install app', 'Instalar app', 'Instalar app', 'Installer l\'app', 'App installieren', 'Installa app'));
+    const row = control.parentNode;
+
+    row.classList.add('with-note');
+    label(row.querySelector('.row-title'), 'small muted row-note', T('Run fullscreen without browser bars', 'Abrir em ecrã inteiro sem barras do browser', 'Abrir a pantalla completa sin barras', 'Ouvrir en plein écran sans barres', 'Vollbild ohne Browserleisten öffnen', 'Apri a schermo intero senza barre'));
+    button(control, 'primary small-btn', T('Install', 'Instalar', 'Instalar', 'Installer', 'Installieren', 'Installa'), installAppCb);
+  }
+
   if (isAppleTouch() && !fullscreenSupported()) {
     if (runningStandalone()) {
       return;
