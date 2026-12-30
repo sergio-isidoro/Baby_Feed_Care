@@ -1769,7 +1769,15 @@ function bedsideUpdate() {
 
     bedsideNext.textContent = T(`Next feed or bottle in ${text}`, `Próxima mamada ou biberão em ${text}`, `Próxima toma o biberón en ${text}`, `Prochaine tétée ou biberon dans ${text}`, `Nächstes Stillen oder Fläschchen in ${text}`, `Prossima poppata o biberon tra ${text}`);
   } else {
-    bedsideNext.textContent = T('Ready to feed', 'Pode mamar', 'Puede mamar', 'Peut téter', 'Kann gestillt werden', 'Può poppare');
+    const overdue = Math.max(0, -remaining);
+
+    if (overdue >= 60) {
+      const text = clockFormatDuration(overdue);
+
+      bedsideNext.textContent = T(`Milk time passed ${text} ago`, `Passou da hora do leite há ${text}`, `Pasó la hora de la leche hace ${text}`, `Heure du lait dépassée depuis ${text}`, `Milchzeit seit ${text} vorbei`, `Ora del latte passata da ${text}`);
+    } else {
+      bedsideNext.textContent = T('Ready to feed', 'Pode mamar', 'Puede mamar', 'Peut téter', 'Kann gestillt werden', 'Può poppare');
+    }
   }
 }
 

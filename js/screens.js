@@ -125,9 +125,19 @@ function homeTick() {
       refs.nextValue.textContent = clockFormatDuration(remaining);
       refs.ring.set(Math.floor(((interval - Math.min(remaining, interval)) * 1000) / interval));
     } else {
-      refs.nextLabel.textContent = T('Ready to feed', 'Pode mamar', 'Puede mamar', 'Peut téter', 'Kann gestillt werden', 'Può poppare');
-      refs.nextValue.className = 'body next-value';
-      refs.nextValue.textContent = T('any time now', 'a qualquer momento', 'en cualquier momento', 'à tout moment', 'jederzeit', 'in qualsiasi momento');
+      const overdue = Math.max(0, -remaining);
+
+      if (overdue >= 60) {
+        const passed = clockFormatDuration(overdue);
+
+        refs.nextLabel.textContent = T('Milk time passed', 'Passou da hora do leite', 'Pasó la hora de la leche', 'Heure du lait dépassée', 'Milchzeit überschritten', 'Ora del latte superata');
+        refs.nextValue.className = 'title next-value overdue center';
+        refs.nextValue.textContent = T(`${passed} ago`, `há ${passed}`, `hace ${passed}`, `depuis ${passed}`, `seit ${passed}`, `da ${passed}`);
+      } else {
+        refs.nextLabel.textContent = T('Ready to feed', 'Pode mamar', 'Puede mamar', 'Peut téter', 'Kann gestillt werden', 'Può poppare');
+        refs.nextValue.className = 'body next-value center';
+        refs.nextValue.textContent = T('any time now', 'a qualquer momento', 'en cualquier momento', 'à tout moment', 'jederzeit', 'in qualsiasi momento');
+      }
       refs.ring.set(1000);
       mood = MOOD_HUNGRY;
     }

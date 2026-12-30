@@ -2220,14 +2220,19 @@ function voiceInfoText() {
     const side = !wasBottle && state.last_side !== SIDE_NONE ? ` (${sideName(state.last_side)})` : '';
     const remaining = feedSecondsToNext();
     const next = remaining > 0 ? clockFormatDuration(remaining) : '';
+    const overdue = Math.max(0, -remaining);
+    const passed = overdue >= 60 ? clockFormatDuration(overdue) : '';
 
     if (wasBottle) {
       parts.push(T(`Last bottle ${ago} ago (${more.bottles[0].ml} ml)`, `Último biberão há ${ago} (${more.bottles[0].ml} ml)`, `Último biberón hace ${ago} (${more.bottles[0].ml} ml)`, `Dernier biberon il y a ${ago} (${more.bottles[0].ml} ml)`, `Letztes Fläschchen vor ${ago} (${more.bottles[0].ml} ml)`, `Ultimo biberon ${ago} fa (${more.bottles[0].ml} ml)`));
     } else {
       parts.push(T(`Last feed ended ${ago} ago${side}`, `A última mamada terminou há ${ago}${side}`, `La última toma terminó hace ${ago}${side}`, `Dernière tétée finie il y a ${ago}${side}`, `Letztes Stillen vor ${ago} beendet${side}`, `Ultima poppata finita ${ago} fa${side}`));
     }
-    parts.push(next !== '' ? T(`milk time in ${next}`, `Hora do Leite em ${next}`, `hora de la leche en ${next}`, `heure du lait dans ${next}`, `Milchzeit in ${next}`, `ora del latte tra ${next}`)
-      : T(`ready for milk`, `na Hora do Leite`, `hora de la leche`, `prêt pour le lait`, `bereit für Milch`, `ora del latte`));
+    parts.push(next !== ''
+      ? T(`milk time in ${next}`, `Hora do Leite em ${next}`, `hora de la leche en ${next}`, `heure du lait dans ${next}`, `Milchzeit in ${next}`, `ora del latte tra ${next}`)
+      : (passed !== ''
+        ? T(`milk time passed ${passed} ago`, `passou da hora do leite há ${passed}`, `pasó la hora de la leche hace ${passed}`, `heure du lait dépassée depuis ${passed}`, `Milchzeit seit ${passed} vorbei`, `ora del latte passata da ${passed}`)
+        : T(`ready for milk`, `na Hora do Leite`, `hora de la leche`, `prêt pour le lait`, `bereit für Milch`, `ora del latte`)));
   }
   if (state.nap_start !== 0) {
     const nap = clockFormatDuration(Math.max(0, now - state.nap_start));
