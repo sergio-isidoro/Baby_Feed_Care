@@ -1238,11 +1238,19 @@ function medalShortLabel(medal) {
   return `${medal.count} ${medalUnit(medal.kind)}${medal.kind === 'vitd' ? ' Vit. D' : (medal.kind === 'games' ? ` (${T('games', 'jogos', 'juegos', 'jeux', 'Spiele', 'giochi')})` : '')}`;
 }
 
+function visibleMedalGroups() {
+  return isDadOnly()
+    ? MEDAL_GROUPS.filter(function (group) {
+      return group.kind !== 'feeds' && group.kind !== 'pump';
+    })
+    : MEDAL_GROUPS;
+}
+
 // Every medal reached so far: [{ key, kind, count, ribbonA, ribbonB }]
 function medalsReached() {
   const list = [];
 
-  for (const group of MEDAL_GROUPS) {
+  for (const group of visibleMedalGroups()) {
     const current = medalCurrentValue(group.kind);
 
     for (const count of group.list) {

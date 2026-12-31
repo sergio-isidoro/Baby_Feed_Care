@@ -1106,7 +1106,7 @@ function showFeeds(summary, list) {
 
   chart(summary, SERIES_FEEDS);
 
-  const addRow = add(list, el('div', 'log-add-row'));
+  const addRow = add(list, el('div', 'log-add-row' + (dadMode ? ' single' : '')));
 
   if (!dadMode) {
     add(logRow(addRow, 'add', addRowCb), el('span', 'small', T('+  Add a feed', '+  Adicionar mamada', '+  Añadir toma', '+  Ajouter une tétée', '+  Stillen eintragen', '+  Aggiungi poppata')));
@@ -2795,7 +2795,8 @@ function statsMedals(root) {
   const reachedSet = new Set(reachedList.map(function (medal) {
     return medal.key;
   }));
-  const totalCount = MEDAL_GROUPS.reduce(function (sum, group) {
+  const medalGroups = visibleMedalGroups();
+  const totalCount = medalGroups.reduce(function (sum, group) {
     return sum + group.list.length;
   }, 0);
   const earnedCount = reachedList.length;
@@ -2822,7 +2823,7 @@ function statsMedals(root) {
 
   let delay = 50;
 
-  for (const group of MEDAL_GROUPS) {
+  for (const group of medalGroups) {
     const current = medalCurrentValue(group.kind);
     const groupEarned = group.list.filter(function (count) {
       return reachedSet.has(group.prefix + count);
@@ -2929,7 +2930,7 @@ pageRegister('medals', {
     return T(`Medals`, `Medalhas`, `Medallas`, `Médailles`, `Medaillen`, `Medaglie`);
   },
   note: function () {
-    const total = MEDAL_GROUPS.reduce(function (sum, group) {
+    const total = visibleMedalGroups().reduce(function (sum, group) {
       return sum + group.list.length;
     }, 0);
     const earned = medalsReached().length;

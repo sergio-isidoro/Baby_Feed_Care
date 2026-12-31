@@ -3546,6 +3546,10 @@ button.log-row:active {
   gap: 8px;
 }
 
+.log-add-row.single {
+  grid-template-columns: 1fr;
+}
+
 .log-add-row .log-row.add {
   padding: 6px 8px;
   text-align: center;

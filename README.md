@@ -15,7 +15,7 @@ and icons. Any static web server can serve this folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v26`) |
+| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v27`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
 | `css/app.css`, `css/print.css` | UI styles (incl. pure OLED black night & one-hand mode) and single-page A4 print stylesheet |
 | `js/art.js` | Generated art and icons (`tools/gen_web_art.py`) |

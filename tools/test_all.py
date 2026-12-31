@@ -507,7 +507,7 @@ def main():
         print(f'[PASS] 12. Doctor Report HTML + 1-page A4 PDF ({rep["size"]} bytes)')
 
         # 12b. Dad annual daily messages (default ON), wizard STEP_PARENT, single-dad mode & full revert
-        dad_res = ws.eval(phone_a, """
+        dad_res = ws.eval(phone_a, r"""
             (() => {
               // 1. Default dad_messages === 1 shows BOTH Mum and Dad daily cards on Home every day
               const dmDefault = config.dad_messages;
@@ -528,6 +528,12 @@ def main():
               const wizTxt = document.body.innerText;
               const hasParentStep = wizTxt.includes('Mum / Parents') && wizTxt.includes('Single Dad');
 
+              // Seed a pumping record to confirm reports still hide pumping & stock in dad_only mode
+              more.pump = more.pump || [];
+              const pumpAdded = { start: clockNow() - 7200, ml: 120, place: 'fridge', used: 0 };
+              more.pump.push(pumpAdded);
+              const pumpBefore = more.pump.length;
+
               // 3. Enable single male parenting mode (dad_only = 1)
               const historyBefore = history.length;
               config.dad_only = 1;
@@ -545,19 +551,58 @@ def main():
               go(SCREEN_HISTORY);
               const logDadTxt = document.body.innerText;
               const logNoAddFeed = !logDadTxt.includes('Add a feed');
+              const addRowEl = document.querySelector('.log-add-row');
+              const addRowSingle = Boolean(addRowEl && addRowEl.classList.contains('single'));
+              const addBtnEl = addRowEl ? addRowEl.querySelector('.log-row.add') : null;
+              const addBtnFullWidth = Boolean(addRowEl && addBtnEl && addBtnEl.getBoundingClientRect().width >= addRowEl.getBoundingClientRect().width * 0.9);
               pageId = 'stats';
               go(SCREEN_PAGE);
-              const statsDadTxt = document.body.innerText;
               const statsNoFeedsTab = !Array.from(document.querySelectorAll('.segment .btn')).some(b => b.textContent.trim() === 'Feeds');
               go(SCREEN_EXTRAS);
               const extrasNoMilk = !document.body.innerText.includes('Pumping and stock');
 
-              // 4. Revert to Mum (dad_only = 0) — restores everything & preserves history
+              // Doctor's Report HTML + 1-page A4 PDF in dad_only mode
+              const days = daysSinceBirth(14);
+              const rows = reportRows(days);
+              reportOpen();
+              const repHtml = document.querySelector('.report-page').innerText;
+              const repDadCols = document.querySelectorAll('.report-daily-table th').length;
+              document.querySelector('.report').remove();
+              const docPdfBytes = doctorReportPdf(days, rows);
+              const docPdfText = new TextDecoder('latin1').decode(docPdfBytes);
+              const docPdfPages = (docPdfText.match(/\/Type \/Page\b/g) || []).length;
+
+              // Full History PDFs + UI text in dad_only mode
+              const mainPdfText = new TextDecoder('latin1').decode(historyMainPdf(null));
+              const monthPdfText = new TextDecoder('latin1').decode(historyMonthPdf(1));
+              pageId = 'history';
+              go(SCREEN_PAGE);
+              const histUiText = document.body.innerText;
+
+              // 24h timeline hides Feeds filter chip in dad_only mode
+              pageId = 'timeline';
+              go(SCREEN_PAGE);
+              const tlHasFeedsChip = Array.from(document.querySelectorAll('.tl-chip')).some(c => c.textContent.trim() === 'Feeds');
+
+              // 4. Revert to Mum (dad_only = 0) — restores everything & preserves history/pump
               config.dad_only = 0;
               go(SCREEN_HOME);
               const revertedSides = document.querySelectorAll('.home-sides .btn.side').length;
               const revertedCards = document.querySelectorAll('.home-daily').length;
+              logTab = TAB_FEEDS;
+              go(SCREEN_HISTORY);
+              const revertedAddSingle = Boolean(document.querySelector('.log-add-row.single'));
+              reportOpen();
+              const revertedRepCols = document.querySelectorAll('.report-daily-table th').length;
+              document.querySelector('.report').remove();
               const historyAfter = history.length;
+              const pumpAfter = more.pump.length;
+              // Remove synthetic pump entry so test state stays clean
+              more.pump = more.pump.filter(p => p !== pumpAdded);
+
+              const badReportWords = ['Breastfeed', 'Breastfeeding', 'breastfeeds', 'Pumping', 'milk stock', 'Left / right', 'Burp', 'burps', 'Feeds/d', 'Min/d'];
+              const hasBad = (txt) => badReportWords.filter(w => txt.includes(w));
+
               return {
                 dmDefault,
                 bothCount: bothCards.length,
@@ -574,11 +619,24 @@ def main():
                 dadWelcomeTitle,
                 menuHidesBreast: !menuTxt.includes('Breastfeed') && !menuTxt.includes('Pumping'),
                 logNoAddFeed,
+                addRowSingle,
+                addBtnFullWidth,
                 statsNoFeedsTab,
                 extrasNoMilk,
+                repDadCols,
+                repHtmlHasCore: repHtml.includes('Bottles') && repHtml.includes('38.4 °C') && repHtml.includes('Paracetamol'),
+                repHtmlBad: hasBad(repHtml),
+                docPdfPages,
+                docPdfBad: hasBad(docPdfText),
+                mainPdfBad: hasBad(mainPdfText),
+                monthPdfBad: hasBad(monthPdfText),
+                histUiBad: ['pumping', 'stock', 'feeds'].filter(w => histUiText.toLowerCase().includes(w)),
+                tlHasFeedsChip,
                 revertedSides,
                 revertedCards,
-                historyPreserved: historyAfter === historyBefore && historyAfter > 0,
+                revertedAddSingle,
+                revertedRepCols,
+                historyPreserved: historyAfter === historyBefore && historyAfter > 0 && pumpAfter === pumpBefore,
               };
             })()
         """, False)
@@ -586,9 +644,13 @@ def main():
         assert dad_res['offCount'] == 1 and dad_res['offIsMum'] and dad_res['dadCount'] == 1, f'Daily card toggle failed: {dad_res}'
         assert dad_res['hasParentStep'] and dad_res['noSideBtns'] and dad_res['hasBottleBtn'] and dad_res['homeHasDadMsg'], f'Dad mode UI failed: {dad_res}'
         assert dad_res['feedBlocked'] and dad_res['dadWelcomeTitle'] == 'Congratulations, dad!', f'Dad guard/welcome failed: {dad_res}'
-        assert dad_res['menuHidesBreast'] and dad_res['logNoAddFeed'] and dad_res['statsNoFeedsTab'] and dad_res['extrasNoMilk'], f'Dad hiding failed: {dad_res}'
-        assert dad_res['revertedSides'] == 2 and dad_res['revertedCards'] == 2 and dad_res['historyPreserved'], f'Revert to Mum failed: {dad_res}'
-        print('[PASS] 12b. Both Mum & Dad daily cards (default ON), toggle off, STEP_PARENT wizard, single-dad mode & revert')
+        assert dad_res['menuHidesBreast'] and dad_res['logNoAddFeed'] and dad_res['addRowSingle'] and dad_res['addBtnFullWidth'], f'Dad log layout failed: {dad_res}'
+        assert dad_res['statsNoFeedsTab'] and dad_res['extrasNoMilk'] and not dad_res['tlHasFeedsChip'], f'Dad hiding failed: {dad_res}'
+        assert dad_res['repDadCols'] == 8 and dad_res['repHtmlHasCore'] and len(dad_res['repHtmlBad']) == 0, f'Dad report HTML failed: {dad_res}'
+        assert dad_res['docPdfPages'] == 1 and len(dad_res['docPdfBad']) == 0, f'Dad doctor PDF failed: {dad_res}'
+        assert len(dad_res['mainPdfBad']) == 0 and len(dad_res['monthPdfBad']) == 0 and len(dad_res['histUiBad']) == 0, f'Dad full history failed: {dad_res}'
+        assert dad_res['revertedSides'] == 2 and dad_res['revertedCards'] == 2 and not dad_res['revertedAddSingle'] and dad_res['revertedRepCols'] == 10 and dad_res['historyPreserved'], f'Revert to Mum failed: {dad_res}'
+        print('[PASS] 12b. Both Mum & Dad daily cards (default ON), toggle off, STEP_PARENT wizard, single-dad mode, centered button, clean reports & revert')
 
         # 13. Zero JS errors on both phones
         errors = []

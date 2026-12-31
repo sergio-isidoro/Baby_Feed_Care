@@ -6,7 +6,7 @@ let reportDays = 14;
 
 function reportRows(days) {
   return days.map(function (day) {
-    const feeds = history.filter(function (record) {
+    const feeds = isDadOnly() ? [] : history.filter(function (record) {
       return clockDayNumber(record.start) === day;
     });
     const dCounts = diaperCountsForDay(day);
@@ -198,6 +198,18 @@ function reportBottleDayText(row) {
 }
 
 function reportHeaders() {
+  if (isDadOnly()) {
+    return [
+      T(`Day`, `Dia`, `Día`, `Jour`, `Tag`, `Giorno`),
+      T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`),
+      T(`Sleep (min)`, `Sono (min)`, `Sueño (min)`, `Sommeil (min)`, `Schlaf (min)`, `Sonno (min)`),
+      T(`Wet`, `Xixi`, `Pis`, `Pipi`, `Nass`, `Pipì`),
+      T(`Dirty`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`),
+      T(`Poop colour`, `Cor do cocó`, `Color de la caca`, `Couleur des selles`, `Stuhlfarbe`, `Colore della cacca`),
+      T(`Mood`, `Disposição`, `Ánimo`, `Humeur`, `Befinden`, `Umore`),
+      T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`),
+    ];
+  }
   return [
     T(`Day`, `Dia`, `Día`, `Jour`, `Tag`, `Giorno`),
     T(`Breastfeeds`, `Mamadas`, `Tomas pecho`, `Tétées`, `Stillen`, `Poppate`),
@@ -214,39 +226,64 @@ function reportHeaders() {
 
 function reportCsvCb(rows) {
   return function () {
-    const csvDailyHeaders = [
-      T(`Day`, `Dia`, `Día`, `Jour`, `Tag`, `Giorno`),
-      T(`Total feedings`, `Total alimentações`, `Total tomas`, `Total repas`, `Mahlzeiten gesamt`, `Pasti totali`),
-      T(`Breastfeeds`, `Mamadas`, `Tomas pecho`, `Tétées`, `Stillen`, `Poppate`),
-      T(`Bottles (count)`, `Biberões (n.º)`, `Biberones (n.º)`, `Biberons (nb)`, `Fläschchen (Anz.)`, `Biberon (n.)`),
-      T(`Bottles (ml each)`, `Biberões (ml cada)`, `Biberones (ml cada)`, `Biberons (ml chacun)`, `Fläschchen (ml einzeln)`, `Biberon (ml ciascuno)`),
-      T(`Bottles (total ml)`, `Biberões (total ml)`, `Biberones (total ml)`, `Biberons (total ml)`, `Fläschchen (gesamt ml)`, `Biberon (totale ml)`),
-      T(`Min`, `Min`, `Min`, `Min`, `Min`, `Min`),
-      T(`Sleep (min)`, `Sono (min)`, `Sueño (min)`, `Sommeil (min)`, `Schlaf (min)`, `Sonno (min)`),
-      T(`Wet`, `Xixi`, `Pis`, `Pipi`, `Nass`, `Pipì`),
-      T(`Dirty`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`),
-      T(`Poop colour`, `Cor do cocó`, `Color de la caca`, `Couleur des selles`, `Stuhlfarbe`, `Colore della cacca`),
-      T(`Mood (count)`, `Disposição (n.º)`, `Ánimo (n.º)`, `Humeur (nb)`, `Befinden (Anz.)`, `Umore (n.)`),
-      T(`Mood (summary)`, `Disposição (resumo)`, `Ánimo (resumen)`, `Humeur (résumé)`, `Befinden (Übersicht)`, `Umore (riepilogo)`),
-      T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`),
-    ];
+    const dadMode = isDadOnly();
+    const csvDailyHeaders = dadMode
+      ? [
+        T(`Day`, `Dia`, `Día`, `Jour`, `Tag`, `Giorno`),
+        T(`Bottles (count)`, `Biberões (n.º)`, `Biberones (n.º)`, `Biberons (nb)`, `Fläschchen (Anz.)`, `Biberon (n.)`),
+        T(`Bottles (ml each)`, `Biberões (ml cada)`, `Biberones (ml cada)`, `Biberons (ml chacun)`, `Fläschchen (ml einzeln)`, `Biberon (ml ciascuno)`),
+        T(`Bottles (total ml)`, `Biberões (total ml)`, `Biberones (total ml)`, `Biberons (total ml)`, `Fläschchen (gesamt ml)`, `Biberon (totale ml)`),
+        T(`Sleep (min)`, `Sono (min)`, `Sueño (min)`, `Sommeil (min)`, `Schlaf (min)`, `Sonno (min)`),
+        T(`Wet`, `Xixi`, `Pis`, `Pipi`, `Nass`, `Pipì`),
+        T(`Dirty`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`),
+        T(`Poop colour`, `Cor do cocó`, `Color de la caca`, `Couleur des selles`, `Stuhlfarbe`, `Colore della cacca`),
+        T(`Mood (count)`, `Disposição (n.º)`, `Ánimo (n.º)`, `Humeur (nb)`, `Befinden (Anz.)`, `Umore (n.)`),
+        T(`Mood (summary)`, `Disposição (resumo)`, `Ánimo (resumen)`, `Humeur (résumé)`, `Befinden (Übersicht)`, `Umore (riepilogo)`),
+        T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`),
+      ]
+      : [
+        T(`Day`, `Dia`, `Día`, `Jour`, `Tag`, `Giorno`),
+        T(`Total feedings`, `Total alimentações`, `Total tomas`, `Total repas`, `Mahlzeiten gesamt`, `Pasti totali`),
+        T(`Breastfeeds`, `Mamadas`, `Tomas pecho`, `Tétées`, `Stillen`, `Poppate`),
+        T(`Bottles (count)`, `Biberões (n.º)`, `Biberones (n.º)`, `Biberons (nb)`, `Fläschchen (Anz.)`, `Biberon (n.)`),
+        T(`Bottles (ml each)`, `Biberões (ml cada)`, `Biberones (ml cada)`, `Biberons (ml chacun)`, `Fläschchen (ml einzeln)`, `Biberon (ml ciascuno)`),
+        T(`Bottles (total ml)`, `Biberões (total ml)`, `Biberones (total ml)`, `Biberons (total ml)`, `Fläschchen (gesamt ml)`, `Biberon (totale ml)`),
+        T(`Min`, `Min`, `Min`, `Min`, `Min`, `Min`),
+        T(`Sleep (min)`, `Sono (min)`, `Sueño (min)`, `Sommeil (min)`, `Schlaf (min)`, `Sonno (min)`),
+        T(`Wet`, `Xixi`, `Pis`, `Pipi`, `Nass`, `Pipì`),
+        T(`Dirty`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`),
+        T(`Poop colour`, `Cor do cocó`, `Color de la caca`, `Couleur des selles`, `Stuhlfarbe`, `Colore della cacca`),
+        T(`Mood (count)`, `Disposição (n.º)`, `Ánimo (n.º)`, `Humeur (nb)`, `Befinden (Anz.)`, `Umore (n.)`),
+        T(`Mood (summary)`, `Disposição (resumo)`, `Ánimo (resumen)`, `Humeur (résumé)`, `Befinden (Übersicht)`, `Umore (riepilogo)`),
+        T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`),
+      ];
     const lines = [csvDailyHeaders.join(';')];
 
     for (const row of rows) {
-      lines.push([dmy(row.day), row.feeds, row.breastFeeds, row.bottleCount, row.bottleCount ? reportBottleDayText(row) : '', row.bottles, row.minutes, row.sleep, row.wet, row.dirty, row.poop === null ? '' : poopColorName(row.poop), row.moodCount, row.moodText, row.vitd ? (row.vitdTime ? timeOf(row.vitdTime) : '✓') : ''].join(';'));
+      if (dadMode) {
+        lines.push([dmy(row.day), row.bottleCount, row.bottleCount ? reportBottleDayText(row) : '', row.bottles, row.sleep, row.wet, row.dirty, row.poop === null ? '' : poopColorName(row.poop), row.moodCount, row.moodText, row.vitd ? (row.vitdTime ? timeOf(row.vitdTime) : '✓') : ''].join(';'));
+      } else {
+        lines.push([dmy(row.day), row.feeds, row.breastFeeds, row.bottleCount, row.bottleCount ? reportBottleDayText(row) : '', row.bottles, row.minutes, row.sleep, row.wet, row.dirty, row.poop === null ? '' : poopColorName(row.poop), row.moodCount, row.moodText, row.vitd ? (row.vitdTime ? timeOf(row.vitdTime) : '✓') : ''].join(';'));
+      }
     }
     lines.push('');
-    lines.push([
-      T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
-      T(`Type`, `Tipo`, `Tipo`, `Type`, `Typ`, `Tipo`),
-      `${sideName(SIDE_LEFT)} (min)`,
-      `${sideName(SIDE_RIGHT)} (min)`,
-      'ml',
-      T(`Burp`, `Arroto`, `Eructo`, `Rot`, `Bäuerchen`, `Ruttino`),
-    ].join(';'));
+    lines.push((dadMode
+      ? [
+        T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
+        T(`Type`, `Tipo`, `Tipo`, `Type`, `Typ`, `Tipo`),
+        'ml',
+      ]
+      : [
+        T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
+        T(`Type`, `Tipo`, `Tipo`, `Type`, `Typ`, `Tipo`),
+        `${sideName(SIDE_LEFT)} (min)`,
+        `${sideName(SIDE_RIGHT)} (min)`,
+        'ml',
+        T(`Burp`, `Arroto`, `Eructo`, `Rot`, `Bäuerchen`, `Ruttino`),
+      ]).join(';'));
 
     const firstDay = rows[0].day;
-    const csvEntries = history.filter(function (item) {
+    const csvEntries = (dadMode ? [] : history.filter(function (item) {
       return clockDayNumber(item.start) >= firstDay;
     }).map(function (record) {
       return {
@@ -257,7 +294,7 @@ function reportCsvCb(rows) {
         ml: '',
         burp: record.burp ? 1 : 0,
       };
-    }).concat(moreList('bottles').filter(function (item) {
+    })).concat(moreList('bottles').filter(function (item) {
       return clockDayNumber(item.start) >= firstDay;
     }).map(function (record) {
       const kindText = record.kind === 'formula'
@@ -270,7 +307,11 @@ function reportCsvCb(rows) {
     });
 
     for (const entry of csvEntries) {
-      lines.push([`${dmyOf(entry.start)} ${timeOf(entry.start)}`, entry.type, entry.left, entry.right, entry.ml, entry.burp].join(';'));
+      if (dadMode) {
+        lines.push([`${dmyOf(entry.start)} ${timeOf(entry.start)}`, entry.type, entry.ml].join(';'));
+      } else {
+        lines.push([`${dmyOf(entry.start)} ${timeOf(entry.start)}`, entry.type, entry.left, entry.right, entry.ml, entry.burp].join(';'));
+      }
     }
 
     const csvDiapers = moreList('diapers').filter(function (item) {
@@ -454,6 +495,7 @@ function reportFileBase() {
 }
 
 function doctorReportPdf(days, rows) {
+  const dadMode = isDadOnly();
   const sum = function (key) {
     return rows.reduce(function (total, row) {
       return total + row[key];
@@ -476,11 +518,11 @@ function doctorReportPdf(days, rows) {
     return b.start - a.start;
   });
   const periodMoodSum = reportMoodSummary(periodMood);
-  const detailEntries = history.filter(function (item) {
+  const detailEntries = (dadMode ? [] : history.filter(function (item) {
     return clockDayNumber(item.start) >= firstDay;
   }).map(function (record) {
     return { start: record.start, kind: 'breast', record: record };
-  }).concat(moreList('bottles').filter(function (item) {
+  })).concat(moreList('bottles').filter(function (item) {
     return clockDayNumber(item.start) >= firstDay;
   }).map(function (record) {
     return { start: record.start, kind: 'bottle', record: record };
@@ -604,13 +646,19 @@ function doctorReportPdf(days, rows) {
     const bottleBreakdown = totalBottleCount > 0
       ? ` (${[totalBreastMl > 0 ? `${T(`Breast milk`, `Materno`, `Materna`, `Maternel`, `Muttermilch`, `Materno`)} ${totalBreastMl} ml` : '', totalFormulaMl > 0 ? `${T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)} ${totalFormulaMl} ml` : ''].filter(Boolean).join(' · ')}; ${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${Math.round(totalBottleMl / totalBottleCount)} ml/${T(`bottle`, `biberão`, `biberón`, `biberon`, `Fläschchen`, `biberon`)})`
       : '';
-    const sumRows = [
-      [T(`Total feedings`, `Total de alimentações`, `Total de tomas`, `Total des repas`, `Mahlzeiten gesamt`, `Pasti totali`), `${totalFeedings} (${totalBreast} ${T(`breastfeeds`, `mamadas`, `tomas pecho`, `tétées`, `Stillmahlzeiten`, `poppate`)} · ${totalBottleCount} ${T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`)}) · ${(totalFeedings / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}`],
-      [T(`Breastfeeding`, `Mamadas (peito)`, `Tomas al pecho`, `Allaitement`, `Stillen`, `Poppate al seno`), `${totalBreast} · ${(totalBreast / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} · ${Math.round(sum('minutes') / days.length)} min/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} (${sideName(SIDE_LEFT)} ${Math.round(sum('left') / days.length)} / ${sideName(SIDE_RIGHT)} ${Math.round(sum('right') / days.length)})`],
-      [T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`), `${totalBottleCount} · ${totalBottleMl} ml ${T(`total`, `total`, `total`, `total`, `gesamt`, `totale`)}${bottleBreakdown} · ${Math.round(totalBottleMl / days.length)} ml/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}`],
-      [T(`Sleep a day`, `Sono por dia`, `Sueño al día`, `Sommeil par jour`, `Schlaf pro Tag`, `Sonno al giorno`), clockFormatDuration(Math.round((sum('sleep') * 60) / days.length))],
-      [T(`Diapers a day (wet / dirty)`, `Fraldas por dia (xixi / cocó)`, `Pañales al día (pis / caca)`, `Couches par jour (pipi / selles)`, `Windeln pro Tag (nass / Stuhl)`, `Pannolini al giorno (pipì / cacca)`), `${(sum('wet') / days.length).toFixed(1)} / ${(sum('dirty') / days.length).toFixed(1)}`],
-    ];
+    const sumRows = dadMode
+      ? [
+        [T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`), `${totalBottleCount} · ${(totalBottleCount / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} · ${totalBottleMl} ml ${T(`total`, `total`, `total`, `total`, `gesamt`, `totale`)}${bottleBreakdown} · ${Math.round(totalBottleMl / days.length)} ml/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}`],
+        [T(`Sleep a day`, `Sono por dia`, `Sueño al día`, `Sommeil par jour`, `Schlaf pro Tag`, `Sonno al giorno`), clockFormatDuration(Math.round((sum('sleep') * 60) / days.length))],
+        [T(`Diapers a day (wet / dirty)`, `Fraldas por dia (xixi / cocó)`, `Pañales al día (pis / caca)`, `Couches par jour (pipi / selles)`, `Windeln pro Tag (nass / Stuhl)`, `Pannolini al giorno (pipì / cacca)`), `${(sum('wet') / days.length).toFixed(1)} / ${(sum('dirty') / days.length).toFixed(1)}`],
+      ]
+      : [
+        [T(`Total feedings`, `Total de alimentações`, `Total de tomas`, `Total des repas`, `Mahlzeiten gesamt`, `Pasti totali`), `${totalFeedings} (${totalBreast} ${T(`breastfeeds`, `mamadas`, `tomas pecho`, `tétées`, `Stillmahlzeiten`, `poppate`)} · ${totalBottleCount} ${T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`)}) · ${(totalFeedings / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}`],
+        [T(`Breastfeeding`, `Mamadas (peito)`, `Tomas al pecho`, `Allaitement`, `Stillen`, `Poppate al seno`), `${totalBreast} · ${(totalBreast / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} · ${Math.round(sum('minutes') / days.length)} min/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} (${sideName(SIDE_LEFT)} ${Math.round(sum('left') / days.length)} / ${sideName(SIDE_RIGHT)} ${Math.round(sum('right') / days.length)})`],
+        [T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`), `${totalBottleCount} · ${totalBottleMl} ml ${T(`total`, `total`, `total`, `total`, `gesamt`, `totale`)}${bottleBreakdown} · ${Math.round(totalBottleMl / days.length)} ml/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}`],
+        [T(`Sleep a day`, `Sono por dia`, `Sueño al día`, `Sommeil par jour`, `Schlaf pro Tag`, `Sonno al giorno`), clockFormatDuration(Math.round((sum('sleep') * 60) / days.length))],
+        [T(`Diapers a day (wet / dirty)`, `Fraldas por dia (xixi / cocó)`, `Pañales al día (pis / caca)`, `Couches par jour (pipi / selles)`, `Windeln pro Tag (nass / Stuhl)`, `Pannolini al giorno (pipì / cacca)`), `${(sum('wet') / days.length).toFixed(1)} / ${(sum('dirty') / days.length).toFixed(1)}`],
+      ];
 
     if (poops.text !== '') {
       sumRows.push([T(`Poop colour`, `Cor do cocó`, `Color de la caca`, `Couleur des selles`, `Stuhlfarbe`, `Colore della cacca`), poops.text + (poops.warnDays.length > 0 ? ` | ${T(`Doctor: `, `Pediatra: `, `Pediatra: `, `Pédiatre : `, `Arzt: `, `Pediatra: `)}${poops.warnDays.map(function (r) { return `${poopColorName(r.poop)} ${dmy(r.day)}`; }).join(', ')}` : '')]);
@@ -625,9 +673,25 @@ function doctorReportPdf(days, rows) {
     sumRows.push([T(`Vaccine visits marked done`, `Vacinas marcadas como feitas`, `Vacunas marcadas`, `Vaccins notés`, `Impftermine erledigt`, `Vaccini segnati`), `${done} / ${vaccines().filter(function (v) { return v.months <= ageMonths; }).length}`]);
     table(null, sumRows, [0.30, 0.70], ['', ''], bodySize);
 
-    // Day by day (10 columns balanced for portrait A4)
+    // Day by day (8 columns in single-dad mode, 10 otherwise, balanced for portrait A4)
     heading(T(`Day by day`, `Dia a dia`, `Día a día`, `Jour par jour`, `Tag für Tag`, `Giorno per giorno`));
     const dailyRows = rows.slice().reverse().map(function (row) {
+      const poopCell = row.poop === null ? '' : poopColorName(row.poop) + (poopWarn(row.poop, row.day) ? ' (!)' : '');
+      const moodCell = row.moodCount > 0 ? `${row.moodText}${row.moodWarn ? ' (!)' : ''}` : '';
+      const vitdCell = row.vitd ? (row.vitdTime ? `✓ ${timeOf(row.vitdTime)}` : '✓') : '';
+
+      if (dadMode) {
+        return [
+          dayName(row.day),
+          reportBottleDayText(row),
+          String(row.sleep),
+          String(row.wet),
+          String(row.dirty),
+          poopCell,
+          moodCell,
+          vitdCell,
+        ];
+      }
       return [
         dayName(row.day),
         String(row.breastFeeds),
@@ -636,34 +700,52 @@ function doctorReportPdf(days, rows) {
         String(row.sleep),
         String(row.wet),
         String(row.dirty),
-        row.poop === null ? '' : poopColorName(row.poop) + (poopWarn(row.poop, row.day) ? ' (!)' : ''),
-        row.moodCount > 0 ? `${row.moodText}${row.moodWarn ? ' (!)' : ''}` : '',
-        row.vitd ? (row.vitdTime ? `✓ ${timeOf(row.vitdTime)}` : '✓') : '',
+        poopCell,
+        moodCell,
+        vitdCell,
       ];
     });
 
-    dailyRows.push([
-      T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`),
-      String(totalBreast),
-      `${totalBottleCount} (${totalBottleMl} ml)`,
-      String(sum('minutes')),
-      String(sum('sleep')),
-      String(sum('wet')),
-      String(sum('dirty')),
-      '',
-      String(sum('moodCount')),
-      String(sum('vitd')),
-    ]);
-    table(reportHeaders(), dailyRows, [0.11, 0.065, 0.135, 0.06, 0.075, 0.05, 0.05, 0.16, 0.185, 0.11], ['', 'r', '', 'r', 'r', 'r', 'r', '', '', ''], Math.max(4.0, bodySize * 0.92));
+    if (dadMode) {
+      dailyRows.push([
+        T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`),
+        `${totalBottleCount} (${totalBottleMl} ml)`,
+        String(sum('sleep')),
+        String(sum('wet')),
+        String(sum('dirty')),
+        '',
+        String(sum('moodCount')),
+        String(sum('vitd')),
+      ]);
+      table(reportHeaders(), dailyRows, [0.13, 0.17, 0.095, 0.06, 0.06, 0.175, 0.20, 0.11], ['', '', 'r', 'r', 'r', '', '', ''], Math.max(4.0, bodySize * 0.92));
+    } else {
+      dailyRows.push([
+        T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`),
+        String(totalBreast),
+        `${totalBottleCount} (${totalBottleMl} ml)`,
+        String(sum('minutes')),
+        String(sum('sleep')),
+        String(sum('wet')),
+        String(sum('dirty')),
+        '',
+        String(sum('moodCount')),
+        String(sum('vitd')),
+      ]);
+      table(reportHeaders(), dailyRows, [0.11, 0.065, 0.135, 0.06, 0.075, 0.05, 0.05, 0.16, 0.185, 0.11], ['', 'r', '', 'r', 'r', 'r', 'r', '', '', ''], Math.max(4.0, bodySize * 0.92));
+    }
 
-    // Feedings detail
+    // Feedings / bottles detail
     if (detailEntries.length > 0) {
-      heading(T(`Feedings detail (breastfeeds & bottles)`, `Detalhe de mamadas e biberões`, `Detalle de tomas y biberones`, `Détail des tétées et biberons`, `Details zu Stillen & Fläschchen`, `Dettaglio poppate e biberon`));
+      heading(dadMode
+        ? T(`Bottles detail`, `Detalhe de biberões`, `Detalle de biberones`, `Détail des biberons`, `Fläschchen-Details`, `Dettaglio biberon`)
+        : T(`Feedings detail (breastfeeds & bottles)`, `Detalhe de mamadas e biberões`, `Detalle de tomas y biberones`, `Détail des tétées et biberons`, `Details zu Stillen & Fläschchen`, `Dettaglio poppate e biberon`));
       table([
         T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
         T(`Type`, `Tipo`, `Tipo`, `Type`, `Typ`, `Tipo`),
         T(`Details`, `Detalhe`, `Detalle`, `Détail`, `Details`, `Dettaglio`),
-        T(`Amount / Time`, `Quantidade / Tempo`, `Cantidad / Tiempo`, `Quantité / Durée`, `Menge / Dauer`, `Quantità / Durata`),
+        dadMode
+          ? T(`Amount`, `Quantidade`, `Cantidad`, `Quantité`, `Menge`, `Quantità`)
+          : T(`Amount / Time`, `Quantidade / Tempo`, `Cantidad / Tiempo`, `Quantité / Durée`, `Menge / Dauer`, `Quantità / Durata`),
       ], detailEntries.map(function (entry) {
         if (entry.kind === 'bottle') {
           const b = entry.record;
@@ -857,6 +939,7 @@ function reportOpen() {
     layer.remove();
   });
 
+  const dadMode = isDadOnly();
   const growth = moreList('growth')[0];
   const done = vaccines().filter(vaccineDone).length;
   const ageMonths = Math.max(0, Math.floor(ageMonthsAt(clockNow())));
@@ -865,16 +948,18 @@ function reportOpen() {
   html += `<div>${T(`Born`, `Nascimento`, `Nacimiento`, `Naissance`, `Geboren`, `Nascita`)}: ${dmy(babyBornDay())} · ${escapeHtml(clockFormatAge(config.birth_year, config.birth_month, config.birth_day))}</div>`;
   html += `<div>${T(`Period`, `Período`, `Periodo`, `Période`, `Zeitraum`, `Periodo`)}: ${dmy(days[0])} → ${dmy(days[days.length - 1])} (${days.length} ${wordDay(days.length)})</div>`;
   html += `<h2>${T(`Summary`, `Resumo`, `Resumen`, `Résumé`, `Zusammenfassung`, `Riepilogo`)}</h2><table>`;
-  html += `<tr><td>${T(`Total feedings`, `Total de alimentações`, `Total de tomas`, `Total des repas`, `Mahlzeiten gesamt`, `Pasti totali`)}</td><td><b>${totalFeedings}</b> (${totalBreast} ${T(`breastfeeds`, `mamadas`, `tomas pecho`, `tétées`, `Stillmahlzeiten`, `poppate`)} · ${totalBottleCount} ${T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`)}) · ${(totalFeedings / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}</td></tr>`;
-  if (!(isDadOnly() && totalBreast === 0)) {
-    html += `<tr><td>${T(`Breastfeeding`, `Mamadas (peito)`, `Tomas al pecho`, `Allaitement`, `Stillen`, `Poppate al seno`)}</td><td><b>${totalBreast}</b> · ${(totalBreast / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} · ${Math.round(sum('minutes') / days.length)} min/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} (${escapeHtml(sideName(SIDE_LEFT))} ${Math.round(sum('left') / days.length)} / ${escapeHtml(sideName(SIDE_RIGHT))} ${Math.round(sum('right') / days.length)})</td></tr>`;
-  }
 
   const bottleBreakdown = totalBottleCount > 0
     ? ` (${[totalBreastMl > 0 ? `${T(`Breast milk`, `Materno`, `Materna`, `Maternel`, `Muttermilch`, `Materno`)} ${totalBreastMl} ml` : '', totalFormulaMl > 0 ? `${T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)} ${totalFormulaMl} ml` : ''].filter(Boolean).join(' · ')}; ${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${Math.round(totalBottleMl / totalBottleCount)} ml/${T(`bottle`, `biberão`, `biberón`, `biberon`, `Fläschchen`, `biberon`)})`
     : '';
 
-  html += `<tr><td>${T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`)}</td><td><b>${totalBottleCount}</b> · <b>${totalBottleMl} ml ${T(`total`, `total`, `total`, `total`, `gesamt`, `totale`)}</b>${escapeHtml(bottleBreakdown)} · ${Math.round(totalBottleMl / days.length)} ml/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}</td></tr>`;
+  if (dadMode) {
+    html += `<tr><td>${T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`)}</td><td><b>${totalBottleCount}</b> · ${(totalBottleCount / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} · <b>${totalBottleMl} ml ${T(`total`, `total`, `total`, `total`, `gesamt`, `totale`)}</b>${escapeHtml(bottleBreakdown)} · ${Math.round(totalBottleMl / days.length)} ml/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}</td></tr>`;
+  } else {
+    html += `<tr><td>${T(`Total feedings`, `Total de alimentações`, `Total de tomas`, `Total des repas`, `Mahlzeiten gesamt`, `Pasti totali`)}</td><td><b>${totalFeedings}</b> (${totalBreast} ${T(`breastfeeds`, `mamadas`, `tomas pecho`, `tétées`, `Stillmahlzeiten`, `poppate`)} · ${totalBottleCount} ${T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`)}) · ${(totalFeedings / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}</td></tr>`;
+    html += `<tr><td>${T(`Breastfeeding`, `Mamadas (peito)`, `Tomas al pecho`, `Allaitement`, `Stillen`, `Poppate al seno`)}</td><td><b>${totalBreast}</b> · ${(totalBreast / days.length).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} · ${Math.round(sum('minutes') / days.length)} min/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} (${escapeHtml(sideName(SIDE_LEFT))} ${Math.round(sum('left') / days.length)} / ${escapeHtml(sideName(SIDE_RIGHT))} ${Math.round(sum('right') / days.length)})</td></tr>`;
+    html += `<tr><td>${T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`)}</td><td><b>${totalBottleCount}</b> · <b>${totalBottleMl} ml ${T(`total`, `total`, `total`, `total`, `gesamt`, `totale`)}</b>${escapeHtml(bottleBreakdown)} · ${Math.round(totalBottleMl / days.length)} ml/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}</td></tr>`;
+  }
   html += `<tr><td>${T(`Sleep a day`, `Sono por dia`, `Sueño al día`, `Sommeil par jour`, `Schlaf pro Tag`, `Sonno al giorno`)}</td><td>${clockFormatDuration(Math.round((sum('sleep') * 60) / days.length))}</td></tr>`;
   html += `<tr><td>${T(`Diapers a day (wet / dirty)`, `Fraldas por dia (xixi / cocó)`, `Pañales al día (pis / caca)`, `Couches par jour (pipi / selles)`, `Windeln pro Tag (nass / Stuhl)`, `Pannolini al giorno (pipì / cacca)`)}</td><td>${(sum('wet') / days.length).toFixed(1)} / ${(sum('dirty') / days.length).toFixed(1)}</td></tr>`;
 
@@ -907,25 +992,38 @@ function reportOpen() {
     return vaccine.months <= ageMonths;
   }).length}</td></tr></table>`;
 
-  html += `<h2>${T(`Day by day`, `Dia a dia`, `Día a día`, `Jour par jour`, `Tag für Tag`, `Giorno per giorno`)}</h2><div class="table-scroll"><table class="report-daily-table"><colgroup><col style="width:11%"><col style="width:6.5%"><col style="width:13.5%"><col style="width:6%"><col style="width:7.5%"><col style="width:5%"><col style="width:5%"><col style="width:16%"><col style="width:18.5%"><col style="width:11%"></colgroup><tr>${reportHeaders().map(function (head) {
+  const colgroupHtml = dadMode
+    ? '<colgroup><col style="width:13%"><col style="width:17%"><col style="width:9.5%"><col style="width:6%"><col style="width:6%"><col style="width:17.5%"><col style="width:20%"><col style="width:11%"></colgroup>'
+    : '<colgroup><col style="width:11%"><col style="width:6.5%"><col style="width:13.5%"><col style="width:6%"><col style="width:7.5%"><col style="width:5%"><col style="width:5%"><col style="width:16%"><col style="width:18.5%"><col style="width:11%"></colgroup>';
+
+  html += `<h2>${T(`Day by day`, `Dia a dia`, `Día a día`, `Jour par jour`, `Tag für Tag`, `Giorno per giorno`)}</h2><div class="table-scroll"><table class="report-daily-table">${colgroupHtml}<tr>${reportHeaders().map(function (head) {
     return `<th>${escapeHtml(head)}</th>`;
   }).join('')}</tr>`;
   for (const row of rows.slice().reverse()) {
     const moodCell = row.moodCount > 0
       ? (row.moodWarn ? `<b>${escapeHtml(row.moodText)}</b>` : escapeHtml(row.moodText))
       : '';
+    const vitdCell = row.vitd ? (row.vitdTime ? `✓ ${escapeHtml(timeOf(row.vitdTime))}` : '✓') : '';
 
-    html += `<tr><td>${escapeHtml(dayName(row.day))}</td><td>${row.breastFeeds}</td><td>${escapeHtml(reportBottleDayText(row))}</td><td>${row.minutes}</td><td>${row.sleep}</td><td>${row.wet}</td><td>${row.dirty}</td><td>${reportPoopCell(row)}</td><td>${moodCell}</td><td>${row.vitd ? (row.vitdTime ? `✓ ${escapeHtml(timeOf(row.vitdTime))}` : '✓') : ''}</td></tr>`;
+    if (dadMode) {
+      html += `<tr><td>${escapeHtml(dayName(row.day))}</td><td>${escapeHtml(reportBottleDayText(row))}</td><td>${row.sleep}</td><td>${row.wet}</td><td>${row.dirty}</td><td>${reportPoopCell(row)}</td><td>${moodCell}</td><td>${vitdCell}</td></tr>`;
+    } else {
+      html += `<tr><td>${escapeHtml(dayName(row.day))}</td><td>${row.breastFeeds}</td><td>${escapeHtml(reportBottleDayText(row))}</td><td>${row.minutes}</td><td>${row.sleep}</td><td>${row.wet}</td><td>${row.dirty}</td><td>${reportPoopCell(row)}</td><td>${moodCell}</td><td>${vitdCell}</td></tr>`;
+    }
   }
-  html += `<tr class="report-total-row"><td>${T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`)}</td><td>${totalBreast}</td><td>${totalBottleCount} (${totalBottleMl} ml)</td><td>${sum('minutes')}</td><td>${sum('sleep')}</td><td>${sum('wet')}</td><td>${sum('dirty')}</td><td></td><td>${sum('moodCount')}</td><td>${sum('vitd')}</td></tr>`;
+  if (dadMode) {
+    html += `<tr class="report-total-row"><td>${T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`)}</td><td>${totalBottleCount} (${totalBottleMl} ml)</td><td>${sum('sleep')}</td><td>${sum('wet')}</td><td>${sum('dirty')}</td><td></td><td>${sum('moodCount')}</td><td>${sum('vitd')}</td></tr>`;
+  } else {
+    html += `<tr class="report-total-row"><td>${T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`)}</td><td>${totalBreast}</td><td>${totalBottleCount} (${totalBottleMl} ml)</td><td>${sum('minutes')}</td><td>${sum('sleep')}</td><td>${sum('wet')}</td><td>${sum('dirty')}</td><td></td><td>${sum('moodCount')}</td><td>${sum('vitd')}</td></tr>`;
+  }
   html += '</table></div>';
 
-  // Detailed chronological list of every breastfeed and bottle in the period
-  const detailEntries = history.filter(function (item) {
+  // Detailed chronological list of every breastfeed and bottle in the period (bottles only in single-dad mode)
+  const detailEntries = (dadMode ? [] : history.filter(function (item) {
     return clockDayNumber(item.start) >= firstDay;
   }).map(function (record) {
     return { start: record.start, kind: 'breast', record: record };
-  }).concat(moreList('bottles').filter(function (item) {
+  })).concat(moreList('bottles').filter(function (item) {
     return clockDayNumber(item.start) >= firstDay;
   }).map(function (record) {
     return { start: record.start, kind: 'bottle', record: record };
@@ -934,11 +1032,15 @@ function reportOpen() {
   });
 
   if (detailEntries.length > 0) {
-    html += `<h2>${T(`Feedings detail (breastfeeds & bottles)`, `Detalhe de mamadas e biberões`, `Detalle de tomas y biberones`, `Détail des tétées et biberons`, `Details zu Stillen & Fläschchen`, `Dettaglio poppate e biberon`)}</h2><div class="table-scroll"><table><tr>`;
+    html += `<h2>${dadMode
+      ? T(`Bottles detail`, `Detalhe de biberões`, `Detalle de biberones`, `Détail des biberons`, `Fläschchen-Details`, `Dettaglio biberon`)
+      : T(`Feedings detail (breastfeeds & bottles)`, `Detalhe de mamadas e biberões`, `Detalle de tomas y biberones`, `Détail des tétées et biberons`, `Details zu Stillen & Fläschchen`, `Dettaglio poppate e biberon`)}</h2><div class="table-scroll"><table><tr>`;
     html += `<th>${escapeHtml(T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`))}</th>`;
     html += `<th>${escapeHtml(T(`Type`, `Tipo`, `Tipo`, `Type`, `Typ`, `Tipo`))}</th>`;
     html += `<th>${escapeHtml(T(`Details`, `Detalhe`, `Detalle`, `Détail`, `Details`, `Dettaglio`))}</th>`;
-    html += `<th>${escapeHtml(T(`Amount / Time`, `Quantidade / Tempo`, `Cantidad / Tiempo`, `Quantité / Durée`, `Menge / Dauer`, `Quantità / Durata`))}</th></tr>`;
+    html += `<th>${escapeHtml(dadMode
+      ? T(`Amount`, `Quantidade`, `Cantidad`, `Quantité`, `Menge`, `Quantità`)
+      : T(`Amount / Time`, `Quantidade / Tempo`, `Cantidad / Tiempo`, `Quantité / Durée`, `Menge / Dauer`, `Quantità / Durata`))}</th></tr>`;
 
     for (const entry of detailEntries) {
       if (entry.kind === 'bottle') {
@@ -959,7 +1061,11 @@ function reportOpen() {
         html += `<tr><td>${escapeHtml(formatWhen(r.start))}</td><td><span class="report-badge breast">${escapeHtml(T(`Breastfeed`, `Mamada`, `Toma pecho`, `Tétée`, `Stillen`, `Poppata`))}</span></td><td>${escapeHtml(`${sideName(SIDE_LEFT)} ${lMin} min · ${sideName(SIDE_RIGHT)} ${rMin} min${burpTag}`)}</td><td><b>${totMin} min</b></td></tr>`;
       }
     }
-    html += `<tr class="report-total-row"><td colspan="2">${escapeHtml(T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`))}</td><td>${totalBreast} ${escapeHtml(T(`breastfeeds`, `mamadas`, `tomas pecho`, `tétées`, `Stillmahlzeiten`, `poppate`))} · ${totalBottleCount} ${escapeHtml(T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`))}</td><td>${sum('minutes')} min · ${totalBottleMl} ml</td></tr>`;
+    if (dadMode) {
+      html += `<tr class="report-total-row"><td colspan="2">${escapeHtml(T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`))}</td><td>${totalBottleCount} ${escapeHtml(T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`))}</td><td>${totalBottleMl} ml</td></tr>`;
+    } else {
+      html += `<tr class="report-total-row"><td colspan="2">${escapeHtml(T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`))}</td><td>${totalBreast} ${escapeHtml(T(`breastfeeds`, `mamadas`, `tomas pecho`, `tétées`, `Stillmahlzeiten`, `poppate`))} · ${totalBottleCount} ${escapeHtml(T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`))}</td><td>${sum('minutes')} min · ${totalBottleMl} ml</td></tr>`;
+    }
     html += '</table></div>';
   }
 
@@ -1724,17 +1830,18 @@ function historyMainPdf(face) {
     allDaysList.push(d);
   }
 
+  const dadMode = isDadOnly();
   const allRows = reportRows(allDaysList);
-  const feeds = inDays(history, range.first, range.last);
+  const feeds = dadMode ? [] : inDays(history, range.first, range.last);
   const allNaps = inDays(naps, range.first, range.last);
   const bottles = inDays(moreList('bottles'), range.first, range.last);
-  const pumped = inDays(moreList('pump'), range.first, range.last);
+  const pumped = dadMode ? [] : inDays(moreList('pump'), range.first, range.last);
   const detailDiapers = inDays(moreList('diapers'), range.first, range.last);
   const allMood = inDays(moreList('mood'), range.first, range.last);
   const dayRecords = days.filter(function (record) {
     return record.day >= range.first && record.day <= range.last;
   });
-  const stock = stockList();
+  const stock = dadMode ? [] : stockList();
   const stockFridge = stock.filter(function (item) {
     return item.place === 'fridge' || item.place === 'thawed';
   });
@@ -1811,21 +1918,31 @@ function historyMainPdf(face) {
   const poopsSum = reportPoopSummary(allRows);
   const peeSum = reportPeeSummary(detailDiapers);
   const moodSum = reportMoodSummary(allMood);
-  const summary = [
-    [T(`Feedings logged`, `Alimentações registadas`, `Tomas registradas`, `Repas notés`, `Mahlzeiten gesamt`, `Pasti registrati`), `${totalFeeds} (${feeds.length} ${T(`breastfeeds`, `mamadas`, `pecho`, `tétées`, `Stillen`, `poppate`)} · ${bottles.length} ${T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`)}) · ${(totalFeeds / daysCount).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}`],
-    [T(`Breastfeeding time`, `Tempo ao peito`, `Tiempo al pecho`, `Temps au sein`, `Stillzeit`, `Tempo al seno`), `${clockFormatDuration(feedSeconds)} · ${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${feeds.length ? clockFormatDuration(Math.round(feedSeconds / feeds.length)) : '-'} · ${T(`burps`, `arrotos`, `eructos`, `rots`, `Bäuerchen`, `ruttini`)} ${burpsCount}/${feeds.length}`],
-    [T(`Left / right`, `Esquerda / direita`, `Izquierdo / derecho`, `Gauche / droite`, `Links / rechts`, `Sinistro / destro`), feedSeconds ? `${Math.round((leftSeconds * 100) / feedSeconds)}% (${minutes(leftSeconds)} min) / ${Math.round((rightSeconds * 100) / feedSeconds)}% (${minutes(rightSeconds)} min)` : '-'],
-    [T(`Bottles, in all`, `Biberões, no total`, `Biberones, en total`, `Biberons, au total`, `Fläschchen gesamt`, `Biberon in totale`), bottles.length > 0 ? `${bottles.length} · ${totalBottleMl} ml (${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${Math.round(totalBottleMl / bottles.length)} ml) · ${T(`Breast milk`, `Materno`, `Materna`, `Maternel`, `Muttermilch`, `Materno`)} ${bottleBreastMl} ml · ${T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)} ${bottleFormulaMl} ml` : '0 · 0 ml'],
-    [T(`Pumping & stock`, `Extrações e stock`, `Extracciones y reserva`, `Tirages et réserve`, `Abpumpen & Vorrat`, `Estrazioni e scorta`), `${pumped.length} ${T(`sessions`, `extrações`, `extracciones`, `tirages`, `Sitzungen`, `sessioni`)} · ${sumBy(pumped, function (r) {
-      return r.ml;
-    })} ml | ${T(`Stock`, `Stock`, `Reserva`, `Réserve`, `Vorrat`, `Scorta`)}: ${fridgeMl + freezerMl} ml (${T(`Fridge`, `Frig.`, `Nevera`, `Frigo`, `Kühls.`, `Frigo`)} ${fridgeMl} ml/${stockFridge.length} · ${T(`Freezer`, `Cong.`, `Cong.`, `Cong.`, `Gefr.`, `Freezer`)} ${freezerMl} ml/${stockFreezer.length})`],
+  const bottleKindParts = [
+    bottleBreastMl > 0 ? `${T(`Breast milk`, `Materno`, `Materna`, `Maternel`, `Muttermilch`, `Materno`)} ${bottleBreastMl} ml` : '',
+    bottleFormulaMl > 0 ? `${T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)} ${bottleFormulaMl} ml` : '',
+  ].filter(Boolean);
+  const bottleKindBit = bottleKindParts.length ? ` · ${bottleKindParts.join(' · ')}` : '';
+  const summary = (dadMode
+    ? [
+      [T(`Bottles, in all`, `Biberões, no total`, `Biberones, en total`, `Biberons, au total`, `Fläschchen gesamt`, `Biberon in totale`), bottles.length > 0 ? `${bottles.length} (${(bottles.length / daysCount).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}) · ${totalBottleMl} ml (${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${Math.round(totalBottleMl / bottles.length)} ml)${bottleKindBit}` : '0 · 0 ml'],
+    ]
+    : [
+      [T(`Feedings logged`, `Alimentações registadas`, `Tomas registradas`, `Repas notés`, `Mahlzeiten gesamt`, `Pasti registrati`), `${totalFeeds} (${feeds.length} ${T(`breastfeeds`, `mamadas`, `pecho`, `tétées`, `Stillen`, `poppate`)} · ${bottles.length} ${T(`bottles`, `biberões`, `biberones`, `biberons`, `Fläschchen`, `biberon`)}) · ${(totalFeeds / daysCount).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}`],
+      [T(`Breastfeeding time`, `Tempo ao peito`, `Tiempo al pecho`, `Temps au sein`, `Stillzeit`, `Tempo al seno`), `${clockFormatDuration(feedSeconds)} · ${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${feeds.length ? clockFormatDuration(Math.round(feedSeconds / feeds.length)) : '-'} · ${T(`burps`, `arrotos`, `eructos`, `rots`, `Bäuerchen`, `ruttini`)} ${burpsCount}/${feeds.length}`],
+      [T(`Left / right`, `Esquerda / direita`, `Izquierdo / derecho`, `Gauche / droite`, `Links / rechts`, `Sinistro / destro`), feedSeconds ? `${Math.round((leftSeconds * 100) / feedSeconds)}% (${minutes(leftSeconds)} min) / ${Math.round((rightSeconds * 100) / feedSeconds)}% (${minutes(rightSeconds)} min)` : '-'],
+      [T(`Bottles, in all`, `Biberões, no total`, `Biberones, en total`, `Biberons, au total`, `Fläschchen gesamt`, `Biberon in totale`), bottles.length > 0 ? `${bottles.length} · ${totalBottleMl} ml (${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${Math.round(totalBottleMl / bottles.length)} ml)${bottleKindBit}` : '0 · 0 ml'],
+      [T(`Pumping & stock`, `Extrações e stock`, `Extracciones y reserva`, `Tirages et réserve`, `Abpumpen & Vorrat`, `Estrazioni e scorta`), `${pumped.length} ${T(`sessions`, `extrações`, `extracciones`, `tirages`, `Sitzungen`, `sessioni`)} · ${sumBy(pumped, function (r) {
+        return r.ml;
+      })} ml | ${T(`Stock`, `Stock`, `Reserva`, `Réserve`, `Vorrat`, `Scorta`)}: ${fridgeMl + freezerMl} ml (${T(`Fridge`, `Frig.`, `Nevera`, `Frigo`, `Kühls.`, `Frigo`)} ${fridgeMl} ml/${stockFridge.length} · ${T(`Freezer`, `Cong.`, `Cong.`, `Cong.`, `Gefr.`, `Freezer`)} ${freezerMl} ml/${stockFreezer.length})`],
+    ]).concat([
     [T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`), `${allNaps.length} ${T(`naps`, `sestas`, `siestas`, `siestes`, `Schläfchen`, `nanne`)} · ${clockFormatDuration(totalSleepSec)} total · ${clockFormatDuration(Math.round(totalSleepSec / daysCount))}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)} · ${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${allNaps.length ? clockFormatDuration(Math.round(totalSleepSec / allNaps.length)) : '-'} · ${T(`max`, `máx.`, `máx.`, `max`, `max.`, `max`)} ${longestNapSec ? clockFormatDuration(longestNapSec) : '-'}`],
     [T(`Diapers (wet / dirty)`, `Fraldas (xixi / cocó)`, `Pañales (pis / caca)`, `Couches (pipi / selles)`, `Windeln (nass / Stuhl)`, `Pannolini (pipì / cacca)`), `${totalWet} / ${totalDirty} (${(totalWet / daysCount).toFixed(1)} / ${(totalDirty / daysCount).toFixed(1)}/${T(`day`, `dia`, `día`, `j`, `Tag`, `g`)}) · ${detailDiapers.length} ${T(`detailed`, `detalhadas`, `detallados`, `détaillées`, `detailliert`, `dettagliati`)}`],
     [T(`Poop & pee colours`, `Cores do cocó e xixi`, `Colores caca y pis`, `Couleurs selles/pipi`, `Stuhl- & Urinfarben`, `Colori cacca e pipì`), `${[poopsSum.text ? `${T(`Poop`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`)}: ${poopsSum.text}` : '', peeSum.text ? `${T(`Pee`, `Xixi`, `Pis`, `Pipi`, `Pipi`, `Pipì`)}: ${peeSum.text}` : ''].filter(Boolean).join(' | ') || '-'}`],
     [T(`Mood & symptoms`, `Disposição e sintomas`, `Ánimo y síntomas`, `Humeur et symptômes`, `Befinden & Symptome`, `Umore e sintomi`), allMood.length > 0 ? `${allMood.length} · ${[moodSum.text, moodSum.intensityText].filter(Boolean).join(' | ')}` : '0'],
     [T(`Vitamin D & vaccines`, `Vitamina D e vacinas`, `Vitamina D y vacunas`, `Vitamine D et vaccins`, `Vitamin D & Impfungen`, `Vitamina D e vaccini`), `${T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`)}: ${vitdDays}/${daysCount} ${T(`days`, `dias`, `días`, `jours`, `Tage`, `giorni`)} (${Math.round((vitdDays * 100) / daysCount)}%) · ${T(`Vaccines`, `Vacinas`, `Vacunas`, `Vaccins`, `Impfungen`, `Vaccini`)}: ${vacDone}/${vacDue}`],
     [T(`Diary`, `Diário`, `Diario`, `Journal`, `Tagebuch`, `Diario`), `${diaryAll.length} ${T(`moments`, `momentos`, `momentos`, `moments`, `Momente`, `momenti`)} · ${photoCount} ${T(`photos`, `fotos`, `fotos`, `photos`, `Fotos`, `foto`)}`],
-  ];
+  ]);
 
   report.table(null, summary, [0.32, 0.68], ['', '']);
   if (poopsSum.warnDays.length > 0 || peeSum.warnDates.length > 0) {
@@ -1847,7 +1964,7 @@ function historyMainPdf(face) {
   if (medals.length) {
     report.para(`${T(`Medals`, `Medalhas`, `Medallas`, `Médailles`, `Medaillen`, `Medaglie`)}: ${medals.join(', ')}`, 9.5, '#8a3a5c', true);
   }
-  if (history.length >= HISTORY_LENGTH) {
+  if (!dadMode && history.length >= HISTORY_LENGTH) {
     report.para(T(`Feeds older than the last ${HISTORY_LENGTH} are no longer kept.`, `As mamadas anteriores às últimas ${HISTORY_LENGTH} já não estão guardadas.`, `Las tomas anteriores a las últimas ${HISTORY_LENGTH} ya no se guardan.`, `Les tétées avant les ${HISTORY_LENGTH} dernières ne sont plus gardées.`, `Ältere Mahlzeiten als die letzten ${HISTORY_LENGTH} sind nicht mehr gespeichert.`, `Le poppate prima delle ultime ${HISTORY_LENGTH} non sono più salvate.`), 8, '#888888');
   }
 
@@ -1860,7 +1977,7 @@ function historyMainPdf(face) {
     const month = lifeMonth(k);
     const last = Math.min(month.last, range.last);
     const count = last - month.first + 1;
-    const monthFeeds = inDays(history, month.first, last);
+    const monthFeeds = dadMode ? [] : inDays(history, month.first, last);
     const monthBottles = inDays(moreList('bottles'), month.first, last);
     const monthMood = inDays(moreList('mood'), month.first, last);
     let monthVitdCount = 0;
@@ -1877,37 +1994,68 @@ function historyMainPdf(face) {
       monthDirtyCount += dCounts.dirty;
     }
 
-    monthRows.push([
-      ordinalMonth(k),
-      `${dmy(month.first)} - ${dmy(last)}`,
-      ((monthFeeds.length + monthBottles.length) / count).toFixed(1),
-      String(Math.round(sumBy(monthBottles, function (record) {
-        return record.ml;
-      }) / count)),
-      String(minutes(sumBy(monthFeeds, function (record) {
-        return record.left + record.right;
-      }) / count)),
-      clockFormatDuration(Math.round(sumBy(inDays(naps, month.first, last), function (record) {
-        return record.seconds;
-      }) / count)),
-      (monthWetCount / count).toFixed(1),
-      (monthDirtyCount / count).toFixed(1),
-      String(monthMood.length),
-      `${monthVitdCount}/${count}`,
-    ]);
+    const botMlDay = String(Math.round(sumBy(monthBottles, function (record) {
+      return record.ml;
+    }) / count));
+    const sleepDay = clockFormatDuration(Math.round(sumBy(inDays(naps, month.first, last), function (record) {
+      return record.seconds;
+    }) / count));
+
+    if (dadMode) {
+      monthRows.push([
+        ordinalMonth(k),
+        `${dmy(month.first)} - ${dmy(last)}`,
+        (monthBottles.length / count).toFixed(1),
+        botMlDay,
+        sleepDay,
+        (monthWetCount / count).toFixed(1),
+        (monthDirtyCount / count).toFixed(1),
+        String(monthMood.length),
+        `${monthVitdCount}/${count}`,
+      ]);
+    } else {
+      monthRows.push([
+        ordinalMonth(k),
+        `${dmy(month.first)} - ${dmy(last)}`,
+        ((monthFeeds.length + monthBottles.length) / count).toFixed(1),
+        botMlDay,
+        String(minutes(sumBy(monthFeeds, function (record) {
+          return record.left + record.right;
+        }) / count)),
+        sleepDay,
+        (monthWetCount / count).toFixed(1),
+        (monthDirtyCount / count).toFixed(1),
+        String(monthMood.length),
+        `${monthVitdCount}/${count}`,
+      ]);
+    }
   }
-  report.table([
-    T(`Month`, `Mês`, `Mes`, `Mois`, `Monat`, `Mese`),
-    T(`Days`, `Dias`, `Días`, `Jours`, `Tage`, `Giorni`),
-    T(`Feeds/d`, `Mam./d`, `Tom./d`, `Tét./j`, `Mahl./T`, `Pop./g`),
-    T(`Bot. ml/d`, `Bib. ml/d`, `Bib. ml/d`, `Bib. ml/j`, `Fl. ml/T`, `Bib. ml/g`),
-    T(`Min/d`, `Min/d`, `Min/d`, `Min/j`, `Min/T`, `Min/g`),
-    T(`Sleep/d`, `Sono/d`, `Sueño/d`, `Som./j`, `Schl./T`, `Son./g`),
-    T(`Wet/d`, `Xixi/d`, `Pis/d`, `Pipi/j`, `Nass/T`, `Pipì/g`),
-    T(`Dirty/d`, `Cocó/d`, `Caca/d`, `Sel./j`, `St./T`, `Cac./g`),
-    T(`Mood`, `Disp.`, `Ánimo`, `Hum.`, `Bef.`, `Um.`),
-    T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`),
-  ], monthRows, [0.09, 0.21, 0.085, 0.095, 0.08, 0.105, 0.075, 0.075, 0.085, 0.10], ['', '', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']);
+  if (dadMode) {
+    report.table([
+      T(`Month`, `Mês`, `Mes`, `Mois`, `Monat`, `Mese`),
+      T(`Days`, `Dias`, `Días`, `Jours`, `Tage`, `Giorni`),
+      T(`Bot./d`, `Bib./d`, `Bib./d`, `Bib./j`, `Fl./T`, `Bib./g`),
+      T(`Bot. ml/d`, `Bib. ml/d`, `Bib. ml/d`, `Bib. ml/j`, `Fl. ml/T`, `Bib. ml/g`),
+      T(`Sleep/d`, `Sono/d`, `Sueño/d`, `Som./j`, `Schl./T`, `Son./g`),
+      T(`Wet/d`, `Xixi/d`, `Pis/d`, `Pipi/j`, `Nass/T`, `Pipì/g`),
+      T(`Dirty/d`, `Cocó/d`, `Caca/d`, `Sel./j`, `St./T`, `Cac./g`),
+      T(`Mood`, `Disp.`, `Ánimo`, `Hum.`, `Bef.`, `Um.`),
+      T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`),
+    ], monthRows, [0.10, 0.22, 0.09, 0.105, 0.115, 0.08, 0.08, 0.095, 0.115], ['', '', 'r', 'r', 'r', 'r', 'r', 'r', 'r']);
+  } else {
+    report.table([
+      T(`Month`, `Mês`, `Mes`, `Mois`, `Monat`, `Mese`),
+      T(`Days`, `Dias`, `Días`, `Jours`, `Tage`, `Giorni`),
+      T(`Feeds/d`, `Mam./d`, `Tom./d`, `Tét./j`, `Mahl./T`, `Pop./g`),
+      T(`Bot. ml/d`, `Bib. ml/d`, `Bib. ml/d`, `Bib. ml/j`, `Fl. ml/T`, `Bib. ml/g`),
+      T(`Min/d`, `Min/d`, `Min/d`, `Min/j`, `Min/T`, `Min/g`),
+      T(`Sleep/d`, `Sono/d`, `Sueño/d`, `Som./j`, `Schl./T`, `Son./g`),
+      T(`Wet/d`, `Xixi/d`, `Pis/d`, `Pipi/j`, `Nass/T`, `Pipì/g`),
+      T(`Dirty/d`, `Cocó/d`, `Caca/d`, `Sel./j`, `St./T`, `Cac./g`),
+      T(`Mood`, `Disp.`, `Ánimo`, `Hum.`, `Bef.`, `Um.`),
+      T(`Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`, `Vit. D`),
+    ], monthRows, [0.09, 0.21, 0.085, 0.095, 0.08, 0.105, 0.075, 0.075, 0.085, 0.10], ['', '', 'r', 'r', 'r', 'r', 'r', 'r', 'r', 'r']);
+  }
 
   // Growth
   const growth = moreList('growth').slice().reverse();
@@ -1951,7 +2099,7 @@ function historyMainPdf(face) {
   report.para(vaccineNames(), 7.5, '#888888');
 
   // Current Milk Stock
-  if (stock.length > 0) {
+  if (!dadMode && stock.length > 0) {
     report.heading(`${T(`Current milk stock`, `Stock atual de leite`, `Reserva actual de leche`, `Réserve actuelle de lait`, `Aktueller Milchvorrat`, `Scorta attuale di latte`)} (${fridgeMl + freezerMl} ml)`);
     report.table([
       T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Zeit`, `Data e ora`),
@@ -2098,13 +2246,14 @@ function historyMonthPdf(k) {
     dayList.push(day);
   }
 
+  const dadMode = isDadOnly();
   const rows = reportRows(dayList);
-  const feeds = inDays(history, month.first, last).slice().reverse();
+  const feeds = dadMode ? [] : inDays(history, month.first, last).slice().reverse();
   const bottles = inDays(moreList('bottles'), month.first, last).slice().reverse();
   const monthNaps = inDays(naps, month.first, last).slice().reverse();
   const monthDiapers = inDays(moreList('diapers'), month.first, last).slice().reverse();
   const monthMood = inDays(moreList('mood'), month.first, last).slice().reverse();
-  const pumped = inDays(moreList('pump'), month.first, last).slice().reverse();
+  const pumped = dadMode ? [] : inDays(moreList('pump'), month.first, last).slice().reverse();
   const monthGrowth = inDays(moreList('growth'), month.first, last).slice().reverse();
   const monthVaccines = vaccines().filter(function (vaccine) {
     const done = vaccineDone(vaccine);
@@ -2150,33 +2299,60 @@ function historyMonthPdf(k) {
 
   // Month summary
   report.heading(T(`Month summary`, `Resumo do mês`, `Resumen del mes`, `Résumé du mois`, `Monatsübersicht`, `Riepilogo del mese`));
-  report.table(null, [
-    [T(`Breastfeeds`, `Mamadas`, `Tomas pecho`, `Tétées`, `Stillen`, `Poppate`), `${feeds.length} · ${clockFormatDuration(monthFeedSec)} (${T('L', 'E', 'I', 'G', 'L', 'S')} ${minutes(monthLeftSec)} / ${T('R', 'D', 'D', 'D', 'R', 'D')} ${minutes(monthRightSec)} min) · ${T(`burps`, `arrotos`, `eructos`, `rots`, `Bäuerchen`, `ruttini`)} ${monthBurps}/${feeds.length}`],
-    [T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`), `${bottles.length} · ${monthBottleMl} ml (${T(`Breast milk`, `Materno`, `Materna`, `Maternel`, `Muttermilch`, `Materno`)} ${monthBreastMl} ml · ${T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)} ${monthFormulaMl} ml)`],
-    [T(`Pumping`, `Extrações`, `Extracciones`, `Tirages`, `Abpumpen`, `Estrazioni`), `${pumped.length} · ${sumBy(pumped, function (r) {
+  const monthBottleKindParts = [
+    monthBreastMl > 0 ? `${T(`Breast milk`, `Materno`, `Materna`, `Maternel`, `Muttermilch`, `Materno`)} ${monthBreastMl} ml` : '',
+    monthFormulaMl > 0 ? `${T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)} ${monthFormulaMl} ml` : '',
+  ].filter(Boolean);
+  const monthBottleText = `${bottles.length} · ${monthBottleMl} ml${monthBottleKindParts.length ? ` (${monthBottleKindParts.join(' · ')})` : ''}`;
+  const monthSumRows = [];
+
+  if (!dadMode) {
+    monthSumRows.push([T(`Breastfeeds`, `Mamadas`, `Tomas pecho`, `Tétées`, `Stillen`, `Poppate`), `${feeds.length} · ${clockFormatDuration(monthFeedSec)} (${T('L', 'E', 'I', 'G', 'L', 'S')} ${minutes(monthLeftSec)} / ${T('R', 'D', 'D', 'D', 'R', 'D')} ${minutes(monthRightSec)} min) · ${T(`burps`, `arrotos`, `eructos`, `rots`, `Bäuerchen`, `ruttini`)} ${monthBurps}/${feeds.length}`]);
+  }
+  monthSumRows.push([T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`), monthBottleText]);
+  if (!dadMode) {
+    monthSumRows.push([T(`Pumping`, `Extrações`, `Extracciones`, `Tirages`, `Abpumpen`, `Estrazioni`), `${pumped.length} · ${sumBy(pumped, function (r) {
       return r.ml;
-    })} ml`],
+    })} ml`]);
+  }
+  monthSumRows.push(
     [T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`), `${monthNaps.length} ${T(`naps`, `sestas`, `siestas`, `siestes`, `Schläfchen`, `nanne`)} · ${clockFormatDuration(monthNapSec)} · ${T(`avg`, `média`, `media`, `moy.`, `Ø`, `media`)} ${monthNaps.length ? clockFormatDuration(Math.round(monthNapSec / monthNaps.length)) : '-'}`],
     [T(`Diapers`, `Fraldas`, `Pañales`, `Couches`, `Windeln`, `Pannolini`), `${T(`Wet`, `Xixi`, `Pis`, `Pipi`, `Nass`, `Pipì`)} ${monthWet} · ${T(`Dirty`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`)} ${monthDirty}${monthPoops.text ? ` | ${monthPoops.text}` : ''}${monthPee.text ? ` | ${T(`Pee`, `Xixi`, `Pis`, `Pipi`, `Pipi`, `Pipì`)}: ${monthPee.text}` : ''}`],
     [T(`Mood & symptoms`, `Disposição e sintomas`, `Ánimo y síntomas`, `Humeur et symptômes`, `Befinden & Symptome`, `Umore e sintomi`), monthMood.length ? `${monthMood.length} · ${[monthMoodSum.text, monthMoodSum.intensityText].filter(Boolean).join(' | ')}` : '0'],
-    [T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`), `${monthVitd} / ${dayList.length} ${T(`days`, `dias`, `días`, `jours`, `Tage`, `giorni`)}`],
-  ], [0.28, 0.72], ['', '']);
+    [T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`), `${monthVitd} / ${dayList.length} ${T(`days`, `dias`, `días`, `jours`, `Tage`, `giorni`)}`]
+  );
+  report.table(null, monthSumRows, [0.28, 0.72], ['', '']);
 
   report.heading(T(`Day by day`, `Dia a dia`, `Día a día`, `Jour par jour`, `Tag für Tag`, `Giorno per giorno`));
-  report.table(reportHeaders(), rows.map(function (row) {
-    return [
-      dmy(row.day),
-      row.breastFeeds,
-      reportBottleDayText(row),
-      row.minutes,
-      row.sleep,
-      row.wet,
-      row.dirty,
-      row.poop === null ? '' : poopColorName(row.poop) + (poopWarn(row.poop, row.day) ? ' (!)' : ''),
-      row.moodCount > 0 ? `${row.moodText}${row.moodWarn ? ' (!)' : ''}` : '',
-      row.vitd ? 'v' : '',
-    ];
-  }), [0.11, 0.07, 0.15, 0.06, 0.08, 0.055, 0.055, 0.16, 0.19, 0.07], ['', 'r', '', 'r', 'r', 'r', 'r', '', '', '']);
+  if (dadMode) {
+    report.table(reportHeaders(), rows.map(function (row) {
+      return [
+        dmy(row.day),
+        reportBottleDayText(row),
+        row.sleep,
+        row.wet,
+        row.dirty,
+        row.poop === null ? '' : poopColorName(row.poop) + (poopWarn(row.poop, row.day) ? ' (!)' : ''),
+        row.moodCount > 0 ? `${row.moodText}${row.moodWarn ? ' (!)' : ''}` : '',
+        row.vitd ? 'v' : '',
+      ];
+    }), [0.13, 0.17, 0.095, 0.065, 0.065, 0.175, 0.21, 0.09], ['', '', 'r', 'r', 'r', '', '', '']);
+  } else {
+    report.table(reportHeaders(), rows.map(function (row) {
+      return [
+        dmy(row.day),
+        row.breastFeeds,
+        reportBottleDayText(row),
+        row.minutes,
+        row.sleep,
+        row.wet,
+        row.dirty,
+        row.poop === null ? '' : poopColorName(row.poop) + (poopWarn(row.poop, row.day) ? ' (!)' : ''),
+        row.moodCount > 0 ? `${row.moodText}${row.moodWarn ? ' (!)' : ''}` : '',
+        row.vitd ? 'v' : '',
+      ];
+    }), [0.11, 0.07, 0.15, 0.06, 0.08, 0.055, 0.055, 0.16, 0.19, 0.07], ['', 'r', '', 'r', 'r', 'r', 'r', '', '', '']);
+  }
 
   const allMonthFeeds = feeds.map(function (record) {
     return { start: record.start, bottle: null, record: record };
@@ -2186,32 +2362,55 @@ function historyMonthPdf(k) {
     return a.start - b.start;
   });
 
-  report.heading(`${T(`Every feed & bottle`, `Todas as mamadas e biberões`, `Todas las tomas y biberones`, `Toutes les tétées et biberons`, `Alle Mahlzeiten & Fläschchen`, `Tutte le poppate e biberon`)} (${allMonthFeeds.length})`);
-  if (allMonthFeeds.length === 0) {
-    report.para(T(`No feeds logged this month.`, `Sem mamadas registadas neste mês.`, `Sin tomas registradas este mes.`, `Aucune tétée notée ce mois-ci.`, `Keine Mahlzeiten in diesem Monat.`, `Nessuna poppata registrata questo mese.`), 10, '#888888');
-  } else {
-    report.table([
-      T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`),
-      T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`),
-      T(`Type`, `Tipo`, `Tipo`, `Type`, `Typ`, `Tipo`),
-      T(`Details`, `Detalhe`, `Detalle`, `Détail`, `Details`, `Dettaglio`),
-      T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`),
-      T(`Burp`, `Arroto`, `Eructo`, `Rot`, `Bäuerchen`, `Ruttino`),
-    ], allMonthFeeds.map(function (item) {
-      if (item.bottle !== null) {
+  if (dadMode) {
+    report.heading(`${T(`Every bottle`, `Todos os biberões`, `Todos los biberones`, `Tous les biberons`, `Alle Fläschchen`, `Tutti i biberon`)} (${allMonthFeeds.length})`);
+    if (allMonthFeeds.length === 0) {
+      report.para(T(`No bottles logged this month.`, `Sem biberões registados neste mês.`, `Sin biberones registrados este mes.`, `Aucun biberon noté ce mois-ci.`, `Keine Fläschchen in diesem Monat.`, `Nessun biberon registrato questo mese.`), 10, '#888888');
+    } else {
+      report.table([
+        T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`),
+        T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`),
+        T(`Type`, `Tipo`, `Tipo`, `Type`, `Typ`, `Tipo`),
+        T(`Details`, `Detalhe`, `Detalle`, `Détail`, `Details`, `Dettaglio`),
+        T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`),
+      ], allMonthFeeds.map(function (item) {
         const b = item.bottle;
         const labelText = (b.kind === 'formula'
           ? T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)
           : T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`))
           + (b.vitd ? ' · Vit. D' : '');
 
-        return [dmyOf(b.start), timeOf(b.start), T(`Bottle`, `Biberão`, `Biberón`, `Biberon`, `Fläschchen`, `Biberon`), labelText, `${b.ml} ml`, ''];
-      }
-      const record = item.record;
-      const ended = record.endedRight ? sideName(SIDE_RIGHT) : sideName(SIDE_LEFT);
+        return [dmyOf(b.start), timeOf(b.start), T(`Bottle`, `Biberão`, `Biberón`, `Biberon`, `Fläschchen`, `Biberon`), labelText, `${b.ml} ml`];
+      }), [0.15, 0.12, 0.17, 0.38, 0.18], ['', '', '', '', 'r']);
+    }
+  } else {
+    report.heading(`${T(`Every feed & bottle`, `Todas as mamadas e biberões`, `Todas las tomas y biberones`, `Toutes les tétées et biberons`, `Alle Mahlzeiten & Fläschchen`, `Tutte le poppate e biberon`)} (${allMonthFeeds.length})`);
+    if (allMonthFeeds.length === 0) {
+      report.para(T(`No feeds logged this month.`, `Sem mamadas registadas neste mês.`, `Sin tomas registradas este mes.`, `Aucune tétée notée ce mois-ci.`, `Keine Mahlzeiten in diesem Monat.`, `Nessuna poppata registrata questo mese.`), 10, '#888888');
+    } else {
+      report.table([
+        T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`),
+        T(`Time`, `Hora`, `Hora`, `Heure`, `Uhrzeit`, `Ora`),
+        T(`Type`, `Tipo`, `Tipo`, `Type`, `Typ`, `Tipo`),
+        T(`Details`, `Detalhe`, `Detalle`, `Détail`, `Details`, `Dettaglio`),
+        T(`Total`, `Total`, `Total`, `Total`, `Gesamt`, `Totale`),
+        T(`Burp`, `Arroto`, `Eructo`, `Rot`, `Bäuerchen`, `Ruttino`),
+      ], allMonthFeeds.map(function (item) {
+        if (item.bottle !== null) {
+          const b = item.bottle;
+          const labelText = (b.kind === 'formula'
+            ? T(`Formula`, `Fórmula`, `Fórmula`, `Lait inf.`, `Pre`, `Artificiale`)
+            : T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`))
+            + (b.vitd ? ' · Vit. D' : '');
 
-      return [dmyOf(record.start), timeOf(record.start), T(`Breastfeed`, `Mamada`, `Toma pecho`, `Tétée`, `Stillen`, `Poppata`), `${T('L', 'E', 'I', 'G', 'L', 'S')} ${minutes(record.left)} / ${T('R', 'D', 'D', 'D', 'R', 'D')} ${minutes(record.right)} min · ${T(`end`, `fim`, `fin`, `fin`, `Ende`, `fine`)}: ${ended}`, `${minutes(record.left + record.right)} min`, record.burp ? 'v' : ''];
-    }), [0.13, 0.11, 0.15, 0.34, 0.16, 0.11], ['', '', '', '', 'r', '']);
+          return [dmyOf(b.start), timeOf(b.start), T(`Bottle`, `Biberão`, `Biberón`, `Biberon`, `Fläschchen`, `Biberon`), labelText, `${b.ml} ml`, ''];
+        }
+        const record = item.record;
+        const ended = record.endedRight ? sideName(SIDE_RIGHT) : sideName(SIDE_LEFT);
+
+        return [dmyOf(record.start), timeOf(record.start), T(`Breastfeed`, `Mamada`, `Toma pecho`, `Tétée`, `Stillen`, `Poppata`), `${T('L', 'E', 'I', 'G', 'L', 'S')} ${minutes(record.left)} / ${T('R', 'D', 'D', 'D', 'R', 'D')} ${minutes(record.right)} min · ${T(`end`, `fim`, `fin`, `fin`, `Ende`, `fine`)}: ${ended}`, `${minutes(record.left + record.right)} min`, record.burp ? 'v' : ''];
+      }), [0.13, 0.11, 0.15, 0.34, 0.16, 0.11], ['', '', '', '', 'r', '']);
+    }
   }
 
   if (monthNaps.length) {
@@ -2277,7 +2476,7 @@ function historyMonthPdf(k) {
     }), [0.28, 0.28, 0.44], ['', '', '']);
   }
 
-  if (pumped.length) {
+  if (!dadMode && pumped.length) {
     report.heading(`${T(`Pumping`, `Extrações de leite`, `Extracciones de leche`, `Tirages de lait`, `Abpumpen`, `Estrazioni di latte`)} (${pumped.length})`);
     report.table([
       T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`),
@@ -2427,9 +2626,15 @@ function fullHistoryShow(root) {
 
   const list = add(box, el('ul', 'small history-list'));
 
+  const dadMode = isDadOnly();
+
   for (const line of [
-    T(`A complete PDF with summary (feeds, bottles, pumping, stock, sleep, diapers, colours, mood & symptoms, vitamin D), month by month, growth with the WHO curve, vaccines, stock, medals and diary with photos`, `Um PDF completo com resumo (mamadas, biberões, extrações, stock, sono, fraldas, cores, disposição e sintomas, vitamina D), mês a mês, crescimento com a curva da OMS, vacinas, stock, medalhas e diário com as fotos`, `Un PDF completo con resumen (tomas, biberones, extracciones, reserva, sueño, pañales, colores, ánimo y síntomas, vitamina D), mes a mes, crecimiento con curva OMS, vacunas, reserva, medallas y diario con fotos`, `Un PDF complet avec résumé (tétées, biberons, tirages, réserve, sommeil, couches, couleurs, humeur et symptômes, vitamine D), mois par mois, croissance OMS, vaccins, réserve, médailles et journal avec photos`, `Ein vollständiges PDF mit Übersicht (Stillen, Fläschchen, Abpumpen, Vorrat, Schlaf, Windeln, Farben, Befinden & Symptome, Vitamin D), Monat für Monat, WHO-Wachstum, Impfungen, Vorrat, Medaillen und Tagebuch mit Fotos`, `Un PDF completo con riepilogo (poppate, biberon, estrazioni, scorta, sonno, pannolini, colori, umore e sintomi, vitamina D), mese per mese, crescita OMS, vaccini, scorta, medaglie e diario con foto`),
-    T(`One PDF per month of life (${monthsCount}): every day, feed, bottle, nap, detailed diaper, mood/symptom, pumping, growth, vaccine and diary moment`, `Um PDF por cada mês de vida (${monthsCount}): todos os dias, mamadas, biberões, sestas, fraldas detalhadas, disposição, extrações, crescimento, vacinas e momentos do diário`, `Un PDF por cada mes de vida (${monthsCount}): todos los días, tomas, biberones, siestas, pañales detallados, ánimo, extracciones, crecimiento, vacunas y momentos`, `Un PDF par mois de vie (${monthsCount}) : chaque jour, tétée, biberon, sieste, couche détaillée, humeur, tirage, croissance, vaccin et moment du journal`, `Ein PDF pro Lebensmonat (${monthsCount}): jeder Tag, Stillen, Fläschchen, Schläfchen, Windeln, Befinden, Abpumpen, Wachstum, Impfungen und Momente`, `Un PDF per ogni mese di vita (${monthsCount}): ogni giorno, poppata, biberon, nanna, pannolini dettagliati, umore, estrazioni, crescita, vaccini e momenti`),
+    dadMode
+      ? T(`A complete PDF with summary (bottles, sleep, diapers, colours, mood & symptoms, vitamin D), month by month, growth with the WHO curve, vaccines, medals and diary with photos`, `Um PDF completo com resumo (biberões, sono, fraldas, cores, disposição e sintomas, vitamina D), mês a mês, crescimento com a curva da OMS, vacinas, medalhas e diário com as fotos`, `Un PDF completo con resumen (biberones, sueño, pañales, colores, ánimo y síntomas, vitamina D), mes a mes, crecimiento con curva OMS, vacunas, medallas y diario con fotos`, `Un PDF complet avec résumé (biberons, sommeil, couches, couleurs, humeur et symptômes, vitamine D), mois par mois, croissance OMS, vaccins, médailles et journal avec photos`, `Ein vollständiges PDF mit Übersicht (Fläschchen, Schlaf, Windeln, Farben, Befinden & Symptome, Vitamin D), Monat für Monat, WHO-Wachstum, Impfungen, Medaillen und Tagebuch mit Fotos`, `Un PDF completo con riepilogo (biberon, sonno, pannolini, colori, umore e sintomi, vitamina D), mese per mese, crescita OMS, vaccini, medaglie e diario con foto`)
+      : T(`A complete PDF with summary (feeds, bottles, pumping, stock, sleep, diapers, colours, mood & symptoms, vitamin D), month by month, growth with the WHO curve, vaccines, stock, medals and diary with photos`, `Um PDF completo com resumo (mamadas, biberões, extrações, stock, sono, fraldas, cores, disposição e sintomas, vitamina D), mês a mês, crescimento com a curva da OMS, vacinas, stock, medalhas e diário com as fotos`, `Un PDF completo con resumen (tomas, biberones, extracciones, reserva, sueño, pañales, colores, ánimo y síntomas, vitamina D), mes a mes, crecimiento con curva OMS, vacunas, reserva, medallas y diario con fotos`, `Un PDF complet avec résumé (tétées, biberons, tirages, réserve, sommeil, couches, couleurs, humeur et symptômes, vitamine D), mois par mois, croissance OMS, vaccins, réserve, médailles et journal avec photos`, `Ein vollständiges PDF mit Übersicht (Stillen, Fläschchen, Abpumpen, Vorrat, Schlaf, Windeln, Farben, Befinden & Symptome, Vitamin D), Monat für Monat, WHO-Wachstum, Impfungen, Vorrat, Medaillen und Tagebuch mit Fotos`, `Un PDF completo con riepilogo (poppate, biberon, estrazioni, scorta, sonno, pannolini, colori, umore e sintomi, vitamina D), mese per mese, crescita OMS, vaccini, scorta, medaglie e diario con foto`),
+    dadMode
+      ? T(`One PDF per month of life (${monthsCount}): every day, bottle, nap, detailed diaper, mood/symptom, growth, vaccine and diary moment`, `Um PDF por cada mês de vida (${monthsCount}): todos os dias, biberões, sestas, fraldas detalhadas, disposição, crescimento, vacinas e momentos do diário`, `Un PDF por cada mes de vida (${monthsCount}): todos los días, biberones, siestas, pañales detallados, ánimo, crecimiento, vacunas y momentos`, `Un PDF par mois de vie (${monthsCount}) : chaque jour, biberon, sieste, couche détaillée, humeur, croissance, vaccin et moment du journal`, `Ein PDF pro Lebensmonat (${monthsCount}): jeder Tag, Fläschchen, Schläfchen, Windeln, Befinden, Wachstum, Impfungen und Momente`, `Un PDF per ogni mese di vita (${monthsCount}): ogni giorno, biberon, nanna, pannolini dettagliati, umore, crescita, vaccini e momenti`)
+      : T(`One PDF per month of life (${monthsCount}): every day, feed, bottle, nap, detailed diaper, mood/symptom, pumping, growth, vaccine and diary moment`, `Um PDF por cada mês de vida (${monthsCount}): todos os dias, mamadas, biberões, sestas, fraldas detalhadas, disposição, extrações, crescimento, vacinas e momentos do diário`, `Un PDF por cada mes de vida (${monthsCount}): todos los días, tomas, biberones, siestas, pañales detallados, ánimo, extracciones, crecimiento, vacunas y momentos`, `Un PDF par mois de vie (${monthsCount}) : chaque jour, tétée, biberon, sieste, couche détaillée, humeur, tirage, croissance, vaccin et moment du journal`, `Ein PDF pro Lebensmonat (${monthsCount}): jeder Tag, Stillen, Fläschchen, Schläfchen, Windeln, Befinden, Abpumpen, Wachstum, Impfungen und Momente`, `Un PDF per ogni mese di vita (${monthsCount}): ogni giorno, poppata, biberon, nanna, pannolini dettagliati, umore, estrazioni, crescita, vaccini e momenti`),
     T(`The diary photos as JPEG pictures`, `As fotografias do diário em JPEG`, `Las fotos del diario en JPEG`, `Les photos du journal en JPEG`, `Die Tagebuchfotos als JPEG`, `Le foto del diario in JPEG`),
   ]) {
     add(list, el('li', '', line));

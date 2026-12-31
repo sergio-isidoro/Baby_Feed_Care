@@ -898,13 +898,14 @@ function timelineShow(root) {
     'Ultimi 7 giorni per ora (00–24h). Tocca un giorno per i dettagli.'
   ));
 
+  const dadMode = isDadOnly();
   const legend = add(top, el('div', 'tl-filters'));
   const defs = [
     ['sleep', '#b07cf0', T('Sleep', 'Sono', 'Sueño', 'Sommeil', 'Schlaf', 'Sonno')],
-    ['feeds', 'var(--primary)', T('Feeds', 'Mamadas', 'Tomas', 'Tétées', 'Stillen', 'Poppate')],
+    dadMode ? null : ['feeds', 'var(--primary)', T('Feeds', 'Mamadas', 'Tomas', 'Tétées', 'Stillen', 'Poppate')],
     ['bottles', '#ffb84d', T('Bottles', 'Biberões', 'Biberones', 'Biberons', 'Fläschchen', 'Biberon')],
     ['diapers', '#7cc8ff', T('Diapers', 'Fraldas', 'Pañales', 'Couches', 'Windeln', 'Pannolini')],
-  ];
+  ].filter(Boolean);
 
   for (const [key, color, text] of defs) {
     const chip = button(legend, 'tl-chip' + (timelineFilters[key] ? ' on' : ''), undefined, function () {
@@ -986,7 +987,7 @@ function timelineShow(root) {
         }
       }
     }
-    if (timelineFilters.feeds) {
+    if (!dadMode && timelineFilters.feeds) {
       for (const f of history) {
         if (f.start >= dStart && f.start < dEnd) {
           feedN++;
@@ -1030,10 +1031,11 @@ function timelineShow(root) {
 
         return acc + (ce > cs ? ce - cs : 0);
       }, 0);
-      const allFeeds = history.filter(function (f) { return f.start >= dStart && f.start < dEnd; }).length;
+      const allFeeds = dadMode ? 0 : history.filter(function (f) { return f.start >= dStart && f.start < dEnd; }).length;
       const allBottles = moreList('bottles').filter(function (b) { return b.start >= dStart && b.start < dEnd; }).length;
+      const feedPart = dadMode ? '' : `${T('Feeds', 'Mamadas', 'Tomas', 'Tétées', 'Stillen', 'Poppate')}: ${allFeeds} · `;
 
-      dayInfoOut.textContent = `${dmy(dayNum)} · ${T('Feeds', 'Mamadas', 'Tomas', 'Tétées', 'Stillen', 'Poppate')}: ${allFeeds} · ${T('Bottles', 'Biberões', 'Biberones', 'Biberons', 'Fläschchen', 'Biberon')}: ${allBottles} · ${T('Sleep', 'Sono', 'Sueño', 'Sommeil', 'Schlaf', 'Sonno')}: ${clockFormatDuration(allSleep)} · ${T('Diapers', 'Fraldas', 'Pañales', 'Couches', 'Windeln', 'Pannolini')}: ${dc.wet}/${dc.dirty}`;
+      dayInfoOut.textContent = `${dmy(dayNum)} · ${feedPart}${T('Bottles', 'Biberões', 'Biberones', 'Biberons', 'Fläschchen', 'Biberon')}: ${allBottles} · ${T('Sleep', 'Sono', 'Sueño', 'Sommeil', 'Schlaf', 'Sonno')}: ${clockFormatDuration(allSleep)} · ${T('Diapers', 'Fraldas', 'Pañales', 'Couches', 'Windeln', 'Pannolini')}: ${dc.wet}/${dc.dirty}`;
     });
   }
 }
