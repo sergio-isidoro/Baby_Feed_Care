@@ -1655,7 +1655,7 @@ function growthChart(parent, kind) {
   const points = moreList('growth').filter(function (record) {
     return growthValue(record, kind) > 0;
   }).map(function (record) {
-    return { x: ageMonthsAt(record.start), y: growthValue(record, kind) };
+    return { x: ageMonthsAt(record.start), y: growthValue(record, kind), record: record };
   }).filter(function (point) {
     return point.x >= 0 && point.x <= 12.5;
   }).sort(function (a, b) {
@@ -1707,11 +1707,35 @@ function growthChart(parent, kind) {
       return `${x(point.x).toFixed(1)},${y(point.y).toFixed(1)}`;
     }).join(' ')}"/>`;
   }
-  for (const point of points) {
-    svg += `<circle class="baby-dot" cx="${x(point.x).toFixed(1)}" cy="${y(point.y).toFixed(1)}" r="4"/>`;
-  }
+  points.forEach(function (point, i) {
+    svg += `<circle class="baby-dot" data-dot="${i}" cx="${x(point.x).toFixed(1)}" cy="${y(point.y).toFixed(1)}" r="4"/>`;
+    svg += `<circle class="chart-hit" data-idx="${i}" cx="${x(point.x).toFixed(1)}" cy="${y(point.y).toFixed(1)}" r="14" fill="transparent"/>`;
+  });
   svg += '</svg>';
-  parent.insertAdjacentHTML('beforeend', svg);
+
+  const wrap = add(parent, el('div', 'chart-wrap'));
+
+  wrap.insertAdjacentHTML('beforeend', svg);
+  wrap.querySelectorAll('.chart-hit').forEach(function (hit) {
+    hit.addEventListener('click', function (event) {
+      event.stopPropagation();
+      const i = Number(hit.getAttribute('data-idx'));
+      const point = points[i];
+      const dot = wrap.querySelector(`.baby-dot[data-dot="${i}"]`);
+      const valStr = kind === 'weight' ? point.y.toFixed(2).replace(/\.?0+$/, '') : String(Math.round(point.y * 10) / 10);
+      const pct = growthPercentileText(point.record, kind);
+      const labelText = `${dmy(clockDayNumber(point.record.start))} · ${valStr} ${growthUnit(kind)}${pct ? ` · ${pct}` : ''}`;
+      const shown = chartTipShow(wrap, i, (x(point.x) / width) * 100, Math.max(14, ((y(point.y) - 10) / height) * 100), labelText, function () {
+        if (dot) {
+          dot.classList.remove('active');
+        }
+      });
+
+      if (shown && dot) {
+        dot.classList.add('active');
+      }
+    });
+  });
   label(parent, 'small muted', T(`Months · WHO child growth standards (0-12 months). Always talk to your paediatrician.`, `Meses · Curvas de crescimento da OMS (0-12 meses). Fala sempre com o teu pediatra.`, `Meses · Patrones de crecimiento de la OMS (0-12 meses). Consulta siempre a tu pediatra.`, `Mois · Courbes de croissance de l'OMS (0-12 mois). Parlez-en toujours à votre pédiatre.`, `Monate · WHO-Wachstumskurven (0-12 Monate). Sprich immer mit deinem Kinderarzt.`, `Mesi · Curve di crescita OMS (0-12 mesi). Parlane sempre con il pediatra.`));
 }
 

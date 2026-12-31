@@ -97,10 +97,13 @@ function homeTick() {
     refs.age.textContent = clockFormatAge(config.birth_year, config.birth_month, config.birth_day);
   }
 
-  if (!feedActive() && recomputeLastFeed()) {
+  const localFeed = feedActive();
+  const remoteFeed = !localFeed ? feedRemoteLive() : null;
+
+  if (!localFeed && recomputeLastFeed()) {
     storeSaveState();
   }
-  if (feedActive()) {
+  if (localFeed) {
     const swapS = Math.max(1, config.swap_min * 60);
 
     refs.nextLabel.textContent = feedPaused()
@@ -109,6 +112,16 @@ function homeTick() {
     refs.nextValue.className = 'title next-value';
     refs.nextValue.textContent = formatMmSs(feedTotalSeconds());
     refs.ring.set(Math.floor((Math.min(feedSideStintSeconds(), swapS) * 1000) / swapS));
+    mood = MOOD_HAPPY;
+  } else if (remoteFeed !== null) {
+    const swapS = Math.max(1, config.swap_min * 60);
+
+    refs.nextLabel.textContent = remoteFeed.paused
+      ? T('Feeding paused (other device)', 'Mamada em pausa (outro telemóvel)', 'Toma en pausa (otro móvil)', 'Tétée en pause (autre appareil)', 'Stillen pausiert (anderes Gerät)', 'Poppata in pausa (altro dispositivo)')
+      : `${T('Feeding (other device)', 'A mamar (outro telemóvel)', 'Mamando (otro móvil)', 'Tétée (autre appareil)', 'Stillt (anderes Gerät)', 'Poppata (altro dispositivo)')} · ${sideName(remoteFeed.side)}`;
+    refs.nextValue.className = 'title next-value center';
+    refs.nextValue.textContent = feedRemoteElapsedText(remoteFeed);
+    refs.ring.set(Math.floor((Math.min(remoteFeed.stint, swapS) * 1000) / swapS));
     mood = MOOD_HAPPY;
   } else if (state.last_feed_end === 0) {
     refs.nextLabel.textContent = T('First feed / bottle', 'Primeira mamada/biberão', 'Primera toma / biberón', 'Première tétée / biberon', 'Erstes Stillen / Fläschchen', 'Prima poppata / biberon');
@@ -153,8 +166,8 @@ function homeTick() {
     mood = MOOD_HAPPY;
   }
   if (refs.ringCard) {
-    const activeFeed = feedActive();
-    const pausedFeed = activeFeed && feedPaused();
+    const activeFeed = localFeed || remoteFeed !== null;
+    const pausedFeed = localFeed ? feedPaused() : (remoteFeed !== null && remoteFeed.paused);
 
     refs.ringCard.classList.toggle('feeding-bg', activeFeed);
     refs.ringCard.classList.toggle('feeding-paused', pausedFeed);
@@ -699,21 +712,84 @@ function wordDelete() {
   return T('Delete', 'Apagar', 'Borrar', 'Supprimer', 'Löschen', 'Elimina');
 }
 
+// Discreet floating tooltip shown when tapping a bar or point in any chart
+let chartTipActive = null;
+let chartTipTimer = null;
+
+function chartTipClear() {
+  clearTimeout(chartTipTimer);
+  chartTipTimer = null;
+  if (chartTipActive) {
+    chartTipActive.tip.classList.remove('on');
+    if (chartTipActive.clear) {
+      chartTipActive.clear();
+    }
+    chartTipActive = null;
+  }
+}
+
+document.addEventListener('click', function (event) {
+  if (chartTipActive && (!event.target || !chartTipActive.wrap.contains(event.target))) {
+    chartTipClear();
+  }
+});
+
+function chartTipShow(wrap, key, pctX, pctY, text, clearCb) {
+  if (chartTipActive && chartTipActive.wrap === wrap && chartTipActive.key === key) {
+    chartTipClear();
+    return false;
+  }
+  chartTipClear();
+  let tip = wrap.querySelector('.chart-tip');
+
+  if (!tip) {
+    tip = add(wrap, el('div', 'chart-tip'));
+  }
+  tip.textContent = text;
+  tip.style.left = `${Math.max(15, Math.min(85, pctX)).toFixed(1)}%`;
+  tip.style.top = `${Math.max(14, Math.min(82, pctY)).toFixed(1)}%`;
+  tip.classList.add('on');
+  chartTipActive = { wrap: wrap, tip: tip, key: key, clear: clearCb || null };
+  chartTipTimer = setTimeout(chartTipClear, 3200);
+  return true;
+}
+
 // Seven bars, today's on the right in the theme colour
 function chart(parent, series) {
   const today = todayNumber();
   const values = [];
-  const box = add(parent, el('div', 'chart'));
+  const wrap = add(parent, el('div', 'chart-wrap-mini'));
+  const box = add(wrap, el('div', 'chart'));
 
   for (let age = WEEK_DAYS - 1; age >= 0; age--) {
-    values.push(appSeriesValue(series, today - age));
+    values.push({ day: today - age, value: appSeriesValue(series, today - age) });
   }
 
-  const peak = Math.max(1, ...values);
+  const peak = Math.max(1, ...values.map(function (entry) {
+    return entry.value;
+  }));
 
-  for (const value of values) {
-    add(box, el('i')).style.height = Math.max(5, Math.floor((value * CHART_HEIGHT) / peak)) + 'px';
-  }
+  values.forEach(function (entry, i) {
+    const bar = add(box, el('i'));
+
+    bar.style.height = Math.max(5, Math.floor((entry.value * CHART_HEIGHT) / peak)) + 'px';
+    bar.addEventListener('click', function (event) {
+      event.stopPropagation();
+      const date = new Date(entry.day * 86400000 + 12 * 3600000);
+      const dayLabel = clockWeekdayName((date.getUTCDay() + 6) % 7).slice(0, 3);
+      const valText = series === SERIES_SLEEP
+        ? (entry.value > 0 ? clockFormatDuration(entry.value * 60) : '0 min')
+        : String(entry.value);
+      const pctX = ((i + 0.5) / values.length) * 100;
+      const shown = chartTipShow(wrap, i, pctX, 8, `${dayLabel} · ${valText}`, function () {
+        bar.classList.remove('active');
+      });
+
+      if (shown) {
+        bar.classList.add('active');
+      }
+    });
+  });
 }
 
 // "Today", a big value and its unit, on the left of the summary card
@@ -2080,7 +2156,7 @@ function soundsCreate(parent, offClass) {
 
 // ---------------------------------------------------------------- Statistics
 
-const STAT_TABS = ['feeds', 'sleep', 'diapers', 'milk'];
+const STAT_TABS = ['feeds', 'milk', 'diapers', 'sleep'];
 const STAT_PERIODS = [7, 14, 30];
 let statTab = 'feeds';
 let statPeriod = 7;
@@ -2112,7 +2188,7 @@ function statDayLabel(day) {
 }
 
 // Stacked bars, one per day: series = [{ values, color, name }]
-function barChart(parent, days, series, format) {
+function barChart(parent, days, series, format, tipFormat) {
   const width = 320;
   const height = 150;
   const left = 30;
@@ -2137,9 +2213,11 @@ function barChart(parent, days, series, format) {
     svg += `<text x="${left - 4}" y="${(y(value) + 3).toFixed(1)}" text-anchor="end">${format(value)}</text>`;
   }
   days.forEach(function (day, i) {
-    const x = left + i * step + (step - barWidth) / 2;
+    const colX = left + i * step;
+    const x = colX + (step - barWidth) / 2;
     let base = 0;
 
+    svg += `<rect class="chart-bar-hi" data-hi="${i}" x="${colX.toFixed(1)}" y="8" width="${step.toFixed(1)}" height="${(height - bottom - 8).toFixed(1)}" rx="3"/>`;
     for (const item of series) {
       const value = item.values[i];
 
@@ -2151,9 +2229,47 @@ function barChart(parent, days, series, format) {
     if (statPeriod <= 14 || i % 3 === 0) {
       svg += `<text x="${(x + barWidth / 2).toFixed(1)}" y="${height - 4}" text-anchor="middle">${statDayLabel(day)}</text>`;
     }
+    svg += `<rect class="chart-hit" data-idx="${i}" x="${colX.toFixed(1)}" y="6" width="${step.toFixed(1)}" height="${(height - bottom - 6).toFixed(1)}" fill="transparent"/>`;
   });
   svg += '</svg>';
-  parent.insertAdjacentHTML('beforeend', svg);
+
+  const wrap = add(parent, el('div', 'chart-wrap'));
+
+  wrap.insertAdjacentHTML('beforeend', svg);
+  wrap.querySelectorAll('.chart-hit').forEach(function (hit) {
+    hit.addEventListener('click', function (event) {
+      event.stopPropagation();
+      const i = Number(hit.getAttribute('data-idx'));
+      const day = days[i];
+      const hi = wrap.querySelector(`.chart-bar-hi[data-hi="${i}"]`);
+      let text = '';
+
+      if (tipFormat) {
+        text = tipFormat(i, day);
+      } else if (series.length === 1) {
+        text = `${statDayLabel(day)} · ${format(totals[i])}`;
+      } else {
+        const parts = series.filter(function (item) {
+          return item.values[i] > 0;
+        }).map(function (item) {
+          return `${item.name} ${format(item.values[i])}`;
+        });
+
+        text = `${statDayLabel(day)} · ${parts.length ? parts.join(' · ') : '0'}`;
+      }
+      const centerX = left + (i + 0.5) * step;
+      const topY = Math.max(18, y(totals[i]) - 6);
+      const shown = chartTipShow(wrap, i, (centerX / width) * 100, (topY / height) * 100, text, function () {
+        if (hi) {
+          hi.classList.remove('on');
+        }
+      });
+
+      if (shown && hi) {
+        hi.classList.add('on');
+      }
+    });
+  });
   if (series.length > 1) {
     const legend = add(parent, el('div', 'legend small muted'));
 
@@ -2253,6 +2369,8 @@ function statsFeeds(root, days) {
   label(chart, 'small muted', T(`Feeds per day`, `Mamadas por dia`, `Tomas por día`, `Tétées par jour`, `Mahlzeiten pro Tag`, `Poppate al giorno`));
   barChart(chart, days, [{ values: count, color: 'var(--primary)' }], function (value) {
     return String(Math.round(value));
+  }, function (i, day) {
+    return `${statDayLabel(day)} · ${count[i]}`;
   });
 
   const chart2 = card(root, 'page-card', 100);
@@ -2260,6 +2378,8 @@ function statsFeeds(root, days) {
   label(chart2, 'small muted', T(`Minutes per day`, `Minutos por dia`, `Minutos por día`, `Minutes par jour`, `Minuten pro Tag`, `Minuti al giorno`));
   barChart(chart2, days, [{ values: minutes, color: '#ffb84d' }], function (value) {
     return String(Math.round(value));
+  }, function (i, day) {
+    return `${statDayLabel(day)} · ${minutes[i] > 0 ? clockFormatDuration(Math.round(minutes[i] * 60)) : '0 min'}`;
   });
 }
 
@@ -2286,6 +2406,8 @@ function statsSleep(root, days) {
   label(chart, 'small muted', T(`Minutes of sleep per day`, `Minutos de sono por dia`, `Minutos de sueño por día`, `Minutes de sommeil par jour`, `Schlafminuten pro Tag`, `Minuti di sonno al giorno`));
   barChart(chart, days, [{ values: minutes, color: '#b07cf0' }], function (value) {
     return String(Math.round(value));
+  }, function (i, day) {
+    return `${statDayLabel(day)} · ${minutes[i] > 0 ? clockFormatDuration(Math.round(minutes[i] * 60)) : '0 min'}`;
   });
 }
 
@@ -2314,6 +2436,8 @@ function statsDiapers(root, days) {
     { values: dirty, color: '#c9a36b', name: T(`Dirty`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`) },
   ], function (value) {
     return String(Math.round(value));
+  }, function (i, day) {
+    return `${statDayLabel(day)} · ${T(`Wet`, `Xixi`, `Pis`, `Pipi`, `Nass`, `Pipì`)} ${wet[i]} · ${T(`Dirty`, `Cocó`, `Caca`, `Selles`, `Stuhl`, `Cacca`)} ${dirty[i]}`;
   });
 }
 
@@ -2347,11 +2471,29 @@ function statsMilk(root, days) {
   const chart = card(root, 'page-card', 60);
 
   label(chart, 'small muted', T(`Bottles (ml)`, `Biberão (ml)`, `Biberón (ml)`, `Biberon (ml)`, `Fläschchen (ml)`, `Biberon (ml)`));
+  const breastName = T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`);
+  const formulaName = T(`Formula`, `Fórmula`, `Fórmula`, `Lait infantile`, `Pre-Nahrung`, `Latte artificiale`);
+
   barChart(chart, days, [
-    { values: breastMl, color: 'var(--primary)', name: T(`Breast milk`, `Leite materno`, `Leche materna`, `Lait maternel`, `Muttermilch`, `Latte materno`) },
-    { values: formulaMl, color: '#ffb84d', name: T(`Formula`, `Fórmula`, `Fórmula`, `Lait infantile`, `Pre-Nahrung`, `Latte artificiale`) },
+    { values: breastMl, color: 'var(--primary)', name: breastName },
+    { values: formulaMl, color: '#ffb84d', name: formulaName },
   ], function (value) {
     return String(Math.round(value));
+  }, function (i, day) {
+    const b = Math.round(breastMl[i]);
+    const f = Math.round(formulaMl[i]);
+    const tot = b + f;
+    const parts = [];
+
+    if (b > 0) {
+      parts.push(`${breastName} ${b} ml`);
+    }
+    if (f > 0) {
+      parts.push(`${formulaName} ${f} ml`);
+    }
+    return parts.length > 1
+      ? `${statDayLabel(day)} · ${tot} ml (${parts.join(' · ')})`
+      : `${statDayLabel(day)} · ${tot} ml`;
   });
 
   const chart2 = card(root, 'page-card', 80);
@@ -2359,6 +2501,8 @@ function statsMilk(root, days) {
   label(chart2, 'small muted', T(`Pumped (ml)`, `Leite extraído (ml)`, `Leche extraída (ml)`, `Lait tiré (ml)`, `Abgepumpt (ml)`, `Latte tirato (ml)`));
   barChart(chart2, days, [{ values: pumpMl, color: '#7fd99a' }], function (value) {
     return String(Math.round(value));
+  }, function (i, day) {
+    return `${statDayLabel(day)} · ${Math.round(pumpMl[i])} ml`;
   });
 }
 
@@ -2446,9 +2590,9 @@ function statsShow(root) {
   const tabs = add(root, el('div', 'segment'));
   const names = [
     T(`Feeds`, `Mamadas`, `Tomas`, `Tétées`, `Stillen`, `Poppate`),
-    T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`),
+    T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`),
     T(`Diapers`, `Fraldas`, `Pañales`, `Couches`, `Windeln`, `Pannolini`),
-    T(`Milk`, `Leite`, `Leche`, `Lait`, `Milch`, `Latte`),
+    T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`),
   ];
 
   STAT_TABS.forEach(function (id, i) {

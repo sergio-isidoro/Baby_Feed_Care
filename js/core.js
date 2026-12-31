@@ -19,6 +19,8 @@ const GENDER_BOY = 0;
 const GENDER_GIRL = 1;
 const MIN_RECORD_SECONDS = 20;
 const SAVE_PERIOD_S = 30;
+const LIVE_FEED_SYNC_S = 60;
+const LIVE_FEED_STALE_S = 3 * 3600;
 const MAX_RESUME_GAP_S = 4 * 3600;
 const LANG_COUNT = 6;
 const LANG_NAMES = ['English', 'Português', 'Español', 'Français', 'Deutsch', 'Italiano'];
@@ -73,6 +75,7 @@ function makeConfig() {
     feed_interval_min: 180,
     feed_adaptive: 0,
     feed_meal_ml: 90,
+    feed_breast_ml_30: 90,
     sleep_s: 60,
     birth_year: today.getFullYear(),
     birth_month: today.getMonth() + 1,
@@ -124,6 +127,7 @@ function makeState() {
     wet_today: 0,
     dirty_today: 0,
     cfg_mt: {},
+    live_feed: null,
   };
 }
 
@@ -358,13 +362,15 @@ function withBaby(id, fn) {
 
 function babyInfo(id) {
   if (id === babies.active) {
-    return { name: config.name, gender: config.gender, feeding: feedActive(), setup: config.setup_done !== 0 };
+    return { name: config.name, gender: config.gender, feeding: feedActive() || feedRemoteLive() !== null, setup: config.setup_done !== 0 };
   }
 
   const blob = babies.data[id] || {};
   const babyConfig = blob.config || {};
+  const otherLive = blob.state && blob.state.live_feed;
+  const otherRemote = feedLiveActiveFor(otherLive, blob.history);
 
-  return { name: babyConfig.name || '', gender: babyConfig.gender || 0, feeding: Boolean(blob.session && blob.session.active), setup: babyConfig.setup_done === 1 };
+  return { name: babyConfig.name || '', gender: babyConfig.gender || 0, feeding: Boolean(blob.session && blob.session.active) || otherRemote, setup: babyConfig.setup_done === 1 };
 }
 
 // Shows another baby: its log, its feed timer, its details; the app settings stay as they are
@@ -1365,7 +1371,7 @@ function computeLastFeedEnd() {
 
 function feedDismissStaleAlert() {
   if (typeof alertBox !== 'undefined' && alertBox !== null && typeof alertKind !== 'undefined' && alertKind === 'feed'
-    && (feedActive() || !state.last_feed_end || feedSecondsToNext() > 0)) {
+    && (feedActive() || feedRemoteLive() !== null || !state.last_feed_end || feedSecondsToNext() > 0)) {
     if (typeof alertDismiss === 'function') {
       alertDismiss();
     }
@@ -1390,6 +1396,81 @@ function feedApplyLastEnd(newEnd) {
   }
   feedDismissStaleAlert();
   return true;
+}
+
+function feedDeviceId() {
+  return typeof deviceId === 'function' ? deviceId() : '';
+}
+
+function feedUpdateLive(activeFlag) {
+  state.live_feed = {
+    active: activeFlag ? 1 : 0,
+    paused: session.paused ? 1 : 0,
+    side: session.side,
+    start: session.start,
+    seconds: [Math.round(session.seconds[SIDE_LEFT] || 0), Math.round(session.seconds[SIDE_RIGHT] || 0)],
+    stint: Math.round(session.stint || 0),
+    at: clockNow(),
+    mt: Date.now(),
+    device: feedDeviceId(),
+  };
+}
+
+function feedLiveActiveFor(lf, list) {
+  if (!lf || !lf.active) {
+    return false;
+  }
+  const me = feedDeviceId();
+
+  if (me && lf.device && lf.device === me) {
+    return false;
+  }
+  const now = clockNow();
+
+  if (!lf.at || now - lf.at > LIVE_FEED_STALE_S) {
+    return false;
+  }
+  if (Array.isArray(list) && lf.start && list.some(function (record) {
+    return record && record.start === lf.start;
+  })) {
+    return false;
+  }
+  return true;
+}
+
+function feedRemoteLive() {
+  if (feedActive()) {
+    return null;
+  }
+  const lf = state.live_feed;
+
+  if (!feedLiveActiveFor(lf, history)) {
+    return null;
+  }
+  const now = clockNow();
+  const extra = lf.paused ? 0 : Math.max(0, Math.min(now - (lf.at || now), LIVE_FEED_STALE_S));
+  const secs = Array.isArray(lf.seconds) ? lf.seconds : [0, 0];
+  const side = lf.side === SIDE_RIGHT ? SIDE_RIGHT : SIDE_LEFT;
+  const left = Math.max(0, Number(secs[SIDE_LEFT]) || 0) + (side === SIDE_LEFT ? extra : 0);
+  const right = Math.max(0, Number(secs[SIDE_RIGHT]) || 0) + (side === SIDE_RIGHT ? extra : 0);
+
+  return {
+    side: side,
+    paused: Boolean(lf.paused),
+    start: lf.start || 0,
+    left: left,
+    right: right,
+    total: left + right,
+    stint: Math.max(0, Number(lf.stint) || 0) + extra,
+    at: lf.at || now,
+  };
+}
+
+function feedRemoteElapsedText(remote) {
+  if (!remote || remote.total < 60) {
+    return T('< 1 min', '< 1 min', '< 1 min', '< 1 min', '< 1 Min.', '< 1 min');
+  }
+  return clockFormatDuration(remote.total);
 }
 
 function feedSaveSession() {
@@ -1440,6 +1521,7 @@ function feedStart(side) {
   session.start = now;
   session.last_tick = now;
   rememberSide(side);
+  feedUpdateLive(true);
   feedSaveSession();
   feedDismissStaleAlert();
   if (typeof pushPlanUpdate === 'function') {
@@ -1457,6 +1539,7 @@ function feedSwap() {
   session.swap_alerted = 0;
   session.previous_last_side = session.side;
   rememberSide(session.side);
+  feedUpdateLive(true);
   feedSaveSession();
 }
 
@@ -1464,6 +1547,7 @@ function feedTogglePause() {
   feedTick();
   session.paused = feedPaused() ? 0 : 1;
   session.last_tick = clockNow();
+  feedUpdateLive(true);
   feedSaveSession();
 }
 
@@ -1474,6 +1558,7 @@ function feedFinish() {
 
   feedTick();
   session.active = 0;
+  feedUpdateLive(false);
   feedSaveSession();
 
   const total = feedTotalSeconds();
@@ -1516,6 +1601,7 @@ function feedRestore() {
     session.stint += gap;
   }
   session.last_tick = now;
+  feedUpdateLive(true);
   feedSaveSession();
 }
 
@@ -1541,17 +1627,8 @@ function feedIntervalSeconds() {
     return baseSec;
   }
 
-  const windowStart = lastEnd - 1800;
+  let mealStart = lastEnd - 2700;
   const windowEnd = lastEnd + 60;
-  const bottles = typeof more !== 'undefined' && more && Array.isArray(more.bottles) ? more.bottles : [];
-  let mealMl = 0;
-
-  for (const bottle of bottles) {
-    if (bottle && bottle.start >= windowStart && bottle.start <= windowEnd) {
-      mealMl += Math.max(0, Number(bottle.ml) || 0);
-    }
-  }
-
   let mealBreastSec = 0;
 
   for (const record of history || []) {
@@ -1561,47 +1638,32 @@ function feedIntervalSeconds() {
     const dur = (record.left || 0) + (record.right || 0);
     const end = record.end || (record.start + dur);
 
-    if (dur > 0 && end >= windowStart && end <= windowEnd) {
+    if (dur > 0 && end >= mealStart && end <= windowEnd) {
       mealBreastSec += dur;
+      if (record.start && record.start - 900 < mealStart) {
+        mealStart = record.start - 900;
+      }
+    }
+  }
+
+  const bottles = typeof more !== 'undefined' && more && Array.isArray(more.bottles) ? more.bottles : [];
+  let mealMl = 0;
+
+  for (const bottle of bottles) {
+    if (bottle && bottle.start >= mealStart && bottle.start <= windowEnd) {
+      mealMl += Math.max(0, Number(bottle.ml) || 0);
     }
   }
 
   const targetMl = Math.max(30, Number(config.feed_meal_ml || 90));
-  let ratio = 0;
+  const breastMl30 = Math.max(20, Number(config.feed_breast_ml_30 || 90));
+  const breastEstMl = (mealBreastSec / 1800) * breastMl30;
+  const totalEstMl = mealMl + breastEstMl;
 
-  if (mealMl > 0) {
-    ratio += mealMl / targetMl;
-  }
-  if (mealBreastSec > 0) {
-    const recent = [];
-
-    for (const record of history || []) {
-      if (!record) {
-        continue;
-      }
-      const dur = (record.left || 0) + (record.right || 0);
-
-      if (dur > 0) {
-        recent.push(dur);
-        if (recent.length >= 14) {
-          break;
-        }
-      }
-    }
-    if (recent.length >= 3) {
-      const avgBreastSec = recent.reduce(function (sum, v) { return sum + v; }, 0) / recent.length;
-
-      if (avgBreastSec > 0) {
-        ratio += mealBreastSec / avgBreastSec;
-      }
-    } else if (mealMl === 0) {
-      return baseSec;
-    }
-  }
-  if (ratio <= 0) {
+  if (totalEstMl <= 0) {
     return baseSec;
   }
-  const clampedRatio = Math.min(Math.max(ratio, 0.25), 1.5);
+  const clampedRatio = Math.min(Math.max(totalEstMl / targetMl, 0.25), 1.5);
 
   return Math.min(Math.max(Math.round((baseSec * clampedRatio) / 60) * 60, 30 * 60), 360 * 60);
 }
@@ -1636,7 +1698,10 @@ function feedTick() {
     }
     session.last_tick = now;
 
-    if (now - lastSave >= SAVE_PERIOD_S) {
+    if (now - Number((state.live_feed && state.live_feed.at) || 0) >= LIVE_FEED_SYNC_S) {
+      feedUpdateLive(true);
+      feedSaveSession();
+    } else if (now - lastSave >= SAVE_PERIOD_S) {
       feedSaveSession();
     }
 
@@ -1655,6 +1720,9 @@ function feedTick() {
     storeSaveState();
   }
   feedDismissStaleAlert();
+  if (feedRemoteLive() !== null) {
+    return '';
+  }
   if (typeof syncHoldingFeedAlert === 'function' && syncHoldingFeedAlert()) {
     return '';
   }

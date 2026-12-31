@@ -2206,10 +2206,18 @@ function voiceInfoText() {
     return sum + record.ml;
   }, 0);
 
+  const remoteFeed = !feedActive() ? feedRemoteLive() : null;
+
   if (feedActive()) {
     const time = clockFormatDuration(feedTotalSeconds());
 
     parts.push(T(`Feeding now, ${time} (${sideName(feedCurrentSide())})`, `A mamar agora, ${time} (${sideName(feedCurrentSide())})`, `Tomando ahora, ${time} (${sideName(feedCurrentSide())})`, `Tétée en cours, ${time} (${sideName(feedCurrentSide())})`, `Wird gerade gestillt, ${time} (${sideName(feedCurrentSide())})`, `Poppata in corso, ${time} (${sideName(feedCurrentSide())})`));
+  } else if (remoteFeed !== null) {
+    const time = feedRemoteElapsedText(remoteFeed);
+
+    parts.push(remoteFeed.paused
+      ? T(`Feeding paused on another device, ${time} (${sideName(remoteFeed.side)})`, `Mamada em pausa noutro telemóvel, ${time} (${sideName(remoteFeed.side)})`, `Toma en pausa en otro móvil, ${time} (${sideName(remoteFeed.side)})`, `Tétée en pause sur un autre appareil, ${time} (${sideName(remoteFeed.side)})`, `Stillen pausiert auf anderem Gerät, ${time} (${sideName(remoteFeed.side)})`, `Poppata in pausa su altro dispositivo, ${time} (${sideName(remoteFeed.side)})`)
+      : T(`Feeding on another device, ${time} (${sideName(remoteFeed.side)})`, `A mamar noutro telemóvel, ${time} (${sideName(remoteFeed.side)})`, `Tomando en otro móvil, ${time} (${sideName(remoteFeed.side)})`, `Tétée sur un autre appareil, ${time} (${sideName(remoteFeed.side)})`, `Wird auf anderem Gerät gestillt, ${time} (${sideName(remoteFeed.side)})`, `Poppata su altro dispositivo, ${time} (${sideName(remoteFeed.side)})`));
   } else if (state.last_feed_end === 0) {
     parts.push(T(`No feeds yet`, `Ainda sem mamadas`, `Aún sin tomas`, `Pas encore de tétée`, `Noch kein Stillen`, `Ancora nessuna poppata`));
   } else {

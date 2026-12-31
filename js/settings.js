@@ -15,6 +15,7 @@ const STEPPER_THEME = 9;
 const STEPPER_NIGHT_MODE = 10;
 const STEPPER_COUNTRY = 11;
 const STEPPER_MEAL_ML = 12;
+const STEPPER_BREAST_ML_30 = 13;
 const NIGHT_OFF = 0;
 const NIGHT_SCHEDULED = 1;
 const NIGHT_ALWAYS = 2;
@@ -47,14 +48,16 @@ function feedAdaptiveNoteText() {
   const halfH = `${Math.floor(halfMin / 60)}:${pad2(halfMin % 60)} h`;
   const mealMl = Math.max(30, Number(config.feed_meal_ml || 90));
   const halfMl = Math.round(mealMl / 2);
+  const breastMl30 = Math.max(20, Number(config.feed_breast_ml_30 || 90));
+  const breastMinForMeal = Math.max(5, Math.round((mealMl / breastMl30) * 30));
 
   return T(
-    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (scales bottles and breastfeed average)`,
-    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (ajusta por biberão e média de mamadas)`,
-    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (ajusta por biberón y media de tomas)`,
-    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (adapte selon biberons et tétées)`,
-    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (skaliert Fläschchen und Stilldauer)`,
-    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} (scala su biberon e media poppate)`
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} · ${breastMinForMeal} min breast ≈ ${mealMl} ml`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} · ${breastMinForMeal} min mama ≈ ${mealMl} ml`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} · ${breastMinForMeal} min pecho ≈ ${mealMl} ml`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} · ${breastMinForMeal} min sein ≈ ${mealMl} ml`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} · ${breastMinForMeal} Min. Stillen ≈ ${mealMl} ml`,
+    `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} · ${breastMinForMeal} min seno ≈ ${mealMl} ml`
   );
 }
 
@@ -82,6 +85,13 @@ function showStepperValue(id) {
     }
     case STEPPER_MEAL_ML: {
       target.textContent = `${config.feed_meal_ml} ml`;
+      if (feedAdaptiveNoteEl && feedAdaptiveNoteEl.isConnected) {
+        feedAdaptiveNoteEl.textContent = feedAdaptiveNoteText();
+      }
+      break;
+    }
+    case STEPPER_BREAST_ML_30: {
+      target.textContent = `${Number(config.feed_breast_ml_30 || 90)} ml`;
       if (feedAdaptiveNoteEl && feedAdaptiveNoteEl.isConnected) {
         feedAdaptiveNoteEl.textContent = feedAdaptiveNoteText();
       }
@@ -162,6 +172,10 @@ function stepperCb(id, direction) {
         config.feed_meal_ml = clamp(config.feed_meal_ml + direction * 10, 30, 300);
         break;
       }
+      case STEPPER_BREAST_ML_30: {
+        config.feed_breast_ml_30 = clamp(Number(config.feed_breast_ml_30 || 90) + direction * 10, 20, 300);
+        break;
+      }
       case STEPPER_SWAP: {
         config.swap_min = clamp(config.swap_min + direction, 3, 40);
         break;
@@ -220,7 +234,7 @@ function stepperCb(id, direction) {
     }
     showStepperValue(id);
     storeSaveConfig();
-    if (id === STEPPER_FEED || id === STEPPER_MEAL_ML) {
+    if (id === STEPPER_FEED || id === STEPPER_MEAL_ML || id === STEPPER_BREAST_ML_30) {
       feedDismissStaleAlert();
       if (typeof pushPlanUpdate === 'function') {
         pushPlanUpdate();
@@ -595,6 +609,7 @@ function settingsShow() {
     addSwitch(list, T('Calculate time by amount fed', 'Calcular tempo pelo alimentado', 'Calcular tiempo según lo tomado', 'Calculer le délai selon la quantité', 'Zeit nach Trinkmenge berechnen', 'Calcola tempo in base alla quantità'), config.feed_adaptive !== 0, feedAdaptiveSwitchCb);
     if (config.feed_adaptive !== 0) {
       addStepper(list, T('Amount per meal', 'Quantidade por refeição', 'Cantidad por toma', 'Quantité par repas', 'Menge pro Mahlzeit', 'Quantità per poppata'), STEPPER_MEAL_ML);
+      addStepper(list, T('Milk extracted in 30 min', 'Leite extraído em 30 min', 'Leche extraída en 30 min', 'Lait tiré en 30 min', 'Milchmenge in 30 Min.', 'Latte estratto in 30 min'), STEPPER_BREAST_ML_30);
       feedAdaptiveNoteEl = label(list, 'row-note-block small muted', feedAdaptiveNoteText());
     } else {
       feedAdaptiveNoteEl = null;
@@ -1386,6 +1401,7 @@ function fullscreenChangeCb() {
 // Forgets a running feed (sign out, start over)
 function feedReset() {
   session = makeSession();
+  state.live_feed = null;
   feedSnoozeSet(0);
   feedAlertSet(0);
 }

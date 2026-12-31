@@ -34,7 +34,7 @@ const fxEl = document.getElementById('fx');
 if (feedBarEl) {
   feedBarEl.addEventListener('click', function () {
     clickSound();
-    go(SCREEN_SESSION);
+    go(feedActive() ? SCREEN_SESSION : SCREEN_HOME);
   });
 }
 
@@ -1758,10 +1758,14 @@ function bedsideUpdate() {
   const now = clockSplit(clockNow());
   const remaining = feedSecondsToNext();
 
+  const remoteFeed = !feedActive() ? feedRemoteLive() : null;
+
   bedsideTime.textContent = formatClock(now.hour, now.minute);
   bedsideTime.classList.toggle('h12', Boolean(config && config.clock_12h));
   if (feedActive()) {
     bedsideNext.textContent = T('Feeding', 'A mamar', 'Tomando el pecho', 'Tétée en cours', 'Wird gestillt', 'In allattamento');
+  } else if (remoteFeed !== null) {
+    bedsideNext.textContent = `${T('Feeding', 'A mamar', 'Tomando el pecho', 'Tétée', 'Stillt', 'Poppata')} · ${sideName(remoteFeed.side)} (${feedRemoteElapsedText(remoteFeed)})`;
   } else if (state.last_feed_end === 0) {
     bedsideNext.textContent = '';
   } else if (remaining > 0) {
@@ -2452,11 +2456,14 @@ function feedBarUpdate() {
   if (!feedBarEl || !appEl) {
     return;
   }
-  const show = feedActive() && currentScreen !== SCREEN_SESSION && currentScreen !== SCREEN_LIGHT && !loginOpen && config.setup_done !== 0;
+  const localFeed = feedActive();
+  const remoteFeed = !localFeed ? feedRemoteLive() : null;
+  const show = (localFeed && currentScreen !== SCREEN_SESSION && currentScreen !== SCREEN_LIGHT)
+    || (remoteFeed !== null && currentScreen !== SCREEN_HOME && currentScreen !== SCREEN_SESSION && currentScreen !== SCREEN_LIGHT);
 
-  feedBarEl.hidden = !show;
-  appEl.classList.toggle('has-feed-bar', show);
-  if (!show) {
+  feedBarEl.hidden = !show || loginOpen || config.setup_done === 0;
+  appEl.classList.toggle('has-feed-bar', !feedBarEl.hidden);
+  if (feedBarEl.hidden) {
     return;
   }
   if (feedBarNodes === null) {
@@ -2468,15 +2475,18 @@ function feedBarUpdate() {
 
     feedBarNodes = { dot: dot, text: text, timer: timer, resume: resume };
   }
-  const paused = feedPaused();
+  const paused = localFeed ? feedPaused() : remoteFeed.paused;
+  const side = localFeed ? feedCurrentSide() : remoteFeed.side;
 
   feedBarEl.classList.toggle('paused', paused);
   feedBarNodes.dot.classList.toggle('paused', paused);
   feedBarNodes.text.textContent = paused
     ? T('Feeding paused', 'Mamada em pausa', 'Toma en pausa', 'Tétée en pause', 'Stillen pausiert', 'Poppata in pausa')
-    : `${T('Feeding', 'A mamar', 'Mamando', 'Tétée', 'Stillen', 'Poppata')} · ${sideName(feedCurrentSide())}`;
-  feedBarNodes.timer.textContent = formatMmSs(feedTotalSeconds());
-  feedBarNodes.resume.textContent = T('Resume ›', 'Retomar ›', 'Reanudar ›', 'Reprendre ›', 'Weiter ›', 'Riprendi ›');
+    : `${T('Feeding', 'A mamar', 'Mamando', 'Tétée', 'Stillen', 'Poppata')} · ${sideName(side)}`;
+  feedBarNodes.timer.textContent = localFeed ? formatMmSs(feedTotalSeconds()) : feedRemoteElapsedText(remoteFeed);
+  feedBarNodes.resume.textContent = localFeed
+    ? T('Resume ›', 'Retomar ›', 'Reanudar ›', 'Reprendre ›', 'Weiter ›', 'Riprendi ›')
+    : T('Live', 'Ao vivo', 'En vivo', 'En direct', 'Live', 'In corso');
 }
 
 // Four tabs; the highlight slides over from the tab the user came from (ui_nav_add)
@@ -2510,7 +2520,7 @@ function navBuild(selected) {
     tab.addEventListener('click', navHandler(NAV_SCREENS[i]));
     maskIcon(tab, icons[i]);
     add(tab, el('span', '', labels[i]));
-    if (i === 0 && feedActive()) {
+    if (i === 0 && (feedActive() || feedRemoteLive() !== null)) {
       add(tab, el('span', 'nav-feed-dot'));
     }
   }

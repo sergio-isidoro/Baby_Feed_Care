@@ -623,6 +623,7 @@ function babyPayload() {
     removed: removed,
     baby: baby,
     nap: { start: state.nap_start, last: state.last_nap_seconds, mt: state.nap_mt || 0 },
+    live_feed: state.live_feed || null,
     more: serverFiles ? moreForSync() : more,
     marks: marks,
   };
@@ -780,6 +781,15 @@ function babyMerge(remote) {
     state.nap_start = remote.nap.start || 0;
     state.last_nap_seconds = remote.nap.last || 0;
     state.nap_mt = remote.nap.mt;
+  }
+  if (remote.live_feed && typeof remote.live_feed === 'object') {
+    const theirLive = remote.live_feed;
+    const ourLiveMt = (state.live_feed && state.live_feed.mt) || 0;
+    const localOwnsActive = feedActive() && theirLive.device && theirLive.device !== feedDeviceId();
+
+    if (!localOwnsActive && (Number(theirLive.mt) || 0) > ourLiveMt) {
+      state.live_feed = theirLive;
+    }
   }
   recomputeLastFeed();
   return JSON.stringify(babyPayload()) !== before;
@@ -2451,7 +2461,7 @@ function pushPlan() {
   // "Time to feed": one for the account, the phone that changed something last sets it
   let feedAt = 0;
 
-  if (!feedActive() && config.setup_done !== 0 && state.last_feed_end !== 0) {
+  if (!feedActive() && !feedRemoteLive() && config.setup_done !== 0 && state.last_feed_end !== 0) {
     feedAt = Math.max(state.last_feed_end + feedIntervalSeconds(), snoozeUntil);
     if (feedAt <= now || (alertedFor === state.last_feed_end && snoozeUntil <= now)) {
       feedAt = 0;
