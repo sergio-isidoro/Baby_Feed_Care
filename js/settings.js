@@ -51,6 +51,16 @@ function feedAdaptiveNoteText() {
   const breastMl30 = Math.max(20, Number(config.feed_breast_ml_30 || 90));
   const breastMinForMeal = Math.max(5, Math.round((mealMl / breastMl30) * 30));
 
+  if (isDadOnly()) {
+    return T(
+      `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH}`,
+      `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH}`,
+      `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH}`,
+      `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH}`,
+      `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH}`,
+      `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH}`
+    );
+  }
   return T(
     `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} · ${breastMinForMeal} min breast ≈ ${mealMl} ml`,
     `${mealMl} ml = ${fullH} · ${halfMl} ml = ${halfH} · ${breastMinForMeal} min mama ≈ ${mealMl} ml`,
@@ -609,12 +619,16 @@ function settingsShow() {
     addSwitch(list, T('Calculate time by amount fed', 'Calcular tempo pelo alimentado', 'Calcular tiempo según lo tomado', 'Calculer le délai selon la quantité', 'Zeit nach Trinkmenge berechnen', 'Calcola tempo in base alla quantità'), config.feed_adaptive !== 0, feedAdaptiveSwitchCb);
     if (config.feed_adaptive !== 0) {
       addStepper(list, T('Amount per meal', 'Quantidade por refeição', 'Cantidad por toma', 'Quantité par repas', 'Menge pro Mahlzeit', 'Quantità per poppata'), STEPPER_MEAL_ML);
-      addStepper(list, T('Milk extracted in 30 min', 'Leite extraído em 30 min', 'Leche extraída en 30 min', 'Lait tiré en 30 min', 'Milchmenge in 30 Min.', 'Latte estratto in 30 min'), STEPPER_BREAST_ML_30);
+      if (!isDadOnly()) {
+        addStepper(list, T('Milk extracted in 30 min', 'Leite extraído em 30 min', 'Leche extraída en 30 min', 'Lait tiré en 30 min', 'Milchmenge in 30 Min.', 'Latte estratto in 30 min'), STEPPER_BREAST_ML_30);
+      }
       feedAdaptiveNoteEl = label(list, 'row-note-block small muted', feedAdaptiveNoteText());
     } else {
       feedAdaptiveNoteEl = null;
     }
-    addStepper(list, T('Switch breast after', 'Trocar de mama após', 'Cambiar de pecho tras', 'Changer de sein après', 'Seite wechseln nach', 'Cambia seno dopo'), STEPPER_SWAP);
+    if (!isDadOnly()) {
+      addStepper(list, T('Switch breast after', 'Trocar de mama após', 'Cambiar de pecho tras', 'Changer de sein après', 'Seite wechseln nach', 'Cambia seno dopo'), STEPPER_SWAP);
+    }
     addPushRow(list);
   }
   if (showAll || settingsTab === 'sound') {
@@ -669,6 +683,32 @@ function settingsShow() {
     addStepper(list, T('Language', 'Idioma', 'Idioma', 'Langue', 'Sprache', 'Lingua'), STEPPER_LANGUAGE);
     addStepper(list, T(`Country`, `País`, `País`, `Pays`, `Land`, `Paese`), STEPPER_COUNTRY);
     label(list, 'small muted settings-note', countryNote());
+    if (!isDadOnly()) {
+      addSwitch(list, T('Include Dad in daily messages', 'Incluir mensagens para o Pai', 'Incluir mensajes para Papá', 'Inclure papa dans les messages', 'Nachrichten für Papa einbeziehen', 'Includi messaggi per il Papà'), config.dad_messages !== 0, function (event) {
+        config.dad_messages = event.target.checked ? 1 : 0;
+        storeSaveConfig();
+        clickSound();
+      });
+    }
+    const dadOnlySwitch = addSwitch(list, T('Single male parenting (Dad mode)', 'Parentalidade única masculina (Modo Pai)', 'Paternidad única masculina (Modo Papá)', 'Parentalité solo masculine (Mode Papa)', 'Alleinerziehender Vater (Papa-Modus)', 'Genitorialità singola maschile (Modalità Papà)'), config.dad_only !== 0, function (event) {
+      const next = event.target.checked ? 1 : 0;
+
+      if (next === 1 && feedActive()) {
+        event.target.checked = false;
+        toast(T('Finish the active feed first.', 'Termina primeiro a mamada ativa.', 'Termina primero la toma activa.', 'Terminez d\'abord la tétée en cours.', 'Beende zuerst das laufende Stillen.', 'Termina prima la poppata attiva.'));
+        return;
+      }
+      config.dad_only = next;
+      if (next === 1) {
+        config.dad_messages = 1;
+      }
+      storeSaveConfig();
+      clickSound();
+      applyTheme();
+      settingsRefresh();
+    });
+
+    addRowNote(dadOnlySwitch.closest('.row').querySelector('.row-control'), T('Hides breastfeeding and adapts all messages to Dad. Turn off anytime to revert to Mum.', 'Oculta as mamadas e adapta todas as mensagens ao Pai. Desativa quando quiseres para reverter para a Mãe.', 'Oculta la lactancia y adapta los mensajes a Papá. Desactívalo para volver a Mamá.', 'Masque l\'allaitement et adapte les messages à Papa. Désactivez pour revenir à Maman.', 'Blendet Stillen aus und passt Nachrichten an Papa an. Zum Zurücksetzen einfach ausschalten.', 'Nasconde l\'allattamento e adatta i messaggi al Papà. Disattiva per tornare alla Mamma.'));
     addClockFormatRow(list);
     const tempControl = addRow(list, T('Temperature unit', 'Unidade temperatura', 'Unidad temperatura', 'Unité température', 'Temperatureinheit', 'Unità temperatura'));
     const tempSeg = add(tempControl, el('div', 'segment clock-fmt-seg'));
@@ -721,18 +761,20 @@ function settingsShow() {
 
 const YEAR_FIRST = 2020;
 const YEAR_COUNT = 21;
-const STEP_COUNT = 7;
+const STEP_COUNT = 8;
 const STEP_LANGUAGE = 0;
 const STEP_WELCOME = 1;
-// Country: vaccine schedule and Mother's Day (Portugal unless changed)
-const STEP_COUNTRY = 2;
-const STEP_GENDER = 3;
-const STEP_NAME = 4;
-const STEP_BIRTH = 5;
-const STEP_BUZZER = 6;
-const STEP_DONE = 7;
+// Parenting mode asked on the first baby's setup (reversible anytime in Settings)
+const STEP_PARENT = 2;
+// Country: vaccine schedule and Mother's/Father's Day (Portugal unless changed)
+const STEP_COUNTRY = 3;
+const STEP_GENDER = 4;
+const STEP_NAME = 5;
+const STEP_BIRTH = 6;
+const STEP_BUZZER = 7;
+const STEP_DONE = 8;
 // After the birth date of a new baby: "Add another baby?" (asked again until "No")
-const STEP_MORE = 8;
+const STEP_MORE = 9;
 let wizardCreating = false;
 let wizardEditing = false;
 let wizardEditBackup = null;
@@ -932,8 +974,53 @@ function countryTitle() {
   return T(`Where do you live?`, `Onde vivem?`, `¿Dónde vivís?`, `Où habitez-vous ?`, `Wo wohnt ihr?`, `Dove vivete?`);
 }
 
+function parentChoiceCb(dadOnly) {
+  return function () {
+    config.dad_only = dadOnly ? 1 : 0;
+    if (dadOnly) {
+      config.dad_messages = 1;
+    }
+    clickSound();
+    showStep(STEP_COUNTRY);
+  };
+}
+
+function buildParent() {
+  const base = stepBase(
+    T('Who is caring for the baby?', 'Quem vai cuidar do bebé?', '¿Quién cuidará del bebé?', 'Qui s\'occupe de bébé ?', 'Wer kümmert sich ums Baby?', 'Chi si prende cura del bebè?'),
+    false
+  );
+
+  label(base.body, 'small muted center wizard-sub', T(
+    'You can change or revert this anytime in Settings.',
+    'Podes alterar ou reverter a qualquer momento nos Ajustes.',
+    'Puedes cambiarlo o revertirlo en cualquier momento en Ajustes.',
+    'Modifiable ou réversible à tout moment dans les Réglages.',
+    'Jederzeit in den Optionen änder- oder umkehrbar.',
+    'Modificabile o reversibile in qualsiasi momento nelle Opzioni.'
+  ));
+
+  const grid = add(base.body, el('div', 'gender-grid parent-grid'));
+  const mumBtn = button(grid, (isDadOnly() ? 'soft' : 'primary') + ' parent-card', undefined, parentChoiceCb(false));
+
+  add(mumBtn, el('span', 'parent-emoji', '💗'));
+  add(mumBtn, el('span', 'body', T('Mum / Parents', 'Mãe / Pais', 'Mamá / Padres', 'Maman / Parents', 'Mama / Eltern', 'Mamma / Genitori')));
+  add(mumBtn, el('span', 'hint', T('Breastfeeding, bottles & daily messages', 'Mamadas, biberões e mensagens anuais', 'Pecho, biberones y mensajes diarios', 'Allaitement, biberons et messages', 'Stillen, Fläschchen & Nachrichten', 'Allattamento, biberon e messaggi')));
+
+  const dadBtn = button(grid, (isDadOnly() ? 'primary' : 'soft') + ' parent-card', undefined, parentChoiceCb(true));
+
+  add(dadBtn, el('span', 'parent-emoji', '💙'));
+  add(dadBtn, el('span', 'body', T('Single Dad', 'Pai solo', 'Papá solo', 'Papa solo', 'Alleinerziehender Papa', 'Papà single')));
+  add(dadBtn, el('span', 'hint', T('No breastfeeding · messages for Dad', 'Sem mamadas · mensagens para o Pai', 'Sin lactancia · mensajes para Papá', 'Sans allaitement · messages pour Papa', 'Ohne Stillen · Nachrichten für Papa', 'Senza allattamento · messaggi per Papà')));
+
+  loadScreen(base.root, -1);
+}
+
 function countryNote() {
-  return T(`For the vaccine calendar and Mother's Day.`, `Para o calendário de vacinas e o Dia da Mãe.`, `Para el calendario de vacunas y el Día de la Madre.`, `Pour le calendrier des vaccins et la fête des mères.`, `Für den Impfkalender und den Muttertag.`, `Per il calendario vaccinale e la festa della mamma.`);
+  if (isDadOnly()) {
+    return T(`For the vaccine calendar and Father's Day.`, `Para o calendário de vacinas e o Dia do Pai.`, `Para el calendario de vacunas y el Día del Padre.`, `Pour le calendrier des vaccins et la fête des pères.`, `Für den Impfkalender und den Vatertag.`, `Per il calendario vaccinale e la festa del papà.`);
+  }
+  return T(`For the vaccine calendar and Mother's / Father's Day.`, `Para o calendário de vacinas e o Dia da Mãe / Pai.`, `Para el calendario de vacunas y el Día de la Madre / Padre.`, `Pour le calendrier des vaccins et la fête des mères / pères.`, `Für den Impfkalender und den Mutter- / Vatertag.`, `Per il calendario vaccinale e la festa della mamma / papà.`);
 }
 
 function buildCountry() {
@@ -1132,7 +1219,9 @@ function buildBuzzer() {
 
   image(halo, 'art_note', 'art face bob');
   label(base.body, 'title center wizard-title', T('Sound alerts?', 'Avisos com som?', '¿Avisos con sonido?', 'Alertes sonores ?', 'Töne bei Hinweisen?', 'Avvisi sonori?'));
-  label(base.body, 'small muted center wizard-sub', T('To remind you of Milk time and switching breasts.', 'Para lembrar a Hora do Leite e a troca de mama.', 'Para recordar la hora de la leche y el cambio de pecho.', 'Pour rappeler l\'heure du lait et le changement de sein.', 'Erinnert an Milchzeit und Seitenwechsel.', 'Per ricordare l\'ora del latte e il cambio di seno.'));
+  label(base.body, 'small muted center wizard-sub', isDadOnly()
+    ? T('To remind you of Milk time and daily care.', 'Para lembrar a Hora do Leite e os cuidados diários.', 'Para recordar la hora de la leche y el cuidado diario.', 'Pour rappeler l\'heure du lait et les soins.', 'Erinnert an Milchzeit und tägliche Pflege.', 'Per ricordare l\'ora del latte e le cure.')
+    : T('To remind you of Milk time and switching breasts.', 'Para lembrar a Hora do Leite e a troca de mama.', 'Para recordar la hora de la leche y el cambio de pecho.', 'Pour rappeler l\'heure du lait et le changement de sein.', 'Erinnert an Milchzeit und Seitenwechsel.', 'Per ricordare l\'ora del latte e il cambio di seno.'));
 
   const grid = add(base.body, el('div', 'gender-grid buzzer-grid'));
 
@@ -1230,6 +1319,10 @@ function showStep(step) {
     }
     case STEP_WELCOME: {
       buildWelcome();
+      break;
+    }
+    case STEP_PARENT: {
+      buildParent();
       break;
     }
     case STEP_COUNTRY: {

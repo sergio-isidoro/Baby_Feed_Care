@@ -118,7 +118,15 @@ function makeConfig() {
     night_oled: 0,
     one_hand: 0,
     temp_unit: 0,
+    // Parenting messages & mode: dad_messages includes Dad in annual daily messages (default ON),
+    // dad_only enables single male parenting mode (hides breastfeeding & pumping, reversible anytime)
+    dad_messages: 1,
+    dad_only: 0,
   };
+}
+
+function isDadOnly() {
+  return Boolean(config && config.dad_only !== 0);
 }
 
 function makeState() {
@@ -312,7 +320,7 @@ function currentBlob() {
 
 const BABIES_KEY = 'baby-feed-care.babies';
 // Settings that belong to the phone and the parents, not to one baby: they follow on a switch
-const APP_KEYS = ['language', 'country', 'clock_12h', 'night_oled', 'one_hand', 'temp_unit', 'volume', 'buzzer_on', 'click_sound', 'brightness', 'auto_night', 'night_start', 'night_end', 'night_brightness', 'quiet_night', 'bedside_clock', 'sleep_s', 'fullscreen', 'keep_on', 'light_color', 'light_level', 'light_stars', 'sound_id', 'sound_min', 'lullaby_song', 'lullaby_min'];
+const APP_KEYS = ['language', 'country', 'clock_12h', 'night_oled', 'one_hand', 'temp_unit', 'dad_messages', 'dad_only', 'volume', 'buzzer_on', 'click_sound', 'brightness', 'auto_night', 'night_start', 'night_end', 'night_brightness', 'quiet_night', 'bedside_clock', 'sleep_s', 'fullscreen', 'keep_on', 'light_color', 'light_level', 'light_stars', 'sound_id', 'sound_min', 'lullaby_song', 'lullaby_min'];
 // { active, order: [ids], data: { id: blob of the babies not on screen }, gone: { id: ms } }
 let babies = babiesEmpty();
 

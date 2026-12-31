@@ -344,6 +344,8 @@ try:
     ev("config.auto_night = 0; config.night_oled = 0; config.one_hand = 0; applyTheme(); applyBrightness(); return 1;")
     shot('72-home-live-remote', "state.live_feed = { active: 1, paused: 0, side: SIDE_LEFT, start: clockNow() - 240, seconds: [240, 0], stint: 240, at: clockNow(), mt: Date.now(), device: 'other-phone' }; go(SCREEN_HOME); return 1;", 1.4)
     ev("state.live_feed = null; return 1;")
+    shot('73-dad-mode', "config.dad_only = 1; config.dad_messages = 1; applyTheme(); go(SCREEN_HOME); return 1;", 1.4)
+    ev("config.dad_only = 0; applyTheme(); return 1;")
     shot('24-settings-screen', "settingsTab = 'screen'; go(SCREEN_SETTINGS); return 1;")
     shot('25-settings-feeding', "settingsTab = 'feeds'; go(SCREEN_SETTINGS); return 1;")
     shot('53-settings-general', "settingsTab = 'general'; go(SCREEN_SETTINGS); return 1;")

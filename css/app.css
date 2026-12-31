@@ -7352,3 +7352,44 @@ html.one-hand .screen.home .mum-daily {
   box-shadow: none;
   filter: grayscale(0.35);
 }
+
+/* Parenting mode wizard cards & single-dad Home layout */
+.parent-grid {
+  margin-top: 8px;
+}
+
+.parent-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 12px;
+  text-align: center;
+  min-height: 140px;
+  border-radius: 22px;
+}
+
+.parent-emoji {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.parent-card .hint {
+  font-size: 11px;
+  opacity: 0.85;
+  line-height: 1.25;
+}
+
+.home-sides.dad-only {
+  grid-template-columns: 1fr;
+}
+
+.home-bottle-btn {
+  grid-column: 1 / -1;
+  min-height: 56px;
+}
+
+.home-daily.for-dad .home-daily-title {
+  color: #4f92d6;
+}

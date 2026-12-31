@@ -29,8 +29,28 @@ function homeSleepCb() {
   sleepNow();
 }
 
-// The "last breast" card: from the newest breastfeed in the log (a bottle is not a breast)
+// The "last breast" card (or "last bottle" in single-dad mode)
 function homeLastPaint(refs, epoch) {
+  if (isDadOnly()) {
+    const bottle = more.bottles && more.bottles[0] ? more.bottles[0] : null;
+
+    refs.lastBreasts.box.hidden = true;
+    if (!bottle) {
+      refs.lastTitle.textContent = T('No bottles yet', 'Ainda sem biberões', 'Aún sin biberones', 'Pas encore de biberon', 'Noch kein Fläschchen', 'Ancora nessun biberon');
+      refs.lastSide.textContent = '';
+      refs.lastSide.hidden = true;
+      refs.ago.textContent = T('Tap + Add bottle below to start', 'Toca em + Adicionar biberão para começar', 'Toca + Añadir biberón para empezar', 'Touchez + Ajouter un biberon', 'Tippe unten auf + Fläschchen', 'Tocca + Aggiungi biberon');
+      return;
+    }
+    const ago = clockFormatDuration(Math.max(0, epoch - bottle.start));
+
+    refs.lastTitle.textContent = T('Last bottle', 'Último biberão', 'Último biberón', 'Dernier biberon', 'Letztes Fläschchen', 'Ultimo biberon');
+    refs.lastSide.hidden = false;
+    refs.lastSide.textContent = `${bottle.ml} ml`;
+    refs.ago.textContent = T(`${ago} ago`, `há ${ago}`, `hace ${ago}`, `il y a ${ago}`, `vor ${ago}`, `${ago} fa`);
+    return;
+  }
+  refs.lastBreasts.box.hidden = false;
   const newest = history[0];
 
   if (!newest) {
@@ -124,7 +144,9 @@ function homeTick() {
     refs.ring.set(Math.floor((Math.min(remoteFeed.stint, swapS) * 1000) / swapS));
     mood = MOOD_HAPPY;
   } else if (state.last_feed_end === 0) {
-    refs.nextLabel.textContent = T('First feed / bottle', 'Primeira mamada/biberão', 'Primera toma / biberón', 'Première tétée / biberon', 'Erstes Stillen / Fläschchen', 'Prima poppata / biberon');
+    refs.nextLabel.textContent = isDadOnly()
+      ? T('First bottle', 'Primeiro biberão', 'Primer biberón', 'Premier biberon', 'Erstes Fläschchen', 'Primo biberon')
+      : T('First feed / bottle', 'Primeira mamada/biberão', 'Primera toma / biberón', 'Première tétée / biberon', 'Erstes Stillen / Fläschchen', 'Prima poppata / biberon');
     refs.nextValue.className = 'body next-value';
     refs.nextValue.textContent = T('whenever you like', 'quando quiser', 'cuando quieras', 'quand vous voulez', 'wann du willst', 'quando vuoi');
     refs.ring.set(0);
@@ -133,7 +155,9 @@ function homeTick() {
     const interval = feedIntervalSeconds();
 
     if (remaining > 0) {
-      refs.nextLabel.textContent = T('Next feed or bottle in', 'Próxima mamada ou biberão em', 'Próxima toma o biberón en', 'Prochaine tétée ou biberon dans', 'Nächstes Stillen oder Fläschchen in', 'Prossima poppata o biberon tra');
+      refs.nextLabel.textContent = isDadOnly()
+        ? T('Next bottle in', 'Próximo biberão em', 'Próximo biberón en', 'Prochain biberon dans', 'Nächstes Fläschchen in', 'Prossimo biberon tra')
+        : T('Next feed or bottle in', 'Próxima mamada ou biberão em', 'Próxima toma o biberón en', 'Prochaine tétée ou biberon dans', 'Nächstes Stillen oder Fläschchen in', 'Prossima poppata o biberon tra');
       refs.nextValue.className = 'title next-value';
       refs.nextValue.textContent = clockFormatDuration(remaining);
       refs.ring.set(Math.floor(((interval - Math.min(remaining, interval)) * 1000) / interval));
@@ -261,9 +285,17 @@ function homeTick() {
     const tips = TL(...TIPS);
 
     refs.tip.textContent = tips[Math.floor(homeTickCount / TIP_PERIOD_S) % tips.length];
-    // Past midnight: the next day's message
-    if (refs.daily && homeTickCount % 30 === 0 && refs.daily.textContent !== mumDailyText()) {
-      refs.daily.textContent = mumDailyText();
+    // Past midnight or parenting mode changed: refresh daily card title & text
+    if (refs.daily && homeTickCount % 30 === 0) {
+      const dm = dailyMessageFor();
+      const dailyTitle = refs.daily.parentNode ? refs.daily.parentNode.querySelector('.home-daily-title') : null;
+
+      if (dailyTitle && dailyTitle.textContent !== dm.title) {
+        dailyTitle.textContent = dm.title;
+      }
+      if (refs.daily.textContent !== dm.text) {
+        refs.daily.textContent = dm.text;
+      }
     }
   }
   homeTickCount++;
@@ -497,17 +529,24 @@ function homeShow() {
   });
   napBanner.hidden = state.nap_start === 0;
 
-  const sides = add(root, el('div', 'home-sides'));
+  const sides = add(root, el('div', 'home-sides' + (isDadOnly() ? ' dad-only' : '')));
   const feedingNow = feedActive();
   const activeSide = feedCurrentSide();
   const suggested = feedingNow ? activeSide : feedSuggestedSide();
   const hintResume = T('resume', 'retomar', 'reanudar', 'reprendre', 'weiter', 'riprendi');
   const hintSwitch = T('switch', 'trocar', 'cambiar', 'changer', 'wechseln', 'cambia');
 
-  refs.sideBtns = [
-    homeSideButton(sides, SIDE_LEFT, suggested === SIDE_LEFT, 80, feedingNow ? (activeSide === SIDE_LEFT ? hintResume : hintSwitch) : ''),
-    homeSideButton(sides, SIDE_RIGHT, suggested === SIDE_RIGHT, 120, feedingNow ? (activeSide === SIDE_RIGHT ? hintResume : hintSwitch) : ''),
-  ];
+  if (isDadOnly()) {
+    refs.sideBtns = [];
+    const bottlePrimary = pop(buttonIcon(sides, 'primary home-action-btn home-bottle-btn', 'bottle', T('Add bottle', 'Adicionar biberão', 'Añadir biberón', 'Ajouter un biberon', 'Fläschchen eintragen', 'Aggiungi biberon'), homeBottleCb), 80);
+
+    bottlePrimary.classList.add('body');
+  } else {
+    refs.sideBtns = [
+      homeSideButton(sides, SIDE_LEFT, suggested === SIDE_LEFT, 80, feedingNow ? (activeSide === SIDE_LEFT ? hintResume : hintSwitch) : ''),
+      homeSideButton(sides, SIDE_RIGHT, suggested === SIDE_RIGHT, 120, feedingNow ? (activeSide === SIDE_RIGHT ? hintResume : hintSwitch) : ''),
+    ];
+  }
 
   // Quick-add sub-window: bottle, pumping, diaper, mood and sleep
   const addLogButton = pop(buttonIcon(sides, 'soft home-action-btn', 'plus', T(`Add entry`, `Adicionar registo`, `Añadir registro`, `Ajouter un suivi`, `Eintrag hinzufügen`, `Aggiungi registro`), homeAddLogCb), 160);
@@ -529,6 +568,7 @@ function homeShow() {
   const chips = add(root, el('div', 'chips'));
   const feeds = homeChip(chips);
 
+  feeds.hidden = isDadOnly();
   feeds.setAttribute('title', `${sideName(SIDE_LEFT)} / ${sideName(SIDE_RIGHT)}`);
   feeds.appendChild(icon('breast_left'));
   refs.leftFeeds = add(feeds, el('span', '', ''));
@@ -1038,29 +1078,33 @@ function showFeeds(summary, list) {
 
   label(box, 'small muted', wordToday());
 
-  // Breastfeeds summary
-  const breastGroup = add(box, el('div', 'summary-feed-group'));
-  const breastLine = add(breastGroup, el('div', 'summary-feed-line'));
+  const dadMode = isDadOnly();
 
-  add(breastLine, el('span', 'summary-count primary-text', String(today.breastFeeds)));
-  add(breastLine, el('span', 'small muted', today.breastFeeds === 1 ? T(`feed`, `mamada`, `toma`, `tétée`, `Mahlzeit`, `poppata`) : T(`feeds`, `mamadas`, `tomas`, `tétées`, `Mahlzeiten`, `poppate`)));
-  add(breastLine, el('span', 'small muted', '·'));
-  add(breastLine, el('span', 'small', clockFormatDuration(today.feedSeconds)));
+  if (!dadMode) {
+    // Breastfeeds summary
+    const breastGroup = add(box, el('div', 'summary-feed-group'));
+    const breastLine = add(breastGroup, el('div', 'summary-feed-line'));
 
-  // Left and right balance over the last seven days
-  const row = add(breastGroup, el('div', 'balance small muted'));
+    add(breastLine, el('span', 'summary-count primary-text', String(today.breastFeeds)));
+    add(breastLine, el('span', 'small muted', today.breastFeeds === 1 ? T(`feed`, `mamada`, `toma`, `tétée`, `Mahlzeit`, `poppata`) : T(`feeds`, `mamadas`, `tomas`, `tétées`, `Mahlzeiten`, `poppate`)));
+    add(breastLine, el('span', 'small muted', '·'));
+    add(breastLine, el('span', 'small', clockFormatDuration(today.feedSeconds)));
 
-  add(row, el('span', '', T('L', 'E', 'I', 'G', 'L', 'S')));
+    // Left and right balance over the last seven days
+    const row = add(breastGroup, el('div', 'balance small muted'));
 
-  const bar = add(row, el('span', 'balance-bar' + (both === 0 ? ' empty' : '')));
+    add(row, el('span', '', T('L', 'E', 'I', 'G', 'L', 'S')));
 
-  if (both !== 0) {
-    add(bar, el('i')).style.width = Math.round((balance.left * 100) / both) + '%';
+    const bar = add(row, el('span', 'balance-bar' + (both === 0 ? ' empty' : '')));
+
+    if (both !== 0) {
+      add(bar, el('i')).style.width = Math.round((balance.left * 100) / both) + '%';
+    }
+    add(row, el('span', '', T('R', 'D', 'D', 'D', 'R', 'D')));
   }
-  add(row, el('span', '', T('R', 'D', 'D', 'D', 'R', 'D')));
 
   // Bottles summary
-  const bottleGroup = add(box, el('div', 'summary-feed-group summary-feed-sep'));
+  const bottleGroup = add(box, el('div', 'summary-feed-group' + (dadMode ? '' : ' summary-feed-sep')));
   const bottleLine = add(bottleGroup, el('div', 'summary-feed-line'));
 
   add(bottleLine, el('span', 'summary-count primary-text', String(today.bottles)));
@@ -1072,13 +1116,15 @@ function showFeeds(summary, list) {
 
   const addRow = add(list, el('div', 'log-add-row'));
 
-  add(logRow(addRow, 'add', addRowCb), el('span', 'small', T('+  Add a feed', '+  Adicionar mamada', '+  Añadir toma', '+  Ajouter une tétée', '+  Stillen eintragen', '+  Aggiungi poppata')));
+  if (!dadMode) {
+    add(logRow(addRow, 'add', addRowCb), el('span', 'small', T('+  Add a feed', '+  Adicionar mamada', '+  Añadir toma', '+  Ajouter une tétée', '+  Stillen eintragen', '+  Aggiungi poppata')));
+  }
   add(logRow(addRow, 'add', homeBottleCb), el('span', 'small', T('+  Add a bottle', '+  Adicionar biberão', '+  Añadir biberón', '+  Ajouter un biberon', '+  Fläschchen eintragen', '+  Aggiungi biberon')));
 
-  // Breastfeeds and bottles together, newest first
-  const entries = history.map(function (record, i) {
+  // Breastfeeds and bottles together, newest first (bottles only in single-dad mode)
+  const entries = (dadMode ? [] : history.map(function (record, i) {
     return { start: record.start, index: i, bottle: null };
-  }).concat(moreList('bottles').map(function (record) {
+  })).concat(moreList('bottles').map(function (record) {
     return { start: record.start, index: -1, bottle: record };
   })).sort(function (a, b) {
     return b.start - a.start;
@@ -1580,7 +1626,9 @@ function historyShow() {
   const root = screenRoot('log');
   const tabs = add(root, el('div', 'segment log-tabs'));
   const names = [
-    T(`Feeds/Bottles`, `Mamadas/Biberões`, `Tomas/Biberones`, `Tétées/Biberons`, `Stillen/Flasche`, `Poppate/Biberon`),
+    isDadOnly()
+      ? T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`)
+      : T(`Feeds/Bottles`, `Mamadas/Biberões`, `Tomas/Biberones`, `Tétées/Biberons`, `Stillen/Flasche`, `Poppate/Biberon`),
     T(`Diapers`, `Fraldas`, `Pañales`, `Couches`, `Windeln`, `Pannolini`),
     T(`Mood`, `Disposição`, `Ánimo`, `Humeur`, `Befinden`, `Umore`),
     T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`),
@@ -1901,10 +1949,10 @@ function extrasShow() {
   refs.music = music;
 
   // ---- 2 & 3. Baby tracking, health, memories and reports (clean grouped menu lists)
-  const trackIds = ['milk', 'health', 'solids', 'growth', 'timeline', 'visits', 'reminders', 'stats'];
+  const trackIds = (isDadOnly() ? [] : ['milk']).concat(['health', 'solids', 'growth', 'timeline', 'visits', 'reminders', 'stats']);
   const memoryIds = ['diary', 'report', 'history'];
   const restIds = PAGE_ORDER.filter(function (id) {
-    return trackIds.indexOf(id) < 0 && memoryIds.indexOf(id) < 0 && id !== 'game' && id !== 'medals';
+    return trackIds.indexOf(id) < 0 && memoryIds.indexOf(id) < 0 && id !== 'game' && id !== 'medals' && !(isDadOnly() && id === 'milk');
   });
 
   const trackSec = extrasSection(root, 'track', T('Tracking & health', 'Acompanhamento', 'Seguimiento', 'Suivi et santé', 'Entwicklung & Gesundheit', 'Monitoraggio e salute'));
@@ -2706,7 +2754,9 @@ function statsMilk(root, days) {
     : null;
 
   statBox(grid, T(`Bottles a day`, `Biberão por dia`, `Biberón al día`, `Biberon par jour`, `Fläschchen pro Tag`, `Biberon al giorno`), `${Math.round((sum(breastMl) + sum(formulaMl)) / days.length)} ml`, statDeltaInfo((sum(breastMl) + sum(formulaMl)) / days.length, prevBottleAvg, 'ml', false));
-  statBox(grid, T(`Pumped a day`, `Extraído por dia`, `Extraído al día`, `Tiré par jour`, `Abgepumpt pro Tag`, `Tirato al giorno`), `${Math.round(sum(pumpMl) / days.length)} ml`, statDeltaInfo(sum(pumpMl) / days.length, prevPumpAvg, 'ml', false));
+  if (!isDadOnly()) {
+    statBox(grid, T(`Pumped a day`, `Extraído por dia`, `Extraído al día`, `Tiré par jour`, `Abgepumpt pro Tag`, `Tirato al giorno`), `${Math.round(sum(pumpMl) / days.length)} ml`, statDeltaInfo(sum(pumpMl) / days.length, prevPumpAvg, 'ml', false));
+  }
 
   const chart = card(root, 'page-card', 60);
 
@@ -2736,14 +2786,16 @@ function statsMilk(root, days) {
       : `${statDayLabel(day)} · ${tot} ml`;
   });
 
-  const chart2 = card(root, 'page-card', 80);
+  if (!isDadOnly()) {
+    const chart2 = card(root, 'page-card', 80);
 
-  label(chart2, 'small muted', T(`Pumped (ml)`, `Leite extraído (ml)`, `Leche extraída (ml)`, `Lait tiré (ml)`, `Abgepumpt (ml)`, `Latte tirato (ml)`));
-  barChart(chart2, days, [{ values: pumpMl, color: '#7fd99a' }], function (value) {
-    return String(Math.round(value));
-  }, function (i, day) {
-    return `${statDayLabel(day)} · ${Math.round(pumpMl[i])} ml`;
-  });
+    label(chart2, 'small muted', T(`Pumped (ml)`, `Leite extraído (ml)`, `Leche extraída (ml)`, `Lait tiré (ml)`, `Abgepumpt (ml)`, `Latte tirato (ml)`));
+    barChart(chart2, days, [{ values: pumpMl, color: '#7fd99a' }], function (value) {
+      return String(Math.round(value));
+    }, function (i, day) {
+      return `${statDayLabel(day)} · ${Math.round(pumpMl[i])} ml`;
+    });
+  }
 }
 
 function statsMedals(root) {
@@ -2824,19 +2876,21 @@ function statsMedals(root) {
 }
 
 function statsShow(root) {
-  if (STAT_TABS.indexOf(statTab) < 0) {
-    statTab = 'feeds';
+  const visibleTabs = isDadOnly() ? ['milk', 'diapers', 'sleep'] : STAT_TABS;
+
+  if (visibleTabs.indexOf(statTab) < 0) {
+    statTab = visibleTabs[0];
   }
   const tabs = add(root, el('div', 'segment'));
-  const names = [
-    T(`Feeds`, `Mamadas`, `Tomas`, `Tétées`, `Stillen`, `Poppate`),
-    T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`),
-    T(`Diapers`, `Fraldas`, `Pañales`, `Couches`, `Windeln`, `Pannolini`),
-    T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`),
-  ];
+  const namesMap = {
+    feeds: T(`Feeds`, `Mamadas`, `Tomas`, `Tétées`, `Stillen`, `Poppate`),
+    milk: T(`Bottles`, `Biberões`, `Biberones`, `Biberons`, `Fläschchen`, `Biberon`),
+    diapers: T(`Diapers`, `Fraldas`, `Pañales`, `Couches`, `Windeln`, `Pannolini`),
+    sleep: T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`),
+  };
 
-  STAT_TABS.forEach(function (id, i) {
-    button(tabs, id === statTab ? 'on' : '', names[i], function () {
+  visibleTabs.forEach(function (id) {
+    button(tabs, id === statTab ? 'on' : '', namesMap[id], function () {
       statTab = id;
       clickSound();
       refresh();

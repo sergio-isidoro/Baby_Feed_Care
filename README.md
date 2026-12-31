@@ -15,7 +15,7 @@ and icons. Any static web server can serve this folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v24`) |
+| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v25`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
 | `css/app.css`, `css/print.css` | UI styles (incl. pure OLED black night & one-hand mode) and single-page A4 print stylesheet |
 | `js/art.js` | Generated art and icons (`tools/gen_web_art.py`) |
@@ -66,7 +66,7 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 | <img src="docs/screenshots/03-home.jpg" width="230"><br>Home: unified baby & last breast card, Vitamin D chip, compact side buttons, and "+ Add entry" | <img src="docs/screenshots/50-add-entry.jpg" width="230"><br>"+ Add entry" menu: breastfeed, bottle, pumping, diaper, mood, sleep, and Vitamin D | <img src="docs/screenshots/04-feeding.jpg" width="230"><br>Feeding: milk fills the ring, heart shower every minute |
 | <img src="docs/screenshots/62-home-feeding-bg.jpg" width="230"><br>Active feed in background: full Home stays usable with live timer & resume bar | <img src="docs/screenshots/72-home-live-remote.jpg" width="230"><br>Remote live feed synced from another device (side & timer) | <img src="docs/screenshots/05-feed-done.jpg" width="230"><br>"Great feed!" summary and burp check |
 | <img src="docs/screenshots/26-night-mode.jpg" width="230"><br>Night mode with sleep cap | <img src="docs/screenshots/71-night-oled.jpg" width="230"><br>Pure black OLED night (`#000000`) & one-hand quick row | <img src="docs/screenshots/27-bedside-clock.jpg" width="230"><br>Bedside clock (sleeping screen) |
-| <img src="docs/screenshots/36-voice.jpg" width="230"><br>Voice commands: "wet diaper" logged | <img src="docs/screenshots/48-voice-commands.jpg" width="230"><br>Listening panel: tap any phrase to run it | |
+| <img src="docs/screenshots/36-voice.jpg" width="230"><br>Voice commands: "wet diaper" logged | <img src="docs/screenshots/48-voice-commands.jpg" width="230"><br>Listening panel: tap any phrase to run it | <img src="docs/screenshots/73-dad-mode.jpg" width="230"><br>Single Dad mode: no breastfeeding, bottle focus & daily messages for Dad |
 
 ### Log
 
@@ -177,7 +177,14 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 - **Sleeping screen:** with "Clock on the sleeping screen" enabled, displays the time when dimmed —
   white with a cloud by day, purple with a moon at night.
 
-**For mum and special moments**
+- **For mum, dad, and special moments**
+  - **Dad annual daily messages (`dad_messages`, default ON):** alternates heartfelt daily notes
+    between Mum and Dad (with **Father's Day** included by country) and can be toggled in
+    **Settings → General**.
+  - **Single male parenting mode (`dad_only`, asked on first setup & reversible anytime):** hides
+    breastfeeding and pumping across Home, Log, Extras, Statistics, and the Doctor's Report,
+    switches welcome/daily/festive messages to Dad, and preserves all records so turning it off
+    reverts cleanly back to Mum.
 - **Daily message** on Home below the tips ("For you, mum"): a caring note and small tip, unique for
   every day of the year (365 or 366).
 - Before birth (future birth date), shows a **mum-to-be** message with a countdown and pulsing heart;

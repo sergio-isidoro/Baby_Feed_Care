@@ -587,6 +587,36 @@ function mumText(birthDay) {
   const by = girl ? 'pela' : 'pelo';
   const between = girl ? 'a' : 'o';
 
+  if (isDadOnly()) {
+    const first = history.length === 0 && moreList('bottles').length === 1;
+
+    if (birthDay) {
+      return {
+        title: T(`Congratulations, dad!`, `Parabéns, papá!`, `¡Enhorabuena, papá!`, `Félicitations, papa !`, `Herzlichen Glückwunsch, Papa!`, `Congratulazioni, papà!`),
+        lines: [
+          [T(`Today a father was born, too.`, `Hoje nasceu também um pai.`, `Hoy también ha nacido un padre.`, `Aujourd'hui, un papa est né aussi.`, `Heute wurde auch ein Vater geboren.`, `Oggi è nato anche un papà.`), true],
+          [T(`${name} has arrived, and your arms are a safe home: your voice, your warmth, your heartbeat.`, `${article} ${name} chegou e os teus braços são um lar seguro: a tua voz, o teu calor, o bater do teu coração.`, `${name} ha llegado y tus brazos son un hogar seguro: tu voz, tu calor, el latido de tu corazón.`, `${name} est ${arrivedFr}, et tes bras sont un refuge sûr : ta voix, ta chaleur, les battements de ton cœur.`, `${name} ist da, und deine Arme sind ein sicheres Zuhause: deine Stimme, deine Wärme, dein Herzschlag.`, `${name} è ${arrivedIt} e le tue braccia sono una casa sicura: la tua voce, il tuo calore, il battito del tuo cuore.`), false],
+          [T(`You don't need to know everything. Nobody does. You will learn together, one bottle and one cuddle at a time.`, `Não precisas de saber tudo. Ninguém sabe. Vão aprender juntos, um biberão e um colinho de cada vez.`, `No necesitas saberlo todo. Nadie lo sabe. Aprenderéis juntos, un biberón y un abrazo cada vez.`, `Tu n'as pas besoin de tout savoir. Personne ne sait tout. Vous apprendrez ensemble, un biberon et un câlin à la fois.`, `Du musst nicht alles wissen. Niemand weiß alles. Ihr lernt zusammen, ein Fläschchen und eine Umarmung nach der anderen.`, `Non devi sapere tutto. Nessuno lo sa. Imparerete insieme, un biberon e una coccola alla volta.`), false],
+          [T(`On the hard days, remember: you are doing something huge and beautiful. Every cuddle counts.`, `Nos dias difíceis, lembra-te: estás a fazer algo enorme e bonito. Cada abraço conta.`, `En los días difíciles, recuerda: estás haciendo algo enorme y precioso. Cada abrazo cuenta.`, `Les jours difficiles, souviens-toi : tu fais quelque chose d'immense et de beau. Chaque câlin compte.`, `An schweren Tagen denk daran: Du leistest etwas Großes und Wunderschönes. Jede Umarmung zählt.`, `Nei giorni difficili ricorda: stai facendo qualcosa di immenso e bellissimo. Ogni abbraccio conta.`), false],
+          [T(`Rest when you can, ask for help without fear, and be gentle with yourself.`, `Descansa quando puderes, pede ajuda sem medo e sê gentil contigo.`, `Descansa cuando puedas, pide ayuda sin miedo y sé amable contigo.`, `Repose-toi quand tu peux, demande de l'aide sans crainte et sois doux avec toi-même.`, `Ruh dich aus, wann immer du kannst, bitte ohne Scheu um Hilfe und sei sanft zu dir.`, `Riposa quando puoi, chiedi aiuto senza paura e sii gentile con te stesso.`), false],
+          [T(`You are exactly the dad your baby needs.`, `És exatamente o pai de que o teu bebé precisa.`, `Eres exactamente el papá que tu bebé necesita.`, `Tu es exactement le papa dont ton bébé a besoin.`, `Du bist genau der Papa, den dein Baby braucht.`, `Sei esattamente il papà di cui il tuo bambino ha bisogno.`), true],
+        ],
+      };
+    }
+    return {
+      title: T(`What a lovely start, dad!`, `Que lindo começo, papá!`, `¡Qué bonito comienzo, papá!`, `Quel joli début, papa !`, `Was für ein schöner Anfang, Papa!`, `Che bell'inizio, papà!`),
+      lines: [
+        [first
+          ? T(`Your first bottle is logged: the beginning of a beautiful story between you and ${name}.`, `O primeiro biberão está registado: o início de uma história linda entre ti e ${between} ${name}.`, `Ya está registrado el primer biberón: el comienzo de una historia preciosa entre tú y ${name}.`, `Le premier biberon est noté : le début d'une belle histoire entre toi et ${name}.`, `Das erste Fläschchen ist eingetragen: der Anfang einer wunderschönen Geschichte zwischen dir und ${name}.`, `Il primo biberon è registrato: l'inizio di una storia bellissima tra te e ${name}.`)
+          : T(`Here begins a beautiful story between you and ${name}. Every bottle, every nap, every cuddle will have its place here.`, `Começa aqui uma história linda entre ti e ${between} ${name}. Cada biberão, cada soninho e cada abraço vão ter aqui o seu lugar.`, `Aquí empieza una historia preciosa entre tú y ${name}. Cada biberón, cada siesta y cada abrazo tendrán aquí su lugar.`, `Ici commence une belle histoire entre toi et ${name}. Chaque biberon, chaque sieste et chaque câlin auront leur place ici.`, `Hier beginnt eine wunderschöne Geschichte zwischen dir und ${name}. Jedes Fläschchen, jedes Schläfchen und jede Umarmung hat hier ihren Platz.`, `Qui comincia una storia bellissima tra te e ${name}. Ogni biberon, ogni nanna e ogni coccola avranno qui il loro posto.`), true],
+        [T(`Parenting is something you both learn. Some days are easy, some are hard, and both are part of it.`, `Cuidar é uma aprendizagem a dois: há dias fáceis e dias difíceis, e ambos fazem parte.`, `Cuidar es algo que aprendéis los dos: hay días fáciles y días difíciles, y ambos forman parte.`, `Être parent s'apprend à deux : il y a des jours faciles et des jours difficiles, et les deux en font partie.`, `Elternsein lernt ihr zu zweit: Es gibt leichte und schwere Tage, und beide gehören dazu.`, `Essere genitori si impara in due: ci sono giorni facili e giorni difficili, e fanno tutti parte del percorso.`), false],
+        [T(`Trust yourself and your baby. You are giving warmth, safety, comfort and love.`, `Confia em ti e no teu bebé. Estás a dar-lhe calor, segurança, colo e amor.`, `Confía en ti y en tu bebé. Le das calor, seguridad, consuelo y amor.`, `Fais confiance à ton instinct et à ton bébé. Tu lui donnes chaleur, sécurité et amour.`, `Vertraue dir und deinem Baby. Du gibst Wärme, Geborgenheit, Trost und Liebe.`, `Fidati di te e del tuo bambino. Gli stai dando calore, sicurezza, conforto e amore.`), false],
+        [T(`Drink water, eat well, and rest when your baby rests.`, `Bebe água, come bem e descansa quando o bebé descansar.`, `Bebe agua, come bien y descansa cuando tu bebé descanse.`, `Bois de l'eau, mange bien et repose-toi quand ton bébé se repose.`, `Trink Wasser, iss gut und ruh dich aus, wenn dein Baby schläft.`, `Bevi acqua, mangia bene e riposa quando riposa il tuo bambino.`), false],
+        [T(`We are here with you, one moment at a time. You can do this!`, `Estamos aqui contigo, momento a momento. Tu consegues!`, `Estamos contigo, momento a momento. ¡Tú puedes!`, `Nous sommes là avec toi, instant après instant. Tu vas y arriver !`, `Wir sind bei dir, Moment für Moment. Du schaffst das!`, `Siamo qui con te, un momento alla volta. Ce la puoi fare!`), true],
+      ],
+    };
+  }
+
   if (birthDay) {
     return {
       title: T(`Congratulations, mum!`, `Parabéns, mamã!`, `¡Enhorabuena, mamá!`, `Félicitations, maman !`, `Herzlichen Glückwunsch, Mama!`, `Congratulazioni, mamma!`),
@@ -625,8 +655,31 @@ const BUTTERFLY_SVG = '<svg class="mum-butterfly" viewBox="0 0 30 26" aria-hidde
   + '<rect x="14" y="5" width="2" height="17" rx="1" fill="#7a4a5f"/>'
   + '<path d="M15 6 Q12 1 10 1 M15 6 Q18 1 20 1" fill="none" stroke="#7a4a5f" stroke-width="0.9" stroke-linecap="round"/></svg>';
 
+function dadHoldingSvg() {
+  return `<svg class="scene-svg" viewBox="0 0 160 160" aria-hidden="true">
+  <defs><clipPath id="dad-clip"><circle cx="80" cy="86" r="70"/></clipPath></defs>
+  <circle cx="80" cy="86" r="70" fill="var(--soft)"/>
+  <g clip-path="url(#dad-clip)">
+  <path d="M32 160c4-42 20-62 48-64c28 2 44 22 48 64z" fill="var(--primary)"/>
+  <path d="M68 80h24v16a12 12 0 0 1-24 0z" fill="${SKIN_SHADE}"/>
+  <circle cx="80" cy="54" r="25" fill="${SKIN}"/>
+  <path d="M55 50a25 25 0 0 1 50 0c-4-12-13-18-25-18s-21 6-25 18z" fill="${HAIR}"/>
+  <path d="M67 57q4.5 3.5 9 0M85 57q4.5 3.5 9 0" fill="none" stroke="${EYE}" stroke-width="2.4" stroke-linecap="round"/>
+  <ellipse cx="64" cy="65" rx="5" ry="3" fill="${CHEEK}"/>
+  <ellipse cx="96" cy="65" rx="5" ry="3" fill="${CHEEK}"/>
+  <path d="M74 68q6 4.8 12 0" fill="none" stroke="${MOUTH}" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="94" cy="112" r="18" fill="${SKIN}"/>
+  <path d="M78 106a16 16 0 0 1 32 0c-3-8-9-11-16-11s-13 3-16 11z" fill="#ffdfba" opacity="0.5"/>
+  <path d="M87 113q3 2.5 6 0M98 113q3 2.5 6 0" fill="none" stroke="${EYE}" stroke-width="2" stroke-linecap="round"/>
+  <path d="M91 120q4 3 8 0" fill="none" stroke="${MOUTH}" stroke-width="2" stroke-linecap="round"/>
+  <path d="M48 114q16 22 50 20" fill="none" stroke="${SKIN}" stroke-width="11" stroke-linecap="round"/>
+  <g class="belly-heart"><path d="M56 106c-8-5-4-12 0-7c4-5 8 2 0 7z" fill="#ffffff"/></g>
+  </g>
+  </svg>`;
+}
+
 function mumWelcomeShow(birthDay) {
-  mumLayerShow(mumText(birthDay), nursingSvg());
+  mumLayerShow(mumText(birthDay), isDadOnly() ? dadHoldingSvg() : nursingSvg());
 }
 
 function mumFutureText(daysLeft) {
@@ -635,6 +688,28 @@ function mumFutureText(daysLeft) {
   const who = name
     ? T(name, `${girl ? 'a' : 'o'} ${name}`, name, name, name, name)
     : T(`your baby`, `o teu bebé`, `tu bebé`, `ton bébé`, `dein Baby`, `il tuo bambino`);
+
+  if (isDadOnly()) {
+    const dLines = [
+      [T(`Soon you will hold ${who} in your arms.`, `Em breve terás ${who} nos teus braços.`, `Pronto tendrás a ${who} en tus brazos.`, `Bientôt tu tiendras ${who} dans tes bras.`, `Bald hältst du ${who} in deinen Armen.`, `Presto terrai ${who} tra le tue braccia.`), true],
+      [T(`Every day ${who} gets closer to hearing your voice and feeling your warmth.`, `Todos os dias ${who} fica mais perto de ouvir a tua voz e sentir o teu calor.`, `Cada día ${who} está más cerca de oír tu voz y sentir tu calor.`, `Chaque jour, ${who} se rapproche de ta voix et de ta chaleur.`, `Jeden Tag ist ${who} deiner Stimme und Wärme ein Stück näher.`, `Ogni giorno ${who} è più vicino a sentire la tua voce e il tuo calore.`), false],
+    ];
+
+    if (daysLeft > 0 && daysLeft <= 300) {
+      dLines.push([daysLeft === 1
+        ? T(`Just 1 day to go until the big hello!`, `Falta só 1 dia para o grande encontro!`, `¡Solo falta 1 día para el gran encuentro!`, `Plus qu'un jour avant la grande rencontre !`, `Nur noch 1 Tag bis zum großen Kennenlernen!`, `Manca solo 1 giorno al grande incontro!`)
+        : T(`${daysLeft} days to go until the big hello.`, `Faltam ${daysLeft} dias para o grande encontro.`, `Faltan ${daysLeft} días para el gran encuentro.`, `Plus que ${daysLeft} jours avant la grande rencontre.`, `Noch ${daysLeft} Tage bis zum großen Kennenlernen.`, `Mancano ${daysLeft} giorni al grande incontro.`), true]);
+    }
+    dLines.push(
+      [T(`Take it easy: nothing needs to be perfect. What your baby will want most is you.`, `Prepara-te com calma: nada precisa de ser perfeito. O que o teu bebé mais vai querer és tu.`, `Prepárate con calma: nada tiene que ser perfecto. Lo que tu bebé más querrá eres tú.`, `Prépare-toi en douceur : rien n'a besoin d'être parfait. Ce que ton bébé voudra le plus, c'est toi.`, `Lass dir Zeit: Nichts muss perfekt sein. Am meisten wird dein Baby dich wollen.`, `Preparati con calma: niente deve essere perfetto. Ciò che il tuo bambino vorrà di più sei tu.`), false],
+      [T(`Rest, take care of yourself, and get ready for the best adventure.`, `Descansa, cuida de ti e prepara-te para a melhor aventura.`, `Descansa, cuídate y prepárate para la mejor aventura.`, `Repose-toi, prends soin de toi et prépare-toi à la plus belle aventure.`, `Ruh dich aus, pass auf dich auf und freu dich auf das schönste Abenteuer.`, `Riposa, prenditi cura di te e preparati alla più bella avventura.`), false],
+      [T(`You are going to be a wonderful dad. You already are.`, `Vais ser um pai maravilhoso. Já és.`, `Vas a ser un papá maravilloso. Ya lo eres.`, `Tu vas être un papa merveilleux. Tu l'es déjà.`, `Du wirst ein wunderbarer Papa. Du bist es schon.`, `Sarai un papà meraviglioso. Lo sei già.`), true],
+    );
+    return {
+      title: T(`Hello, dad-to-be!`, `Olá, futuro papá!`, `¡Hola, futuro papá!`, `Bonjour, futur papa !`, `Hallo, werdender Papa!`, `Ciao, futuro papà!`),
+      lines: dLines,
+    };
+  }
   const lines = [
     [T(`There is a tiny heart beating inside you.`, `Há um coraçãozinho a bater dentro de ti.`, `Hay un corazoncito latiendo dentro de ti.`, `Un petit cœur bat tout contre le tien.`, `In dir schlägt ein kleines Herz.`, `C'è un piccolo cuore che batte dentro di te.`), true],
     [T(`Every day ${who} grows a little more, hears your voice and feels your love.`, `Todos os dias ${who} cresce mais um bocadinho, ouve a tua voz e sente o teu carinho.`, `Cada día ${who} crece un poco más, oye tu voz y siente tu cariño.`, `Chaque jour, ${who} grandit un peu plus, entend ta voix et sent ton amour.`, `Jeden Tag wächst ${who} ein bisschen, hört deine Stimme und spürt deine Liebe.`, `Ogni giorno ${who} cresce un po', sente la tua voce e il tuo amore.`), false],
@@ -683,7 +758,7 @@ function pregnantSvg() {
 }
 
 function mumFutureShow(daysLeft) {
-  mumLayerShow(mumFutureText(daysLeft), pregnantSvg());
+  mumLayerShow(mumFutureText(daysLeft), isDadOnly() ? dadHoldingSvg() : pregnantSvg());
 }
 
 function mumLayerShow(text, svg) {
@@ -819,6 +894,31 @@ function mothersDay(year) {
   return dayNumberOf(year, 5, firstSunday + 7);
 }
 
+// Father's Day by country: PT/ES/IT = 19 March, BR = 2nd Sunday of August, DE = Ascension Day (Easter + 39),
+// otherwise 3rd Sunday of June (GB/FR/US/WHO)
+function fathersDay(year) {
+  const c = (config && config.country) || 'PT';
+
+  if (c === 'PT' || c === 'ES' || c === 'IT') {
+    return dayNumberOf(year, 3, 19);
+  }
+  if (c === 'BR') {
+    const first = new Date(Date.UTC(year, 7, 1)).getUTCDay();
+    const firstSunday = 1 + ((7 - first) % 7);
+
+    return dayNumberOf(year, 8, firstSunday + 7);
+  }
+  if (c === 'DE') {
+    const easter = easterDate(year);
+
+    return dayNumberOf(year, easter.month, easter.day) + 39;
+  }
+  const first = new Date(Date.UTC(year, 5, 1)).getUTCDay();
+  const firstSunday = 1 + ((7 - first) % 7);
+
+  return dayNumberOf(year, 6, firstSunday + 14);
+}
+
 const DECOR_SVG = {
   snow: '<svg viewBox="0 0 20 20"><g stroke="#9fd0f2" stroke-width="1.8" stroke-linecap="round"><path d="M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9"/></g><circle cx="10" cy="10" r="2" fill="#dff1ff"/></svg>',
   egg: '<svg viewBox="0 0 20 24"><ellipse cx="10" cy="13" rx="8" ry="10" fill="COLOR"/><path d="M3 12 Q6.5 9 10 12 T17 12" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="7" cy="17" r="1.3" fill="#fff"/><circle cx="13" cy="17" r="1.3" fill="#fff"/></svg>',
@@ -866,9 +966,13 @@ function festivalOn(dayNumber) {
     return { id: 'easter', big: dayNumber === easterDay, hat: 'ears', decor: 'egg', colors: ['#ffc2d6', '#bfe3ff', '#c8f0d8', '#ffe39a', '#d9c7ff'],
       greet: T(`Happy Easter!`, `Feliz Páscoa!`, `¡Felices Pascuas!`, `Joyeuses Pâques !`, `Frohe Ostern!`, `Buona Pasqua!`) };
   }
-  if (dayNumber === mothersDay(year)) {
+  if (!isDadOnly() && dayNumber === mothersDay(year)) {
     return { id: 'mothers', big: true, hat: 'crown', decor: 'flower', colors: ['#ffb3cf', '#ffd36b', '#c59bff', '#8ed8f8'], mum: true,
       greet: T(`Happy Mother's Day!`, `Feliz Dia da Mãe!`, `¡Feliz Día de la Madre!`, `Bonne fête des mères !`, `Alles Liebe zum Muttertag!`, `Buona festa della mamma!`) };
+  }
+  if ((isDadOnly() || (config && config.dad_messages !== 0)) && dayNumber === fathersDay(year)) {
+    return { id: 'fathers', big: true, hat: 'crown', decor: 'star', colors: ['#7cc8ff', '#ffd36b', '#9bd1ff', '#b9e3ff'], dad: true,
+      greet: T(`Happy Father's Day!`, `Feliz Dia do Pai!`, `¡Feliz Día del Padre!`, `Bonne fête des pères !`, `Alles Liebe zum Vatertag!`, `Buona festa del papà!`) };
   }
   if (month === 2 && day === 14) {
     return { id: 'valentine', big: false, hat: null, decor: 'heart', colors: ['#ff6f9c', '#ff9cc0', '#ffc2d6'],
@@ -888,6 +992,12 @@ function festivalToday() {
 function festivalText(fest) {
   const name = config.name;
 
+  if (fest.dad) {
+    return {
+      title: fest.greet,
+      body: T(`Today is all about you. Thank you for every bottle, every night and every cuddle. ${name} is so lucky to have you.`, `Hoje o dia é teu. Obrigado por cada biberão, cada noite e cada abraço. Que sorte tem ${config.gender === GENDER_GIRL ? 'a' : 'o'} ${name} em ter-te.`, `Hoy el día es tuyo. Gracias por cada biberón, cada noche y cada abrazo. ${name} tiene mucha suerte de tenerte.`, `Aujourd'hui, c'est ta fête. Merci pour chaque biberon, chaque nuit et chaque câlin. ${name} a tellement de chance de t'avoir.`, `Heute ist dein Tag. Danke für jedes Fläschchen, jede Nacht und jede Umarmung. ${name} hat so ein Glück, dich zu haben.`, `Oggi è la tua festa. Grazie per ogni biberon, ogni notte e ogni abbraccio. ${name} è così fortunat${config.gender === GENDER_GIRL ? 'a' : 'o'} ad averti.`),
+    };
+  }
   if (fest.mum) {
     return {
       title: fest.greet,
@@ -2166,6 +2276,10 @@ function appFeedStart(side) {
   triggerActivity();
   buzzerStop();
   alertClose();
+  if (isDadOnly()) {
+    clickSound();
+    return false;
+  }
   if (!feedActive() && feedRemoteLive() !== null) {
     clickSound();
     toast(T(
@@ -2772,6 +2886,50 @@ const MUM_DAILY_B = [
   [`Today, celebrate something small: it counts too.`, `Hoje, celebra uma coisa pequenina: também conta.`, `Hoy, celebra algo pequeñito: también cuenta.`, `Aujourd'hui, fête une petite chose : ça compte aussi.`, `Feiere heute etwas Kleines: Auch das zählt.`, `Oggi festeggia una piccola cosa: conta anche quella.`],
 ];
 
+const DAD_DAILY_A = [
+  [`You are exactly the dad your baby needs.`, `És exatamente o pai de que o teu bebé precisa.`, `Eres exactamente el papá que tu bebé necesita.`, `Tu es exactement le papa dont ton bébé a besoin.`, `Du bist genau der Papa, den dein Baby braucht.`, `Sei esattamente il papà di cui il tuo bambino ha bisogno.`],
+  [`Your arms are your baby's safest fortress.`, `Os teus braços são o porto mais seguro do teu bebé.`, `Tus brazos son el refugio más seguro de tu bebé.`, `Tes bras sont le refuge le plus sûr de ton bébé.`, `Deine Arme sind der sicherste Hafen deines Babys.`, `Le tue braccia sono il rifugio più sicuro del tuo bambino.`],
+  [`Your deep calm voice already comforts a tiny world.`, `A tua voz serena já acalma um mundo inteirinho.`, `Tu voz serena ya calma un mundo entero.`, `Ta voix posée apaise déjà tout un petit monde.`, `Deine ruhige Stimme tröstet schon eine ganze kleine Welt.`, `La tua voce calma consola già un intero piccolo mondo.`],
+  [`Every bottle and every cuddle builds an unbreakable bond.`, `Cada biberão e cada colinho constroem um laço eterno.`, `Cada biberón y cada abrazo construyen un vínculo eterno.`, `Chaque biberon et chaque câlin tissent un lien indéfectible.`, `Jedes Fläschchen und jede Umarmung schafft ein festes Band.`, `Ogni biberon e ogni coccola creano un legame indissolubile.`],
+  [`Your tiredness is the size of your love.`, `O teu cansaço tem o tamanho do teu amor.`, `Tu cansancio tiene el tamaño de tu amor.`, `Ta fatigue a la taille de ton amour.`, `Deine Müdigkeit ist so groß wie deine Liebe.`, `La tua stanchezza è grande quanto il tuo amore.`],
+  [`You don't have to be perfect to be an amazing dad.`, `Não precisas de ser perfeito para seres um pai incrível.`, `No necesitas ser perfecto para ser un papá increíble.`, `Pas besoin d'être parfait pour être un papa formidable.`, `Du musst nicht perfekt sein, um ein großartiger Papa zu sein.`, `Non devi essere perfetto per essere un papà straordinario.`],
+  [`Every day you know your baby a little better.`, `Cada dia conheces o teu bebé um bocadinho melhor.`, `Cada día conoces a tu bebé un poquito mejor.`, `Chaque jour, tu connais ton bébé un peu mieux.`, `Jeden Tag kennst du dein Baby ein bisschen besser.`, `Ogni giorno conosci il tuo bambino un po' meglio.`],
+  [`Your warmth turns hard nights into gentle memories.`, `O teu calor transforma noites difíceis em memórias doces.`, `Tu calor convierte las noches difíciles en dulces recuerdos.`, `Ta chaleur transforme les nuits dures en doux souvenirs.`, `Deine Wärme macht schwere Nächte zu lieben Erinnerungen.`, `Il tuo calore trasforma le notti dure in dolci ricordi.`],
+  [`You are growing as a father, one moment at a time.`, `Também tu estás a crescer como pai, momento a momento.`, `Tú también estás creciendo como papá, momento a momento.`, `Toi aussi tu grandis comme papa, un instant à la fois.`, `Auch du wächst als Papa, Moment für Moment.`, `Anche tu stai crescendo come papà, un momento alla volta.`],
+  [`The nights are long, but your love is bigger.`, `As noites são longas, mas o teu amor é maior.`, `Las noches son largas, pero tu amor es más grande.`, `Les nuits sont longues, mais ton amour est plus grand.`, `Die Nächte sind lang, doch deine Liebe ist größer.`, `Le notti sono lunghe, ma il tuo amore è più grande.`],
+  [`Your laugh will be one of your baby's favourite songs.`, `O teu riso vai ser uma das canções favoritas do teu bebé.`, `Tu risa será una de las canciones favoritas de tu bebé.`, `Ton rire sera l'une des chansons préférées de ton bébé.`, `Dein Lachen wird eines der Lieblingslieder deines Babys sein.`, `La tua risata sarà una delle canzoni preferite del tuo bambino.`],
+  [`What you give today stays in your baby forever.`, `O que dás hoje fica no teu bebé para sempre.`, `Lo que das hoy se queda en tu bebé para siempre.`, `Ce que tu donnes aujourd'hui reste en ton bébé pour toujours.`, `Was du heute gibst, bleibt für immer in deinem Baby.`, `Ciò che dai oggi resta nel tuo bambino per sempre.`],
+  [`Your presence is the greatest gift your baby can have.`, `A tua presença é o maior presente que o teu bebé pode ter.`, `Tu presencia es el mayor regalo que tu bebé puede tener.`, `Ta présence est le plus beau cadeau pour ton bébé.`, `Deine Nähe ist das größte Geschenk für dein Baby.`, `La tua presenza è il regalo più grande per il tuo bambino.`],
+  [`You are stronger than you think, and gentler than you know.`, `És mais forte do que pensas e mais doce do que imaginas.`, `Eres más fuerte de lo que crees y más tierno de lo que imaginas.`, `Tu es plus fort que tu ne le crois, et plus doux que tu ne l'imagines.`, `Du bist stärker, als du denkst, und sanfter, als du ahnst.`, `Sei più forte di quanto pensi e più dolce di quanto immagini.`],
+  [`Every hard day is also a day of love.`, `Cada dia difícil é também um dia de amor.`, `Cada día difícil es también un día de amor.`, `Chaque jour difficile est aussi un jour d'amour.`, `Jeder schwere Tag ist auch ein Tag voller Liebe.`, `Ogni giorno difficile è anche un giorno d'amore.`],
+  [`Small moments with you become your baby's big memories.`, `Os pequenos momentos contigo são as grandes memórias do teu bebé.`, `Los pequeños momentos contigo son los grandes recuerdos de tu bebé.`, `Les petits moments avec toi sont les grands souvenirs de ton bébé.`, `Kleine Momente mit dir sind die großen Erinnerungen deines Babys.`, `I piccoli momenti con te sono i grandi ricordi del tuo bambino.`],
+  [`You are learning together, and that is beautiful.`, `Estão a aprender juntos, e isso é lindo.`, `Estáis aprendiendo juntos, y eso es precioso.`, `Vous apprenez ensemble, et c'est magnifique.`, `Ihr lernt zusammen, und das ist wunderschön.`, `State imparando insieme, ed è bellissimo.`],
+  [`Your patience is writing a love story.`, `A tua paciência está a escrever uma história de amor.`, `Tu paciencia está escribiendo una historia de amor.`, `Ta patience écrit une histoire d'amour.`, `Deine Geduld schreibt eine Liebesgeschichte.`, `La tua pazienza sta scrivendo una storia d'amore.`],
+  [`Every smile your baby gives mirrors your love.`, `Cada sorriso do teu bebé espelha o teu amor.`, `Cada sonrisa de tu bebé refleja tu amor.`, `Chaque sourire de ton bébé reflète ton amour.`, `Jedes Lächeln deines Babys spiegelt deine Liebe.`, `Ogni sorriso del tuo bambino riflette il tuo amore.`],
+  [`Doing your best is already a lot.`, `Fazer o teu melhor já é muito.`, `Hacer lo mejor que puedes ya es mucho.`, `Faire de ton mieux, c'est déjà beaucoup.`, `Dein Bestes zu geben ist schon sehr viel.`, `Fare del tuo meglio è già tanto.`],
+  [`There is no one like you in your baby's eyes.`, `Não há ninguém como tu nos olhos do teu bebé.`, `No hay nadie como tú en los ojos de tu bebé.`, `Personne ne te ressemble dans les yeux de ton bébé.`, `In den Augen deines Babys gibt es niemanden wie dich.`, `Non c'è nessuno come te negli occhi del tuo bambino.`],
+  [`Your shoulder is the coziest pillow in the universe.`, `O teu ombro é a almofada mais confortável do universo.`, `Tu hombro es la almohada más cómoda del universo.`, `Ton épaule est l'oreiller le plus doux de l'univers.`, `Deine Schulter ist das gemütlichste Kissen der Welt.`, `La tua spalla è il cuscino più comodo dell'universo.`],
+  [`Love grows a little more with every cuddle.`, `O amor cresce mais um bocadinho a cada colinho.`, `El amor crece un poquito más con cada abrazo.`, `L'amour grandit un peu plus à chaque câlin.`, `Die Liebe wächst mit jedem Kuscheln ein bisschen mehr.`, `L'amore cresce un po' di più a ogni coccola.`],
+];
+const DAD_DAILY_B = [
+  [`Today, take a quiet minute just for yourself.`, `Hoje, tira um minuto calmo só para ti.`, `Hoy, tómate un minuto tranquilo solo para ti.`, `Aujourd'hui, prends une minute calme rien que pour toi.`, `Nimm dir heute eine ruhige Minute nur für dich.`, `Oggi prenditi un minuto tranquillo solo per te.`],
+  [`Today, rest without guilt when the baby sleeps.`, `Hoje, descansa sem culpa quando o bebé dormir.`, `Hoy, descansa sin culpa cuando el bebé duerma.`, `Aujourd'hui, repose-toi sans culpabiliser quand bébé dort.`, `Ruh dich heute ohne schlechtes Gewissen aus, wenn das Baby schläft.`, `Oggi riposa senza sensi di colpa quando il bambino dorme.`],
+  [`Today, accept the help you are offered.`, `Hoje, aceita a ajuda que te oferecerem.`, `Hoy, acepta la ayuda que te ofrezcan.`, `Aujourd'hui, accepte l'aide qu'on te propose.`, `Nimm heute die Hilfe an, die man dir anbietet.`, `Oggi accetta l'aiuto che ti offrono.`],
+  [`Today, take three deep breaths before the next diaper or bottle.`, `Hoje, respira fundo três vezes antes do próximo biberão ou fralda.`, `Hoy, respira hondo tres veces antes del próximo biberón o pañal.`, `Aujourd'hui, respire trois fois avant le prochain biberon ou change.`, `Atme heute dreimal tief durch vor dem nächsten Fläschchen.`, `Oggi fai tre respiri profondi prima del prossimo biberon.`],
+  [`Today, look into your baby's eyes a moment longer.`, `Hoje, fica mais um momento a olhar nos olhos do teu bebé.`, `Hoy, quédate un momento más mirando a los ojos de tu bebé.`, `Aujourd'hui, regarde ton bébé dans les yeux un instant de plus.`, `Schau deinem Baby heute einen Moment länger in die Augen.`, `Oggi guarda il tuo bambino negli occhi un attimo in più.`],
+  [`Today, enjoy a warm coffee or meal you really like.`, `Hoje, aproveita um café quente ou algo de que gostes mesmo.`, `Hoy, disfruta de un café caliente o algo que te guste de verdad.`, `Aujourd'hui, profite d'un café chaud ou d'un plat que tu aimes.`, `Gönn dir heute einen warmen Kaffee oder dein Lieblingsessen.`, `Oggi goditi un caffè caldo o qualcosa che ti piace davvero.`],
+  [`Today, hum a soft tune while holding your baby.`, `Hoje, trauteia uma canção calma com o bebé ao colo.`, `Hoy, tararea una canción suave con tu bebé en brazos.`, `Aujourd'hui, fredonne un air doux avec bébé dans les bras.`, `Summe heute ein ruhiges Lied mit deinem Baby im Arm.`, `Oggi canticchia piano tenendo in braccio il tuo bambino.`],
+  [`Today, say out loud one thing you did well as a dad.`, `Hoje, diz em voz alta uma coisa que fizeste bem como pai.`, `Hoy, di en voz alta algo que hiciste bien como papá.`, `Aujourd'hui, dis à voix haute une chose que tu as bien faite.`, `Sag heute laut eine Sache, die du als Papa gut gemacht hast.`, `Oggi di' ad alta voce una cosa che hai fatto bene come papà.`],
+  [`Today, let the house wait: bonding comes first.`, `Hoje, a casa pode esperar: o colo está primeiro.`, `Hoy, la casa puede esperar: lo primero sois vosotros.`, `Aujourd'hui, la maison peut attendre : vous d'abord.`, `Heute kann der Haushalt warten: Ihr kommt zuerst.`, `Oggi la casa può aspettare: prima venite voi.`],
+  [`Today, get a few minutes of fresh air together.`, `Hoje, apanha ar fresco uns minutos com o bebé.`, `Hoy, toma aire fresco unos minutos juntos.`, `Aujourd'hui, prenez l'air frais quelques minutes ensemble.`, `Geht heute ein paar Minuten zusammen an die frische Luft.`, `Oggi prendete un po' d'aria fresca insieme.`],
+  [`Today, ask for a hug: dads need care too.`, `Hoje, pede um abraço: os pais também precisam de mimo.`, `Hoy, pide un abrazo: los papás también necesitan mimos.`, `Aujourd'hui, demande un câlin : les papas aussi en ont besoin.`, `Bitte heute um eine Umarmung: Das tut auch Papas gut.`, `Oggi chiedi un abbraccio: anche i papà ne hanno bisogno.`],
+  [`Today, keep in the diary a moment you never want to forget.`, `Hoje, guarda no diário um momento que não queres esquecer.`, `Hoy, guarda en el diario un momento que no quieras olvidar.`, `Aujourd'hui, garde dans le journal un moment à ne jamais oublier.`, `Halte heute im Tagebuch einen Moment fest, den du nie vergessen willst.`, `Oggi annota nel diario un momento da non dimenticare.`],
+  [`Today, put the phone down and just enjoy your baby's smile.`, `Hoje, pousa o telemóvel e aprecia só o sorriso do teu bebé.`, `Hoy, deja el móvil y disfruta de la sonrisa de tu bebé.`, `Aujourd'hui, pose ton téléphone et savoure le sourire de ton bébé.`, `Leg heute das Handy weg und genieße das Lächeln deines Babys.`, `Oggi metti giù il telefono e goditi il sorriso del tuo bambino.`],
+  [`Today, be as proud of yourself as your baby is of you.`, `Hoje, sê tão orgulhoso de ti como o teu bebé é de ti.`, `Hoy, siéntete tan orgulloso de ti como tu bebé lo está.`, `Aujourd'hui, sois aussi fier de toi que ton bébé l'est de toi.`, `Sei heute so stolz auf dich, wie dein Baby auf dich ist.`, `Oggi sii fiero di te quanto lo è il tuo bambino.`],
+  [`Today, take a moment to stretch your shoulders and back.`, `Hoje, estica um pouco os ombros e as costas.`, `Hoy, estira un poco los hombros y la espalda.`, `Aujourd'hui, étire un peu tes épaules et ton dos.`, `Dehne heute kurz deine Schultern und deinen Rücken.`, `Oggi allunga un po' le spalle e la schiena.`],
+  [`Today, celebrate something small: it counts too.`, `Hoje, celebra uma coisa pequenina: também conta.`, `Hoy, celebra algo pequeñito: también cuenta.`, `Aujourd'hui, fête une petite chose : ça compte aussi.`, `Feiere heute etwas Kleines: Auch das zählt.`, `Oggi festeggia una piccola cosa: conta anche quella.`],
+];
+
 // Day of the year on the phone's calendar: 1 January = 0 ... 31 December = 364 or 365
 function dayOfYear(date) {
   const when = date || new Date();
@@ -2779,17 +2937,34 @@ function dayOfYear(date) {
   return Math.round((Date.UTC(when.getFullYear(), when.getMonth(), when.getDate()) - Date.UTC(when.getFullYear(), 0, 1)) / 86400000);
 }
 
-function mumDailyText(date) {
+function dailyMessageFor(date) {
   const day = dayOfYear(date);
   const language = langCurrent();
+  const forDad = isDadOnly() || (Boolean(config && config.dad_messages !== 0) && day % 2 === 1);
 
-  return `${MUM_DAILY_A[day % MUM_DAILY_A.length][language]} ${MUM_DAILY_B[day % MUM_DAILY_B.length][language]}`;
+  if (forDad) {
+    return {
+      forDad: true,
+      title: T(`For you, dad 💙`, `Para ti, papá 💙`, `Para ti, papá 💙`, `Pour toi, papa 💙`, `Für dich, Papa 💙`, `Per te, papà 💙`),
+      text: `${DAD_DAILY_A[day % DAD_DAILY_A.length][language]} ${DAD_DAILY_B[day % DAD_DAILY_B.length][language]}`,
+    };
+  }
+  return {
+    forDad: false,
+    title: T(`For you, mum 💗`, `Para ti, mamã 💗`, `Para ti, mamá 💗`, `Pour toi, maman 💗`, `Für dich, Mama 💗`, `Per te, mamma 💗`),
+    text: `${MUM_DAILY_A[day % MUM_DAILY_A.length][language]} ${MUM_DAILY_B[day % MUM_DAILY_B.length][language]}`,
+  };
+}
+
+function mumDailyText(date) {
+  return dailyMessageFor(date).text;
 }
 
 // The card under the tips on Home (from the birth day on)
 function mumDailyCard(root) {
-  const box = add(root, el('div', 'home-daily'));
+  const msg = dailyMessageFor();
+  const box = add(root, el('div', 'home-daily' + (msg.forDad ? ' for-dad' : '')));
 
-  add(box, el('div', 'home-daily-title', T(`For you, mum 💗`, `Para ti, mamã 💗`, `Para ti, mamá 💗`, `Pour toi, maman 💗`, `Für dich, Mama 💗`, `Per te, mamma 💗`)));
-  return add(box, el('div', 'home-daily-text', mumDailyText()));
+  add(box, el('div', 'home-daily-title', msg.title));
+  return add(box, el('div', 'home-daily-text', msg.text));
 }

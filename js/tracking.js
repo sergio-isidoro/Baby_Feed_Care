@@ -1946,9 +1946,13 @@ function homeAddLogMenu() {
 
   const menu = add(panel, el('div', 'home-add-menu'));
 
-  buttonIcon(menu, 'soft body home-menu-btn', 'breast_left', T(`Breastfeed`, `Mamada`, `Toma pecho`, `Tétée`, 'Stillen', `Poppata`), homeFeedLogCb);
+  if (!isDadOnly()) {
+    buttonIcon(menu, 'soft body home-menu-btn', 'breast_left', T(`Breastfeed`, `Mamada`, `Toma pecho`, `Tétée`, 'Stillen', `Poppata`), homeFeedLogCb);
+  }
   buttonIcon(menu, 'soft body home-menu-btn', 'bottle', T(`Bottle`, `Biberão`, `Biberón`, `Biberon`, `Fläschchen`, `Biberon`), homeBottleCb);
-  buttonIcon(menu, 'soft body home-menu-btn', 'pump', T(`Pumping`, `Extração`, `Extracción`, `Tirage`, `Abpumpen`, `Estrazione`), homePumpCb);
+  if (!isDadOnly()) {
+    buttonIcon(menu, 'soft body home-menu-btn', 'pump', T(`Pumping`, `Extração`, `Extracción`, `Tirage`, `Abpumpen`, `Estrazione`), homePumpCb);
+  }
   buttonIcon(menu, 'soft body home-menu-btn', 'diaper', T(`Diaper`, `Fralda`, `Pañal`, `Couche`, `Windel`, `Pannolino`), homeDiaperCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'mood', T(`Mood`, `Disposição`, `Ánimo`, `Humeur`, `Befinden`, `Umore`), homeMoodCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'moon', T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`), homeSleepLogCb);
@@ -2230,7 +2234,7 @@ function bottleHomeEditor(existing) {
   const here = clockSplit(baseEpoch);
   const today = localDateInputValue(now);
   let ml = editing ? existing.ml : bottleMl;
-  let kind = editing ? (existing.kind || 'breast') : bottleKind;
+  let kind = editing ? (existing.kind || 'breast') : (isDadOnly() ? 'formula' : bottleKind);
   let hasVitd = editing ? Boolean(existing.vitd) : false;
 
   label(panel, 'title center', editing

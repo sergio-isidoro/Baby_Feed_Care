@@ -506,6 +506,79 @@ def main():
         assert rep['pageCount'] == 1 and rep['hasTemp'] and rep['hasMed'] and rep['hasSolid'] and rep['hasQ'], f'Report failed: {rep}'
         print(f'[PASS] 12. Doctor Report HTML + 1-page A4 PDF ({rep["size"]} bytes)')
 
+        # 12b. Dad annual daily messages (default ON), wizard STEP_PARENT, single-dad mode & full revert
+        dad_res = ws.eval(phone_a, """
+            (() => {
+              // 1. Default dad_messages === 1 alternates Mum (even day) & Dad (odd day)
+              const evenDate = new Date(2026, 0, 1); // day 0 (even) -> Mum
+              const oddDate = new Date(2026, 0, 2);  // day 1 (odd)  -> Dad
+              const dmDefault = config.dad_messages;
+              const mEven = dailyMessageFor(evenDate);
+              const mOdd = dailyMessageFor(oddDate);
+              config.dad_messages = 0;
+              const mOddOff = dailyMessageFor(oddDate);
+              config.dad_messages = 1;
+
+              // 2. Wizard STEP_PARENT renders both Mum / Parents and Single Dad cards
+              buildParent();
+              const wizTxt = document.body.innerText;
+              const hasParentStep = wizTxt.includes('Mum / Parents') && wizTxt.includes('Single Dad');
+
+              // 3. Enable single male parenting mode (dad_only = 1)
+              const historyBefore = history.length;
+              config.dad_only = 1;
+              go(SCREEN_HOME);
+              const homeDadTxt = document.body.innerText;
+              const noSideBtns = document.querySelectorAll('.home-sides .btn.side').length === 0;
+              const hasBottleBtn = Boolean(document.querySelector('.home-bottle-btn'));
+              const feedBlocked = appFeedStart(SIDE_LEFT) === false && !feedActive();
+              const dadWelcomeTitle = mumText(true).title;
+              homeAddLogMenu();
+              const menuTxt = document.querySelector('.home-add-menu').innerText;
+              alertClose();
+              logTab = TAB_FEEDS;
+              go(SCREEN_HISTORY);
+              const logDadTxt = document.body.innerText;
+              const logNoAddFeed = !logDadTxt.includes('Add a feed');
+              pageId = 'stats';
+              go(SCREEN_PAGE);
+              const statsDadTxt = document.body.innerText;
+              const statsNoFeedsTab = !Array.from(document.querySelectorAll('.segment .btn')).some(b => b.textContent.trim() === 'Feeds');
+              go(SCREEN_EXTRAS);
+              const extrasNoMilk = !document.body.innerText.includes('Pumping and stock');
+
+              // 4. Revert to Mum (dad_only = 0) — restores everything & preserves history
+              config.dad_only = 0;
+              go(SCREEN_HOME);
+              const revertedSides = document.querySelectorAll('.home-sides .btn.side').length;
+              const historyAfter = history.length;
+              return {
+                dmDefault,
+                evenIsMum: !mEven.forDad && mEven.title.includes('mum'),
+                oddIsDad: mOdd.forDad && mOdd.title.includes('dad'),
+                oddOffIsMum: !mOddOff.forDad,
+                hasParentStep,
+                noSideBtns,
+                hasBottleBtn,
+                homeHasDadMsg: homeDadTxt.includes('For you, dad'),
+                feedBlocked,
+                dadWelcomeTitle,
+                menuHidesBreast: !menuTxt.includes('Breastfeed') && !menuTxt.includes('Pumping'),
+                logNoAddFeed,
+                statsNoFeedsTab,
+                extrasNoMilk,
+                revertedSides,
+                historyPreserved: historyAfter === historyBefore && historyAfter > 0,
+              };
+            })()
+        """, False)
+        assert dad_res['dmDefault'] == 1 and dad_res['evenIsMum'] and dad_res['oddIsDad'] and dad_res['oddOffIsMum'], f'Dad daily msg failed: {dad_res}'
+        assert dad_res['hasParentStep'] and dad_res['noSideBtns'] and dad_res['hasBottleBtn'] and dad_res['homeHasDadMsg'], f'Dad mode UI failed: {dad_res}'
+        assert dad_res['feedBlocked'] and dad_res['dadWelcomeTitle'] == 'Congratulations, dad!', f'Dad guard/welcome failed: {dad_res}'
+        assert dad_res['menuHidesBreast'] and dad_res['logNoAddFeed'] and dad_res['statsNoFeedsTab'] and dad_res['extrasNoMilk'], f'Dad hiding failed: {dad_res}'
+        assert dad_res['revertedSides'] == 2 and dad_res['historyPreserved'], f'Revert to Mum failed: {dad_res}'
+        print('[PASS] 12b. Dad daily messages (default ON), STEP_PARENT wizard, single-dad mode & revert')
+
         # 13. Zero JS errors on both phones
         errors = []
         for ev in ws.events:
