@@ -217,7 +217,7 @@ function lightShow() {
 
 const ACCOUNT_KEY = 'baby-feed-care.account';
 const SYNC_DELAY_MS = 1500;
-const SYNC_PERIOD_MS = 10000;
+const SYNC_PERIOD_MS = 5000;
 const REMOVED_KEEP_MS = 90 * 86400000;
 const API_TIMEOUT_MS = 10000;
 
@@ -1467,9 +1467,35 @@ function photoKeep(job, data) {
   }
 }
 
+function syncUiSignature(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return '';
+  }
+  function babySig(part) {
+    if (!part || typeof part !== 'object') {
+      return null;
+    }
+    const copy = Object.assign({}, part);
+
+    copy.live_feed = part.live_feed && part.live_feed.active ? 1 : 0;
+    return copy;
+  }
+
+  const out = babySig(payload);
+
+  if (payload.twins && typeof payload.twins === 'object') {
+    out.twins = {};
+    for (const id of Object.keys(payload.twins)) {
+      out.twins[id] = babySig(payload.twins[id]);
+    }
+  }
+  return JSON.stringify(out);
+}
+
 function syncApply(remote) {
   const wasSetUp = config.setup_done !== 0;
   const prevEnd = state.last_feed_end || 0;
+  const uiBefore = syncUiSignature(syncPayload());
   let changed = false;
 
   applyingRemote = true;
@@ -1481,6 +1507,8 @@ function syncApply(remote) {
   } finally {
     applyingRemote = false;
   }
+  const uiChanged = changed && syncUiSignature(syncPayload()) !== uiBefore;
+
   feedDismissStaleAlert();
   if ((state.last_feed_end || 0) > prevEnd && typeof pushCloseShown === 'function') {
     pushCloseShown();
@@ -1513,7 +1541,9 @@ function syncApply(remote) {
     if (currentScreen === SCREEN_HOME && typeof homeTick === 'function' && homeRefs !== null && homeRefs.center && homeRefs.center.isConnected) {
       homeTick();
     }
-    refreshSoon();
+    if (uiChanged) {
+      refreshSoon();
+    }
   }
 }
 
