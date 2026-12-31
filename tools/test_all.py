@@ -252,11 +252,30 @@ def main():
                 sse_ok = True
                 break
         assert sse_ok, 'Phone B did not receive live_feed quickly via SSE'
+        # Verify Phone B blocks starting a duplicate feed while Phone A is feeding
+        blk = ws.eval(phone_b, """
+            (() => {
+              go(SCREEN_HOME);
+              homeTick();
+              const btns = Array.from(document.querySelectorAll('.home-sides .btn.side'));
+              const allBlocked = btns.length === 2 && btns.every(b => b.classList.contains('is-remote-blocked') && b.getAttribute('aria-disabled') === 'true');
+              const startRet = appFeedStart(SIDE_LEFT);
+              const toastEl = document.querySelector('.toast');
+              return {
+                allBlocked,
+                startRet,
+                localActive: feedActive(),
+                screen: currentScreen,
+                toast: toastEl ? toastEl.textContent : '',
+              };
+            })()
+        """, False)
+        assert blk['allBlocked'] and blk['startRet'] is False and blk['localActive'] is False and blk['screen'] == 'home' and 'another device' in blk['toast'].lower(), f'Remote feed lock failed: {blk}'
         ms_state = ws.eval(phone_a, "('mediaSession' in navigator) ? navigator.mediaSession.playbackState : 'n/a'", False)
         ws.eval(phone_a, "feedFinish();", False)
         time.sleep(0.5)
         ws.eval(phone_b, "syncNow()", True)
-        print(f'[PASS] 2. SSE live_feed push (<1.5s) & Media Session ({ms_state})')
+        print(f'[PASS] 2. SSE live_feed push (<1.5s), remote feed lock & Media Session ({ms_state})')
 
         # 3. Cross-device live nap + remote wake-up from Phone B
         ws.eval(phone_a, "appNapToggle();", False)
@@ -413,8 +432,32 @@ def main():
             })()
         """, False)
         assert stat_res['deltas'] >= 1 and 'L ' in stat_res['tip'] and 'R ' in stat_res['tip'], f'Stats failed: {stat_res}'
+        # Verify X-axis date labels do not overlap on 7, 14, and 30 day charts (feeds & sleep)
+        ov_lbl = ws.eval(phone_a, """
+            (() => {
+              const bad = [];
+              for (const tab of ['feeds', 'sleep']) {
+                for (const per of [7, 14, 30]) {
+                  statTab = tab;
+                  statPeriod = per;
+                  pageId = 'stats';
+                  go(SCREEN_PAGE);
+                  for (const svg of document.querySelectorAll('.stat-chart')) {
+                    const labels = Array.from(svg.querySelectorAll('text.chart-x-lbl')).map(n => n.getBoundingClientRect());
+                    for (let i = 1; i < labels.length; i++) {
+                      if (labels[i].left < labels[i - 1].right - 0.5) {
+                        bad.push({ tab, per, prevRight: labels[i - 1].right, currLeft: labels[i].left });
+                      }
+                    }
+                  }
+                }
+              }
+              return bad;
+            })()
+        """, False)
+        assert len(ov_lbl) == 0, f'Chart X-axis label overlap detected: {ov_lbl}'
         check_overflow(ws, phone_a, 'stats')
-        print('[PASS] 9. Statistics weekly deltas & L/R breakdown tooltip')
+        print('[PASS] 9. Statistics weekly deltas, L/R tooltip & non-overlapping X-axis dates (7/14/30d)')
 
         # 10. Night OLED pure black (#000000) & one-hand mode
         theme_res = ws.eval(phone_a, """

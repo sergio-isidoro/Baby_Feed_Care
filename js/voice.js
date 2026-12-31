@@ -2420,8 +2420,8 @@ function voiceRun(action, phrase) {
         feedSwap();
         refresh();
       }
-    } else {
-      appFeedStart(side);
+    } else if (!appFeedStart(side)) {
+      return '';
     }
     return sideName(side);
   }

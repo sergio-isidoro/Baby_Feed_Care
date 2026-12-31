@@ -179,6 +179,12 @@ function homeTick() {
       heartShower(refs.ringBox, 3);
     }
   }
+  if (refs.sideBtns) {
+    for (const btn of refs.sideBtns) {
+      btn.classList.toggle('is-remote-blocked', remoteFeed !== null);
+      btn.setAttribute('aria-disabled', remoteFeed !== null ? 'true' : 'false');
+    }
+  }
   if (refs.mood !== mood) {
     refs.mascot.setMood(mood);
     refs.mood = mood;
@@ -399,6 +405,7 @@ function homeSideButton(parent, side, suggested, delayMs, hintOverride) {
   } else if (suggested) {
     add(node, el('span', 'hint', T('suggested', 'sugerida', 'sugerido', 'suggéré', 'empfohlen', 'consigliato')));
   }
+  return node;
 }
 
 function homeChip(parent) {
@@ -497,8 +504,10 @@ function homeShow() {
   const hintResume = T('resume', 'retomar', 'reanudar', 'reprendre', 'weiter', 'riprendi');
   const hintSwitch = T('switch', 'trocar', 'cambiar', 'changer', 'wechseln', 'cambia');
 
-  homeSideButton(sides, SIDE_LEFT, suggested === SIDE_LEFT, 80, feedingNow ? (activeSide === SIDE_LEFT ? hintResume : hintSwitch) : '');
-  homeSideButton(sides, SIDE_RIGHT, suggested === SIDE_RIGHT, 120, feedingNow ? (activeSide === SIDE_RIGHT ? hintResume : hintSwitch) : '');
+  refs.sideBtns = [
+    homeSideButton(sides, SIDE_LEFT, suggested === SIDE_LEFT, 80, feedingNow ? (activeSide === SIDE_LEFT ? hintResume : hintSwitch) : ''),
+    homeSideButton(sides, SIDE_RIGHT, suggested === SIDE_RIGHT, 120, feedingNow ? (activeSide === SIDE_RIGHT ? hintResume : hintSwitch) : ''),
+  ];
 
   // Quick-add sub-window: bottle, pumping, diaper, mood and sleep
   const addLogButton = pop(buttonIcon(sides, 'soft home-action-btn', 'plus', T(`Add entry`, `Adicionar registo`, `Añadir registro`, `Ajouter un suivi`, `Eintrag hinzufügen`, `Aggiungi registro`), homeAddLogCb), 160);
@@ -2341,6 +2350,7 @@ function barChart(parent, days, series, format, tipFormat) {
   const width = 320;
   const height = 150;
   const left = 30;
+  const right = 12;
   const bottom = 18;
   const totals = days.map(function (day, i) {
     return series.reduce(function (sum, item) {
@@ -2348,7 +2358,9 @@ function barChart(parent, days, series, format, tipFormat) {
     }, 0);
   });
   const top = Math.max(1, ...totals);
-  const step = (width - left) / days.length;
+  const step = (width - left - right) / days.length;
+  const minLabelGap = statPeriod <= 7 ? 24 : 38;
+  const labelEvery = Math.max(1, Math.ceil(minLabelGap / step));
   const barWidth = Math.max(3, Math.min(22, step * 0.62));
   const y = function (value) {
     return height - bottom - (value / top) * (height - bottom - 12);
@@ -2358,7 +2370,7 @@ function barChart(parent, days, series, format, tipFormat) {
   for (const fraction of [0, 0.5, 1]) {
     const value = top * fraction;
 
-    svg += `<line class="grid" x1="${left}" x2="${width}" y1="${y(value).toFixed(1)}" y2="${y(value).toFixed(1)}"/>`;
+    svg += `<line class="grid" x1="${left}" x2="${width - right}" y1="${y(value).toFixed(1)}" y2="${y(value).toFixed(1)}"/>`;
     svg += `<text x="${left - 4}" y="${(y(value) + 3).toFixed(1)}" text-anchor="end">${format(value)}</text>`;
   }
   days.forEach(function (day, i) {
@@ -2375,8 +2387,8 @@ function barChart(parent, days, series, format, tipFormat) {
       }
       base += value;
     }
-    if (statPeriod <= 14 || i % 3 === 0) {
-      svg += `<text x="${(x + barWidth / 2).toFixed(1)}" y="${height - 4}" text-anchor="middle">${statDayLabel(day)}</text>`;
+    if ((days.length - 1 - i) % labelEvery === 0) {
+      svg += `<text class="chart-x-lbl" x="${(x + barWidth / 2).toFixed(1)}" y="${height - 4}" text-anchor="middle">${statDayLabel(day)}</text>`;
     }
     svg += `<rect class="chart-hit" data-idx="${i}" x="${colX.toFixed(1)}" y="6" width="${step.toFixed(1)}" height="${(height - bottom - 6).toFixed(1)}" fill="transparent"/>`;
   });

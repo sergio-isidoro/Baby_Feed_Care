@@ -7346,3 +7346,9 @@ html.one-hand .screen.home .mum-daily {
 .backup-btns {
   flex-wrap: wrap;
 }
+
+.btn.side.is-remote-blocked {
+  opacity: 0.45;
+  box-shadow: none;
+  filter: grayscale(0.35);
+}

@@ -2166,6 +2166,18 @@ function appFeedStart(side) {
   triggerActivity();
   buzzerStop();
   alertClose();
+  if (!feedActive() && feedRemoteLive() !== null) {
+    clickSound();
+    toast(T(
+      'A feed is already running on another device.',
+      'Já está uma mamada a decorrer noutro telemóvel.',
+      'Ya hay una toma en curso en otro móvil.',
+      'Une tétée est déjà en cours sur un autre appareil.',
+      'Auf einem anderen Gerät läuft bereits ein Stillen.',
+      'Una poppata è già in corso su un altro dispositivo.'
+    ));
+    return false;
+  }
   if (!feedActive()) {
     happySound();
     feedStart(side);
@@ -2173,6 +2185,7 @@ function appFeedStart(side) {
     feedSwap();
   }
   go(SCREEN_SESSION);
+  return true;
 }
 
 function appFeedFinish() {
