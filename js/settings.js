@@ -642,6 +642,11 @@ function settingsShow() {
     slider.addEventListener('input', brightnessCb);
     slider.addEventListener('change', brightnessSaveCb);
     addStepper(list, T('Colours', 'Cores', 'Colores', 'Couleurs', 'Farben', 'Colori'), STEPPER_THEME);
+    addSwitch(list, T('One-hand quick mode', 'Modo uma só mão', 'Modo una mano', 'Mode une main', 'Einhand-Modus', 'Modalità una mano'), config.one_hand !== 0, function (event) {
+      config.one_hand = event.target.checked ? 1 : 0;
+      storeSaveConfig();
+      applyTheme();
+    });
     addFullscreenRow(list);
   }
   if (showAll || settingsTab === 'night') {
@@ -651,6 +656,11 @@ function settingsShow() {
       addStepper(list, T('Night starts at', 'Noite começa às', 'La noche empieza a las', 'La nuit commence à', 'Nacht beginnt um', 'Notte inizia alle'), STEPPER_NIGHT_START);
       addStepper(list, T('Night ends at', 'Noite acaba às', 'La noche acaba a las', 'La nuit finit à', 'Nacht endet um', 'Notte finisce alle'), STEPPER_NIGHT_END);
     }
+    addSwitch(list, T('Pure black OLED (#000000)', 'Preto puro OLED (#000000)', 'Negro puro OLED (#000000)', 'Noir pur OLED (#000000)', 'Reines Schwarz OLED (#000000)', 'Nero puro OLED (#000000)'), config.night_oled !== 0, function (event) {
+      config.night_oled = event.target.checked ? 1 : 0;
+      storeSaveConfig();
+      applyTheme();
+    });
     addStepper(list, T('Night brightness', 'Brilho à noite', 'Brillo de noche', 'Luminosité la nuit', 'Helligkeit nachts', 'Luminosità notte'), STEPPER_NIGHT_BRIGHTNESS);
     addSwitch(list, T('Silent alerts at night', 'Avisos sem som à noite', 'Avisos sin sonido de noche', 'Alertes muettes la nuit', 'Nachts lautlose Hinweise', 'Avvisi muti di notte'), config.quiet_night !== 0, quietNightSwitchCb);
   }
@@ -660,9 +670,45 @@ function settingsShow() {
     addStepper(list, T(`Country`, `País`, `País`, `Pays`, `Land`, `Paese`), STEPPER_COUNTRY);
     label(list, 'small muted settings-note', countryNote());
     addClockFormatRow(list);
+    const tempControl = addRow(list, T('Temperature unit', 'Unidade temperatura', 'Unidad temperatura', 'Unité température', 'Temperatureinheit', 'Unità temperatura'));
+    const tempSeg = add(tempControl, el('div', 'segment clock-fmt-seg'));
+
+    button(tempSeg, config.temp_unit === 1 ? '' : 'on', '°C', function () {
+      if (config.temp_unit === 0) {
+        return;
+      }
+      config.temp_unit = 0;
+      storeSaveConfig();
+      clickSound();
+      settingsRefresh();
+    });
+    button(tempSeg, config.temp_unit === 1 ? 'on' : '', '°F', function () {
+      if (config.temp_unit === 1) {
+        return;
+      }
+      config.temp_unit = 1;
+      storeSaveConfig();
+      clickSound();
+      settingsRefresh();
+    });
     addVoicePackRow(list);
     addHotwordRow(list);
     addAccountRow(list);
+
+    const backupControl = addRow(list, T('Backup & restore', 'Backup e restauro', 'Copia y restauración', 'Sauvegarde', 'Backup & Restore', 'Backup e ripristino'));
+
+    button(backupControl, 'soft small-btn', T('Export', 'Exportar', 'Exportar', 'Exporter', 'Export', 'Esporta'), function () {
+      clickSound();
+      if (typeof backupExport === 'function') {
+        backupExport();
+      }
+    });
+    button(backupControl, 'soft small-btn', T('Import', 'Importar', 'Importar', 'Importer', 'Import', 'Importa'), function () {
+      clickSound();
+      if (typeof backupImportPrompt === 'function') {
+        backupImportPrompt();
+      }
+    });
 
     const resetControl = addRow(list, T('Start over', 'Recomeçar do início', 'Empezar de nuevo', 'Tout recommencer', 'Neu beginnen', 'Ricomincia'));
 
@@ -1344,6 +1390,9 @@ function visibilityCb() {
   if (document.visibilityState === 'visible') {
     refreshAfterResume();
   } else {
+    if (typeof sseStop === 'function') {
+      sseStop();
+    }
     if (feedActive()) {
       feedTick();
       feedUpdateLive(true);
@@ -1377,6 +1426,9 @@ function refreshAfterResume() {
   }
   if (account !== null && !account.offline) {
     syncHoldFeedAlerts(5000);
+    if (typeof sseStart === 'function') {
+      sseStart();
+    }
   }
   syncNow();
   if (isNight() !== nightNow) {
@@ -1437,6 +1489,9 @@ function appStart() {
   feedRestore();
   if (account !== null && !account.offline) {
     syncHoldFeedAlerts(5000);
+    if (typeof sseStart === 'function') {
+      sseStart();
+    }
   }
   applyTheme();
   applyBrightness();

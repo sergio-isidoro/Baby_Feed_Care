@@ -2,7 +2,7 @@
 // Baby Feed Care service worker: keeps an offline copy of the app files so it opens without
 // the server (away from home, server off), and shows the notifications the server pushes.
 // User data lives in localStorage and syncs on the next connection; /api/ is never cached.
-const APP_CACHE = 'babycare-app-v22';
+const APP_CACHE = 'babycare-app-v23';
 const PAGE_WAIT_MS = 3500;
 const APP_ASSETS = [
   '',
@@ -20,6 +20,7 @@ const APP_ASSETS = [
   'js/screens.js',
   'js/voice.js',
   'js/tracking.js',
+  'js/care-plus.js',
   'js/reports.js',
   'js/night-sync.js',
   'js/games.js',
@@ -176,6 +177,8 @@ self.addEventListener('push', function (event) {
 });
 
 self.addEventListener('notificationclick', function (event) {
+  const isLiveFeed = event.notification && event.notification.tag === 'babycare-live-feed';
+
   event.notification.close();
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
     for (const client of list) {
@@ -183,6 +186,6 @@ self.addEventListener('notificationclick', function (event) {
         return client.focus();
       }
     }
-    return self.clients.openWindow(self.registration.scope);
+    return self.clients.openWindow(isLiveFeed ? self.registration.scope : self.registration.scope);
   }));
 });

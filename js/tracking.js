@@ -1953,6 +1953,24 @@ function homeAddLogMenu() {
   buttonIcon(menu, 'soft body home-menu-btn', 'mood', T(`Mood`, `Disposição`, `Ánimo`, `Humeur`, `Befinden`, `Umore`), homeMoodCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'moon', T(`Sleep`, `Sono`, `Sueño`, `Sommeil`, `Schlaf`, `Sonno`), homeSleepLogCb);
   buttonIcon(menu, 'soft body home-menu-btn', 'vitd', T(`Vitamin D`, `Vitamina D`, `Vitamina D`, `Vitamine D`, `Vitamin D`, `Vitamina D`), homeVitdCb);
+  buttonIcon(menu, 'soft body home-menu-btn', 'thermometer', T(`Temperature`, `Temperatura`, `Temperatura`, `Température`, `Temperatur`, `Temperatura`), function () {
+    clickSound();
+    if (typeof tempEditor === 'function') {
+      tempEditor(null);
+    }
+  });
+  buttonIcon(menu, 'soft body home-menu-btn', 'pill', T(`Medication`, `Medicamento`, `Medicamento`, `Médicament`, `Medikament`, `Farmaco`), function () {
+    clickSound();
+    if (typeof medsEditor === 'function') {
+      medsEditor(null, null);
+    }
+  });
+  buttonIcon(menu, 'soft body home-menu-btn', 'spoon', T(`Solids`, `Sólidos`, `Sólidos`, `Solides`, `Beikost`, `Solidi`), function () {
+    clickSound();
+    if (typeof solidsEditor === 'function') {
+      solidsEditor(null);
+    }
+  });
 
   const buttons = add(panel, el('div', 'modal-buttons'));
 
@@ -2063,7 +2081,9 @@ function showVitd(summary, list) {
 
   add(logRow(list, 'add', homeVitdCb), el('span', 'small', T(`+  Add Vitamin D`, `+  Adicionar Vitamina D`, `+  Añadir Vitamina D`, `+  Ajouter Vitamine D`, `+  Vitamin D eintragen`, `+  Aggiungi Vitamina D`)));
 
-  const entries = vitdAllEntries();
+  const entries = vitdAllEntries().filter(function (record) {
+    return typeof logFilterMatch !== 'function' || logFilterMatch(record.day, `vitamin d vitamina ${dmy(record.day)}`);
+  });
   let prevDay = null;
 
   for (const record of entries) {
@@ -2453,12 +2473,19 @@ function showMood(summary, list) {
   }), el('span', 'small', T(`+  Add mood / symptoms`, `+  Adicionar disposição`, `+  Añadir ánimo`, `+  Ajouter humeur`, `+  Befinden eintragen`, `+  Aggiungi umore`)));
 
   let prevDay = null;
+  let shownMood = 0;
 
   for (const record of entries) {
     const entryDay = clockDayNumber(record.start);
+    const searchBlob = `${moodTagsList(record).map(moodTagName).join(' ')} ${record.intensity ? moodIntensityName(record.intensity) : ''} ${record.note || ''}`;
+
+    if (typeof logFilterMatch === 'function' && !logFilterMatch(entryDay, searchBlob)) {
+      continue;
+    }
     const rowClass = prevDay !== null && entryDay !== prevDay ? 'mood-entry day-gap' : 'mood-entry';
 
     prevDay = entryDay;
+    shownMood++;
     const row = logRow(list, rowClass, function () {
       clickSound();
       moodEditor(record);

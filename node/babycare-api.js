@@ -185,7 +185,34 @@ function createStore(dataDir) {
   const usersFile = path.join(folder, 'users.json');
   const sessionsFile = path.join(folder, 'sessions.json');
   const failures = new Map();
+  const liveState = new Map();
+  const subscribers = new Map();
   let queue = Promise.resolve();
+
+  function liveEntry(name) {
+    let entry = liveState.get(name);
+
+    if (!entry) {
+      entry = { live_rev: 0, babies: {} };
+      liveState.set(name, entry);
+    }
+    return entry;
+  }
+
+  function broadcast(name, payload) {
+    const subs = subscribers.get(name);
+
+    if (!subs) {
+      return;
+    }
+    for (const fn of subs) {
+      try {
+        fn(payload);
+      } catch (e) {
+        // Ignore closed stream
+      }
+    }
+  }
 
   fs.mkdirSync(path.join(folder, 'data'), { recursive: true });
 
@@ -412,6 +439,65 @@ function createStore(dataDir) {
       });
     },
 
+    subscribe(name, fn) {
+      let subs = subscribers.get(name);
+
+      if (!subs) {
+        subs = new Set();
+        subscribers.set(name, subs);
+      }
+      subs.add(fn);
+      return () => {
+        subs.delete(fn);
+        if (subs.size === 0) {
+          subscribers.delete(name);
+        }
+      };
+    },
+
+    getLive(name) {
+      return locked(() => {
+        const stored = readJson(dataFile(name), { rev: 0, updated: 0, data: null });
+        const entry = liveEntry(name);
+        const babies = Object.assign({}, entry.babies);
+
+        if (Object.keys(babies).length === 0 && stored.data && typeof stored.data === 'object') {
+          babies.main = { live_feed: stored.data.live_feed || null, nap: stored.data.nap || null };
+          const twins = stored.data.twins && typeof stored.data.twins === 'object' ? stored.data.twins : {};
+
+          for (const [tid, part] of Object.entries(twins)) {
+            if (part && typeof part === 'object') {
+              babies[tid] = { live_feed: part.live_feed || null, nap: part.nap || null };
+            }
+          }
+        }
+        return { rev: stored.rev, live_rev: entry.live_rev, babies: babies };
+      });
+    },
+
+    putLive(name, babyId, liveFeed, nap) {
+      return locked(() => {
+        const bid = String(babyId || 'main').slice(0, 32);
+        const stored = readJson(dataFile(name), { rev: 0, updated: 0, data: null });
+        const entry = liveEntry(name);
+
+        entry.live_rev++;
+        const slot = entry.babies[bid] || {};
+
+        if (liveFeed && typeof liveFeed === 'object') {
+          slot.live_feed = liveFeed;
+        }
+        if (nap && typeof nap === 'object') {
+          slot.nap = nap;
+        }
+        entry.babies[bid] = slot;
+        const ev = { rev: stored.rev, live_rev: entry.live_rev, baby: bid, live_feed: slot.live_feed || null, nap: slot.nap || null };
+
+        broadcast(name, ev);
+        return { rev: ev.rev, live_rev: ev.live_rev };
+      });
+    },
+
     getData(name) {
       return locked(() => {
         const stored = readJson(dataFile(name), { rev: 0, updated: 0, data: null });
@@ -440,6 +526,11 @@ function createStore(dataDir) {
         const next = { rev: stored.rev + 1, updated: Date.now(), data: data };
 
         writeJson(file, next);
+        const entry = liveEntry(name);
+
+        entry.live_rev++;
+        entry.babies.main = { live_feed: data.live_feed || null, nap: data.nap || null };
+        broadcast(name, { rev: next.rev, live_rev: entry.live_rev, baby: 'main', live_feed: data.live_feed || null, nap: data.nap || null });
         return { rev: next.rev, updated: next.updated };
       });
     },
@@ -561,22 +652,42 @@ function readBody(req) {
   });
 }
 
-function sendJson(res, status, value) {
+function sendJson(res, status, value, etag) {
   const body = Buffer.from(JSON.stringify(value));
-
-  res.writeHead(status, {
+  const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': body.length,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-  });
+  };
+
+  if (etag) {
+    headers.ETag = etag;
+  }
+  res.writeHead(status, headers);
   res.end(body);
 }
 
 function bearer(req) {
   const header = req.headers.authorization || '';
 
-  return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (header.startsWith('Bearer ')) {
+    return header.slice(7).trim();
+  }
+  const qIndex = (req.url || '').indexOf('?');
+
+  if (qIndex >= 0) {
+    try {
+      const token = new URLSearchParams(req.url.slice(qIndex + 1)).get('token');
+
+      if (token) {
+        return token.trim();
+      }
+    } catch (e) {
+      // Ignore
+    }
+  }
+  return '';
 }
 
 /**
@@ -596,7 +707,56 @@ function createBabycareApi(options) {
       // A number, or a function when the HTTPS port is only known after start
       const port = typeof settings.httpsPort === 'function' ? settings.httpsPort() : settings.httpsPort;
 
-      result = { accounts: true, https: Number(port) || 0, files: true, files_max: FILE_MAX_BYTES };
+      result = { accounts: true, https: Number(port) || 0, files: true, files_max: FILE_MAX_BYTES, live: true, sse: true };
+    } else if (method === 'GET' && route === '/api/events') {
+      const user = await store.userFor(bearer(req));
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-store',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      const initLive = await store.getLive(user);
+
+      res.write(`event: sync\ndata: ${JSON.stringify(initLive)}\n\n`);
+      const unsub = store.subscribe(user, (ev) => {
+        try {
+          res.write(`event: sync\ndata: ${JSON.stringify(ev)}\n\n`);
+        } catch (e) {
+          // Ignore
+        }
+      });
+      const keepalive = setInterval(() => {
+        try {
+          res.write(': keepalive\n\n');
+        } catch (e) {
+          // Ignore
+        }
+      }, 25000);
+
+      req.on('close', () => {
+        clearInterval(keepalive);
+        unsub();
+      });
+      return;
+    } else if (method === 'GET' && route === '/api/live') {
+      result = await store.getLive(await store.userFor(bearer(req)));
+      const etag = `"live-${result.rev}-${result.live_rev}"`;
+
+      if ((req.headers['if-none-match'] || '').trim() === etag) {
+        res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      result.ok = true;
+      sendJson(res, 200, result, etag);
+      return;
+    } else if (method === 'PUT' && route === '/api/live') {
+      const user = await store.userFor(bearer(req));
+      const body = (await readBody(req)).value;
+
+      result = await store.putLive(user, body.baby, body.live_feed, body.nap);
     } else if (method === 'GET' && route === '/api/files') {
       result = store.listFiles(await store.userFor(bearer(req)));
     } else if (route.startsWith('/api/files/')) {
@@ -650,6 +810,16 @@ function createBabycareApi(options) {
       result = await store.logout(bearer(req));
     } else if (method === 'GET' && route === '/api/data') {
       result = await store.getData(await store.userFor(bearer(req)));
+      const etag = `"rev-${result.rev}"`;
+
+      if ((req.headers['if-none-match'] || '').trim() === etag) {
+        res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      result.ok = true;
+      sendJson(res, 200, result, etag);
+      return;
     } else if (method === 'PUT' && route === '/api/data') {
       const user = await store.userFor(bearer(req));
       const body = await readBody(req);
@@ -658,6 +828,9 @@ function createBabycareApi(options) {
         throw new ApiError(400, 'bad_rev');
       }
       result = await store.putData(user, body.value.rev, body.value.data, body.size);
+      result.ok = true;
+      sendJson(res, 200, result, `"rev-${result.rev}"`);
+      return;
     } else {
       throw new ApiError(404, 'not_found');
     }

@@ -27,12 +27,14 @@ import functools
 import http.server
 import json
 import os
+import queue
 import re
 import socket
 import socketserver
 import ssl
 import sys
 import threading
+import time
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -95,13 +97,50 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def _route(self):
         return self.path.split('?', 1)[0]
 
-    def _send_json(self, status, value):
-        body = json.dumps(value, separators=(',', ':')).encode('utf-8')
+    def _send_json(self, status, value, etag=None):
+        body = json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.send_header('Content-Length', str(len(body)))
+        if etag:
+            self.send_header('ETag', etag)
         self.end_headers()
         self.wfile.write(body)
+
+    def _send_not_modified(self, etag):
+        self.send_response(304)
+        self.send_header('ETag', etag)
+        self.end_headers()
+
+    def _send_sse(self, accounts, user):
+        q = accounts.subscribe_events(user)
+        try:
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Connection', 'keep-alive')
+            self.send_header('X-Accel-Buffering', 'no')
+            self.end_headers()
+            init_live = accounts.get_live(user)
+            self.wfile.write(('event: sync\ndata: %s\n\n' % json.dumps(init_live, ensure_ascii=False, separators=(',', ':'))).encode('utf-8'))
+            self.wfile.flush()
+            last_ping = time.monotonic()
+            while True:
+                try:
+                    ev = q.get(timeout=2.0)
+                    msg = 'event: sync\ndata: %s\n\n' % json.dumps(ev, ensure_ascii=False, separators=(',', ':'))
+                    self.wfile.write(msg.encode('utf-8'))
+                    self.wfile.flush()
+                    last_ping = time.monotonic()
+                except queue.Empty:
+                    if time.monotonic() - last_ping >= 25.0:
+                        self.wfile.write(b': keepalive\n\n')
+                        self.wfile.flush()
+                        last_ping = time.monotonic()
+        except (BrokenPipeError, ConnectionError, OSError):
+            pass
+        finally:
+            accounts.unsubscribe_events(user, q)
 
     def _read_body(self):
         try:
@@ -131,7 +170,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _token(self):
         header = self.headers.get('Authorization') or ''
-        return header[7:].strip() if header.startswith('Bearer ') else ''
+        if header.startswith('Bearer '):
+            return header[7:].strip()
+        query = urllib.parse.urlsplit(self.path).query
+        if query:
+            params = urllib.parse.parse_qs(query)
+            if 'token' in params and params['token']:
+                return params['token'][0].strip()
+        return ''
 
     def _api(self, method):
         accounts = self.accounts
@@ -145,7 +191,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 result = {'accounts': True, 'https': self.https_port,
                           'push': self.push.public_key if self.push is not None else '',
                           'secure_url': self.secure_url, 'secure_public': bool(self.secure_url),
-                          'files': True, 'files_max': accounts_module.FILE_MAX_BYTES}
+                          'files': True, 'files_max': accounts_module.FILE_MAX_BYTES,
+                          'live': True, 'sse': True}
+            elif method == 'GET' and route == '/api/events':
+                user = accounts.user_for(self._token())
+                self._send_sse(accounts, user)
+                return
+            elif method == 'GET' and route == '/api/live':
+                result = accounts.get_live(accounts.user_for(self._token()))
+                etag = '"live-%d-%d"' % (result['rev'], result['live_rev'])
+                if (self.headers.get('If-None-Match') or '').strip() == etag:
+                    self._send_not_modified(etag)
+                    return
+                result['ok'] = True
+                self._send_json(200, result, etag=etag)
+                return
+            elif method == 'PUT' and route == '/api/live':
+                user = accounts.user_for(self._token())
+                body, _ = self._read_body()
+                result = accounts.put_live(user, body.get('baby'), body.get('live_feed'), body.get('nap'))
             elif route == '/api/files' and method == 'GET':
                 result = accounts.list_files(accounts.user_for(self._token()))
             elif route.startswith('/api/files/'):
@@ -198,6 +262,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 result = accounts.new_recovery(accounts.user_for(self._token()))
             elif method == 'GET' and route == '/api/data':
                 result = accounts.get_data(accounts.user_for(self._token()))
+                etag = '"rev-%d"' % result['rev']
+                if (self.headers.get('If-None-Match') or '').strip() == etag:
+                    self._send_not_modified(etag)
+                    return
+                result['ok'] = True
+                self._send_json(200, result, etag=etag)
+                return
             elif method == 'PUT' and route == '/api/data':
                 user = accounts.user_for(self._token())
                 body, size = self._read_body()
@@ -205,6 +276,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if not isinstance(base, int):
                     raise ApiError(400, 'bad_rev')
                 result = accounts.put_data(user, base, body.get('data'), size)
+                result['ok'] = True
+                self._send_json(200, result, etag='"rev-%d"' % result['rev'])
+                return
             else:
                 raise ApiError(404, 'not_found')
         except ApiError as error:

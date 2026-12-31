@@ -353,6 +353,86 @@ function reportCsvCb(rows) {
       }
     }
 
+    const csvTemp = moreList('temp').filter(function (item) {
+      return clockDayNumber(item.start) >= firstDay;
+    }).sort(function (a, b) {
+      return a.start - b.start;
+    });
+
+    if (csvTemp.length > 0) {
+      lines.push('');
+      lines.push([
+        T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
+        T(`Temperature`, `Temperatura`, `Temperatura`, `Température`, `Temperatur`, `Temperatura`),
+        T(`Site`, `Local`, `Zona`, `Zone`, `Messort`, `Sede`),
+        T(`Fever`, `Febre`, `Fiebre`, `Fièvre`, `Fieber`, `Febbre`),
+        T(`Notes`, `Notas`, `Notas`, `Notes`, `Notizen`, `Note`),
+      ].join(';'));
+      for (const t of csvTemp) {
+        lines.push([
+          `${dmyOf(t.start)} ${timeOf(t.start)}`,
+          typeof tempFormat === 'function' ? tempFormat(t.tempC) : `${t.tempC} °C`,
+          typeof tempMethodName === 'function' ? tempMethodName(t.method) : (t.method || ''),
+          typeof tempIsFever === 'function' && tempIsFever(t.tempC) ? '1' : '0',
+          (t.note || '').replace(/;/g, ','),
+        ].join(';'));
+      }
+    }
+
+    const csvMeds = moreList('meds').filter(function (item) {
+      return clockDayNumber(item.start) >= firstDay;
+    }).sort(function (a, b) {
+      return a.start - b.start;
+    });
+
+    if (csvMeds.length > 0) {
+      lines.push('');
+      lines.push([
+        T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
+        T(`Medication`, `Medicamento`, `Medicamento`, `Médicament`, `Medikament`, `Farmaco`),
+        T(`Dose`, `Dose`, `Dosis`, `Dose`, `Dosis`, `Dose`),
+        T(`Interval (h)`, `Intervalo (h)`, `Intervalo (h)`, `Intervalle (h)`, `Abstand (h)`, `Intervallo (h)`),
+        T(`Notes`, `Notas`, `Notas`, `Notes`, `Notizen`, `Note`),
+      ].join(';'));
+      for (const m of csvMeds) {
+        lines.push([
+          `${dmyOf(m.start)} ${timeOf(m.start)}`,
+          (m.name || '').replace(/;/g, ','),
+          (m.dose || '').replace(/;/g, ','),
+          m.intervalH ? String(m.intervalH) : '',
+          (m.note || '').replace(/;/g, ','),
+        ].join(';'));
+      }
+    }
+
+    const csvSolids = moreList('solids').filter(function (item) {
+      return clockDayNumber(item.start) >= firstDay;
+    }).sort(function (a, b) {
+      return a.start - b.start;
+    });
+
+    if (csvSolids.length > 0) {
+      lines.push('');
+      lines.push([
+        T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
+        T(`Food`, `Alimento`, `Alimento`, `Aliment`, `Lebensmittel`, `Alimento`),
+        T(`Reaction`, `Reação`, `Reacción`, `Réaction`, `Reaktion`, `Reazione`),
+        T(`Allergens`, `Alergénios`, `Alérgenos`, `Allergènes`, `Allergene`, `Allergeni`),
+        T(`Notes`, `Notas`, `Notas`, `Notes`, `Notizen`, `Note`),
+      ].join(';'));
+      for (const s of csvSolids) {
+        const algText = Array.isArray(s.allergens) && typeof solidAllergenName === 'function' ? s.allergens.map(solidAllergenName).join(', ') : '';
+
+        lines.push([
+          `${dmyOf(s.start)} ${timeOf(s.start)}`,
+          (s.food || '').replace(/;/g, ','),
+          typeof solidReactionObj === 'function' ? solidReactionObj(s.reaction).name[langCurrent()] : (s.reaction || ''),
+          algText,
+          [s.allergyWarn ? 'ALLERGY' : '', s.allergyNote || '', s.note || ''].filter(Boolean).join(' ').replace(/;/g, ','),
+        ].join(';'));
+      }
+    }
+
     const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
 
@@ -641,6 +721,69 @@ function doctorReportPdf(days, rows) {
       }), [0.30, 0.30, 0.40], ['', '', ''], bodySize * 0.94);
     }
 
+    const pdfTemp = moreList('temp').filter(function (item) {
+      return clockDayNumber(item.start) >= firstDay;
+    }).sort(function (a, b) { return b.start - a.start; });
+
+    if (pdfTemp.length > 0) {
+      heading(T(`Temperature`, `Temperatura`, `Temperatura`, `Température`, `Temperatur`, `Temperatura`));
+      table([
+        T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
+        T(`Temp`, `Temp`, `Temp`, `Temp`, `Temp`, `Temp`),
+        T(`Site`, `Local`, `Zona`, `Zone`, `Messort`, `Sede`),
+        T(`Notes`, `Notas`, `Notas`, `Notes`, `Notizen`, `Note`),
+      ], pdfTemp.map(function (t) {
+        const fTag = typeof tempIsFever === 'function' && tempIsFever(t.tempC) ? ' (!)' : '';
+
+        return [formatWhen(t.start), (typeof tempFormat === 'function' ? tempFormat(t.tempC) : `${t.tempC} C`) + fTag, typeof tempMethodName === 'function' ? tempMethodName(t.method) : (t.method || ''), t.note || ''];
+      }), [0.24, 0.16, 0.18, 0.42], ['', '', '', ''], bodySize * 0.92);
+    }
+
+    const pdfMeds = moreList('meds').filter(function (item) {
+      return clockDayNumber(item.start) >= firstDay;
+    }).sort(function (a, b) { return b.start - a.start; });
+
+    if (pdfMeds.length > 0) {
+      heading(T(`Medications`, `Medicamentos`, `Medicamentos`, `Médicaments`, `Medikamente`, `Farmaci`));
+      table([
+        T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`),
+        T(`Medication`, `Medicamento`, `Medicamento`, `Médicament`, `Medikament`, `Farmaco`),
+        T(`Dose`, `Dose`, `Dosis`, `Dose`, `Dosis`, `Dose`),
+        T(`Notes`, `Notas`, `Notas`, `Notes`, `Notizen`, `Note`),
+      ], pdfMeds.map(function (m) {
+        return [formatWhen(m.start), m.name || '', m.dose || '', [m.intervalH ? `${m.intervalH}h` : '', m.note || ''].filter(Boolean).join(' · ')];
+      }), [0.24, 0.30, 0.16, 0.30], ['', '', '', ''], bodySize * 0.92);
+    }
+
+    const pdfSolids = moreList('solids').filter(function (item) {
+      return clockDayNumber(item.start) >= firstDay;
+    }).sort(function (a, b) { return b.start - a.start; });
+
+    if (pdfSolids.length > 0) {
+      heading(T(`Solids & allergens`, `Sólidos e alergénios`, `Sólidos y alérgenos`, `Solides et allergènes`, `Beikost & Allergene`, `Solidi e allergeni`));
+      table([
+        T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`),
+        T(`Food`, `Alimento`, `Alimento`, `Aliment`, `Lebensmittel`, `Alimento`),
+        T(`Reaction`, `Reação`, `Reacción`, `Réaction`, `Reaktion`, `Reazione`),
+        T(`Allergens`, `Alergénios`, `Alérgenos`, `Allergènes`, `Allergene`, `Allergeni`),
+      ], pdfSolids.map(function (s) {
+        const alg = Array.isArray(s.allergens) && typeof solidAllergenName === 'function' ? s.allergens.map(solidAllergenName).join(', ') : '';
+
+        return [dmyOf(s.start), s.food || '', typeof solidReactionObj === 'function' ? solidReactionObj(s.reaction).name[langCurrent()] : (s.reaction || ''), (s.allergyWarn ? '(!) ' : '') + alg];
+      }), [0.18, 0.28, 0.20, 0.34], ['', '', '', ''], bodySize * 0.92);
+    }
+
+    const pdfOpenQs = typeof visitOpenQuestions === 'function' ? visitOpenQuestions() : [];
+
+    if (pdfOpenQs.length > 0) {
+      heading(T(`Questions for the doctor`, `Perguntas para o pediatra`, `Preguntas para el pediatra`, `Questions pour le pédiatre`, `Fragen an den Kinderarzt`, `Domande per il pediatra`));
+      table([
+        T(`Question`, `Pergunta`, `Pregunta`, `Question`, `Frage`, `Domanda`),
+      ], pdfOpenQs.map(function (q) {
+        return [`- ${q.text}`];
+      }), [1.0], [''], bodySize * 0.92);
+    }
+
     return { pages: page, doc: doc };
   }
 
@@ -880,6 +1023,76 @@ function reportOpen() {
       html += `<tr><td>${escapeHtml(dmy(v.day))}</td><td>${escapeHtml(v.start ? timeOf(v.start) : '—')}</td><td>${escapeHtml(T(`Given ✓`, `Dada ✓`, `Dada ✓`, `Donnée ✓`, `Gegeben ✓`, `Data ✓`))}</td></tr>`;
     }
     html += '</table></div>';
+  }
+
+  // Temperature & Fever detail
+  const periodTemp = moreList('temp').filter(function (item) {
+    return clockDayNumber(item.start) >= firstDay;
+  }).sort(function (a, b) { return b.start - a.start; });
+
+  if (periodTemp.length > 0) {
+    const feverCount = periodTemp.filter(function (t) { return typeof tempIsFever === 'function' && tempIsFever(t.tempC); }).length;
+    const maxC = Math.max(...periodTemp.map(function (t) { return Number(t.tempC) || 0; }));
+
+    html += `<h2>${escapeHtml(T(`Temperature & fever`, `Temperatura e febre`, `Temperatura y fiebre`, `Température et fièvre`, `Temperatur & Fieber`, `Temperatura e febbre`))} (${escapeHtml(T('max', 'máx', 'máx', 'max', 'max', 'max'))} ${escapeHtml(typeof tempFormat === 'function' ? tempFormat(maxC) : `${maxC} °C`)}${feverCount > 0 ? ` · ${feverCount} ${escapeHtml(T('fever', 'febre', 'fiebre', 'fièvre', 'Fieber', 'febbre'))}` : ''})</h2><div class="table-scroll"><table><tr>`;
+    html += `<th>${escapeHtml(T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`))}</th>`;
+    html += `<th>${escapeHtml(T(`Temp`, `Temp`, `Temp`, `Temp`, `Temp`, `Temp`))}</th>`;
+    html += `<th>${escapeHtml(T(`Site`, `Local`, `Zona`, `Zone`, `Messort`, `Sede`))}</th>`;
+    html += `<th>${escapeHtml(T(`Notes`, `Notas`, `Notas`, `Notes`, `Notizen`, `Note`))}</th></tr>`;
+    for (const t of periodTemp) {
+      const f = typeof tempIsFever === 'function' && tempIsFever(t.tempC);
+
+      html += `<tr><td>${escapeHtml(formatWhen(t.start))}</td><td>${f ? '<b class="report-warn">' : ''}${escapeHtml(typeof tempFormat === 'function' ? tempFormat(t.tempC) : `${t.tempC} °C`)}${f ? ' ⚠</b>' : ''}</td><td>${escapeHtml(typeof tempMethodName === 'function' ? tempMethodName(t.method) : (t.method || ''))}</td><td>${escapeHtml(t.note || '')}</td></tr>`;
+    }
+    html += '</table></div>';
+  }
+
+  // Medications detail
+  const periodMeds = moreList('meds').filter(function (item) {
+    return clockDayNumber(item.start) >= firstDay;
+  }).sort(function (a, b) { return b.start - a.start; });
+
+  if (periodMeds.length > 0) {
+    html += `<h2>${escapeHtml(T(`Medications & drops`, `Medicamentos e gotas`, `Medicamentos y gotas`, `Médicaments et gouttes`, `Medikamente & Tropfen`, `Farmaci e gocce`))}</h2><div class="table-scroll"><table><tr>`;
+    html += `<th>${escapeHtml(T(`Date & time`, `Data e hora`, `Fecha y hora`, `Date et heure`, `Datum & Uhrzeit`, `Data e ora`))}</th>`;
+    html += `<th>${escapeHtml(T(`Medication`, `Medicamento`, `Medicamento`, `Médicament`, `Medikament`, `Farmaco`))}</th>`;
+    html += `<th>${escapeHtml(T(`Dose`, `Dose`, `Dosis`, `Dose`, `Dosis`, `Dose`))}</th>`;
+    html += `<th>${escapeHtml(T(`Notes`, `Notas`, `Notas`, `Notes`, `Notizen`, `Note`))}</th></tr>`;
+    for (const m of periodMeds) {
+      html += `<tr><td>${escapeHtml(formatWhen(m.start))}</td><td>${escapeHtml(m.name || '')}</td><td>${escapeHtml(m.dose || '—')}</td><td>${escapeHtml([m.intervalH ? `${m.intervalH}h` : '', m.note || ''].filter(Boolean).join(' · '))}</td></tr>`;
+    }
+    html += '</table></div>';
+  }
+
+  // Solids & allergens detail
+  const periodSolids = moreList('solids').filter(function (item) {
+    return clockDayNumber(item.start) >= firstDay;
+  }).sort(function (a, b) { return b.start - a.start; });
+
+  if (periodSolids.length > 0) {
+    html += `<h2>${escapeHtml(T(`Solids & allergens`, `Sólidos e alergénios`, `Sólidos y alérgenos`, `Solides et allergènes`, `Beikost & Allergene`, `Solidi e allergeni`))}</h2><div class="table-scroll"><table><tr>`;
+    html += `<th>${escapeHtml(T(`Date`, `Data`, `Fecha`, `Date`, `Datum`, `Data`))}</th>`;
+    html += `<th>${escapeHtml(T(`Food`, `Alimento`, `Alimento`, `Aliment`, `Lebensmittel`, `Alimento`))}</th>`;
+    html += `<th>${escapeHtml(T(`Reaction`, `Reação`, `Reacción`, `Réaction`, `Reaktion`, `Reazione`))}</th>`;
+    html += `<th>${escapeHtml(T(`Allergens / notes`, `Alergénios / notas`, `Alérgenos / notas`, `Allergènes / notes`, `Allergene / Notizen`, `Allergeni / note`))}</th></tr>`;
+    for (const s of periodSolids) {
+      const alg = Array.isArray(s.allergens) && typeof solidAllergenName === 'function' ? s.allergens.map(solidAllergenName).join(', ') : '';
+      const extra = [alg, s.allergyNote || '', s.note || ''].filter(Boolean).join(' · ');
+
+      html += `<tr><td>${escapeHtml(dmyOf(s.start))}</td><td>${s.allergyWarn ? '<b>⚠ ' : ''}${escapeHtml(s.food || '')}${s.allergyWarn ? '</b>' : ''}</td><td>${escapeHtml(typeof solidReactionObj === 'function' ? solidReactionObj(s.reaction).name[langCurrent()] : (s.reaction || ''))}</td><td>${escapeHtml(extra)}</td></tr>`;
+    }
+    html += '</table></div>';
+  }
+
+  // Open questions for next paediatrician appointment
+  const openQs = typeof visitOpenQuestions === 'function' ? visitOpenQuestions() : [];
+
+  if (openQs.length > 0) {
+    html += `<h2>${escapeHtml(T(`Questions for the paediatrician`, `Perguntas para o pediatra`, `Preguntas para el pediatra`, `Questions pour le pédiatre`, `Fragen an den Kinderarzt`, `Domande per il pediatra`))}</h2><ul>`;
+    for (const q of openQs) {
+      html += `<li>${escapeHtml(q.text)}</li>`;
+    }
+    html += '</ul>';
   }
   page.insertAdjacentHTML('beforeend', html);
 }

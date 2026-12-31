@@ -9,23 +9,24 @@ French, German, and Italian).
 
 **Zero build step, zero dependencies:** clean modular static files — `index.html`, `sw.js`,
 `manifest.json`, `icons/`, `css/` (`fonts.css`, `app.css`, `print.css`), and `js/` (`art.js`,
-`core.js`, `ui.js`, `screens.js`, `voice.js`, `tracking.js`, `reports.js`, `night-sync.js`,
-`games.js`, `games-arcade.js`, `settings.js`) — with embedded Fredoka fonts, art, and icons. Any
-static web server can serve this folder directly.
+`core.js`, `ui.js`, `screens.js`, `voice.js`, `tracking.js`, `care-plus.js`, `reports.js`,
+`night-sync.js`, `games.js`, `games-arcade.js`, `settings.js`) — with embedded Fredoka fonts, art,
+and icons. Any static web server can serve this folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v22`) |
+| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v23`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
-| `css/app.css`, `css/print.css` | UI styles and single-page A4 print stylesheet |
+| `css/app.css`, `css/print.css` | UI styles (incl. pure OLED black night & one-hand mode) and single-page A4 print stylesheet |
 | `js/art.js` | Generated art and icons (`tools/gen_web_art.py`) |
-| `js/core.js`, `js/ui.js`, `js/screens.js` | Storage/twins/clock/adaptive feeding & alert persistence, base UI/themes/navigation/resume bar, Home/Session/Log/Extras/Stats/Medals |
+| `js/core.js`, `js/ui.js`, `js/screens.js` | Storage/twins/clock/adaptive feeding & alert persistence, base UI/OLED/one-hand/live bars, Home/Session/Log (search & date filter)/Extras/Stats (weekly deltas & L/R tooltips)/Medals |
 | `js/voice.js` | Voice commands, language packs, Vosk, call-by-name, and listening panel |
 | `js/tracking.js` | Reminders (Vitamin D, bath, diapers, stock expiry, vaccines), arrow/wheel time picker, bottle Vitamin D sync, growth, pumping date/time, 24h frozen milk thawing, mood, diapers, sleep, diary |
-| `js/reports.js` | Doctor's Report (HTML, CSV, direct A4 PDF), PDF/ZIP writers, and Full History ZIP/PDFs |
-| `js/night-sync.js`, `js/settings.js` | Night light, accounts/sync/offline vault, Web Push, Settings, Wizard, and startup |
+| `js/care-plus.js` | Temperature & fever chart, medications & dose countdowns, solids & allergens, 24h visual routine timeline, sleep wake windows, pediatrician visits & questions, Media Session / live notification, and JSON backup/restore |
+| `js/reports.js` | Doctor's Report (HTML, CSV, direct A4 PDF incl. temp/meds/solids/visit questions), PDF/ZIP writers, and Full History ZIP/PDFs |
+| `js/night-sync.js`, `js/settings.js` | Night light, accounts/SSE + `/api/live` + `ETag` `304` sync/offline vault, Web Push, Settings, Wizard, and startup |
 | `js/games.js`, `js/games-arcade.js` | Games menu and 5 baby games × 12 levels (Catch the Milk, Baby Memory, Bubble Giggles, Teddy Slingshot, Super Baby Hop) |
-| `server/`, `node/`, `scripts/`, `tools/` | Python & Node servers, Windows/Pi/TLS scripts, and asset/screenshot generators |
+| `server/`, `node/`, `scripts/`, `tools/` | Python & Node servers (incl. `/api/live`, `ETag`, SSE `/api/events`), `scripts/deploy_adb.ps1`, `tools/test_all.py`, and screenshot/art generators |
 
 | Served by | What works |
 |---|---|
@@ -63,8 +64,9 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 | | | |
 |:-:|:-:|:-:|
 | <img src="docs/screenshots/03-home.jpg" width="230"><br>Home: unified baby & last breast card, Vitamin D chip, compact side buttons, and "+ Add entry" | <img src="docs/screenshots/50-add-entry.jpg" width="230"><br>"+ Add entry" menu: breastfeed, bottle, pumping, diaper, mood, sleep, and Vitamin D | <img src="docs/screenshots/04-feeding.jpg" width="230"><br>Feeding: milk fills the ring, heart shower every minute |
-| <img src="docs/screenshots/62-home-feeding-bg.jpg" width="230"><br>Active feed in background: full Home stays usable with live timer & resume bar | <img src="docs/screenshots/05-feed-done.jpg" width="230"><br>"Great feed!" summary and burp check | <img src="docs/screenshots/36-voice.jpg" width="230"><br>Voice commands: "wet diaper" logged |
-| <img src="docs/screenshots/26-night-mode.jpg" width="230"><br>Night mode with sleep cap | <img src="docs/screenshots/27-bedside-clock.jpg" width="230"><br>Bedside clock (sleeping screen) | <img src="docs/screenshots/48-voice-commands.jpg" width="230"><br>Listening panel: tap any phrase to run it |
+| <img src="docs/screenshots/62-home-feeding-bg.jpg" width="230"><br>Active feed in background: full Home stays usable with live timer & resume bar | <img src="docs/screenshots/72-home-live-remote.jpg" width="230"><br>Remote live feed synced from another device (side & timer) | <img src="docs/screenshots/05-feed-done.jpg" width="230"><br>"Great feed!" summary and burp check |
+| <img src="docs/screenshots/26-night-mode.jpg" width="230"><br>Night mode with sleep cap | <img src="docs/screenshots/71-night-oled.jpg" width="230"><br>Pure black OLED night (`#000000`) & one-hand quick row | <img src="docs/screenshots/27-bedside-clock.jpg" width="230"><br>Bedside clock (sleeping screen) |
+| <img src="docs/screenshots/36-voice.jpg" width="230"><br>Voice commands: "wet diaper" logged | <img src="docs/screenshots/48-voice-commands.jpg" width="230"><br>Listening panel: tap any phrase to run it | |
 
 ### Log
 
@@ -79,7 +81,8 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 | | | |
 |:-:|:-:|:-:|
 | <img src="docs/screenshots/09-extras.jpg" width="230"><br>Extras by tab: night & comfort (light, lullaby, sleep sounds) | <img src="docs/screenshots/10-extras-more.jpg" width="230"><br>Tracking, Games, Medals, memories, and reports | <img src="docs/screenshots/15-medals.jpg" width="230"><br>Medals in Extras: 62 medals across 11 categories with progress bar |
-| <img src="docs/screenshots/11-night-light.jpg" width="230"><br>Night light with star projector | | |
+| <img src="docs/screenshots/11-night-light.jpg" width="230"><br>Night light with star projector | <img src="docs/screenshots/67-health-meds.jpg" width="230"><br>Health: fever chart (`°C`/`°F`), alerts & medication countdowns | <img src="docs/screenshots/68-solids.jpg" width="230"><br>Solids: purees/BLW, reactions & 9 allergens |
+| <img src="docs/screenshots/69-timeline.jpg" width="230"><br>24h visual routine timeline (7 days aligned by hour) | <img src="docs/screenshots/70-visits.jpg" width="230"><br>Paediatrician visits, questions checklist & A4 report button | |
 
 ### Games (5 games × 12 levels)
 
@@ -107,7 +110,7 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
 | | | |
 |:-:|:-:|:-:|
 | <img src="docs/screenshots/22-diary.jpg" width="230"><br>Diary of first times with photos | <img src="docs/screenshots/23-report.jpg" width="230"><br>Report for the doctor: single-page A4 PDF, 10-column day by day, feeds, diapers, mood & Vitamin D (PDF, Print, CSV) | <img src="docs/screenshots/24-settings-screen.jpg" width="230"><br>Settings → Screen: keep on, sleep timer, colours |
-| <img src="docs/screenshots/25-settings-feeding.jpg" width="230"><br>Settings → Feeding: interval, optional adaptive time by amount fed, meal target ml, swap timer, push | <img src="docs/screenshots/53-settings-general.jpg" width="230"><br>Settings → General: language, country, and 24H / AM-PM time format | |
+| <img src="docs/screenshots/25-settings-feeding.jpg" width="230"><br>Settings → Feeding: interval, adaptive time by amount fed, meal target ml & breast ml/30m, swap timer, push | <img src="docs/screenshots/53-settings-general.jpg" width="230"><br>Settings → General: language, country, 24H/AM-PM, °C/°F, account & JSON backup/restore | |
 
 ### Full history report (ZIP with PDFs and photos)
 
@@ -232,6 +235,29 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
   minutes), **diapers**, **mood & symptoms**, and **Vitamin D** — download directly as a
   **single-page A4 PDF** (`PDF` button), print on one A4 page, or export as CSV, with localized
   filenames matching the selected language.
+- **Care Plus (health, solids, routine & visits):**
+  - **Temperature & Fever / Medications (`js/care-plus.js`):** °C/°F readings with inline SVG chart,
+    dashed `38.0 °C` (`100.4 °F`) fever line & alert banner, plus medication/drop logs with dose,
+    minimum interval (`4h–24h`), and live next-dose countdowns — all included in the Doctor's Report
+    (HTML, single-page A4 PDF, CSV).
+  - **Solids & allergens:** quick complementary food logging (purée, soup, porridge, BLW, finger
+    food), reaction tracking, 9 common allergen badges, and allergic reaction warnings.
+  - **24h visual routine timeline:** 7 days side by side (00h–24h, respecting 24H/AM-PM) showing
+    sleep blocks, breastfeeds, bottles, and diapers with interactive filters and day summaries.
+  - **Sleep wake windows & remote live nap:** age-aware wake window card with progress bar in
+    Log → Sleep, plus cross-device active nap banner with remote **Wake up** control.
+  - **Paediatrician visits & questions:** upcoming appointment countdown, interactive questions
+    checklist, and direct **Doctor's Report (A4 PDF)** shortcut.
+- **Realtime sync, backups, night OLED & tooling:**
+  - **Lightweight live sync:** `/api/live`, `ETag` / `If-None-Match` (`304 Not Modified`), and
+    Server-Sent Events (`/api/events`) in both Python and Node servers for near-instant cross-device
+    `live_feed` and `nap` updates with fallback to 5s polling.
+  - **Media Session & silent persistent feed notification:** lock-screen/notification controls for
+    active breastfeeds (`play`/`pause`/`swap`).
+  - **One-tap JSON backup & restore:** full export and merge/replace import from Settings → General.
+  - **Log search & date filter**, **weekly comparison deltas** + **L/R tooltips** in Statistics,
+    **pure black OLED night (`#000000`)**, **one-hand quick row**, **`scripts/deploy_adb.ps1`**,
+    and unified Chrome CDP regression suite **`python tools/test_all.py`**.
 - **Full history report:** ZIP (named according to the selected language) containing a complete main
   PDF (since-birth summary covering feeds, burps, left/right % & minutes, breast vs. formula bottles,
   pumping & current stock, sleep stats, diapers, pee/poop colours, mood & symptoms, Vitamin D,

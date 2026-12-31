@@ -105,7 +105,7 @@ def shot(name, code, wait=1.6):
     data = ws.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 86}, session)['data']
     with open(os.path.join(OUT, name + '.jpg'), 'wb') as out:
         out.write(base64.b64decode(data))
-    print('shot', name)
+    print('shot', name, flush=True)
 
 
 SEED = r"""
@@ -118,7 +118,7 @@ Object.assign(config, { setup_done: 1, name: 'Lia', gender: GENDER_GIRL, languag
   birth_year: born.getUTCFullYear(), birth_month: born.getUTCMonth() + 1, birth_day: born.getUTCDate(),
   buzzer_on: 0, auto_night: 0, night_start: 22, night_end: 7, vitd_hour: 10, diaper_hours: 3,
   bath_days: 2, bath_hour: 19, stock_fridge_warn: 1, stock_freezer_warn: 7,
-  feed_adaptive: 1, feed_meal_ml: 90, sleep_s: 0 });
+  feed_adaptive: 1, feed_meal_ml: 90, feed_breast_ml_30: 90, sleep_s: 0 });
 history = []; naps = []; days = [];
 for (let d = 34; d >= 0; d--) {
   const dayStart = Math.floor(new Date((today - d) * 86400000).getTime() / 1000) + new Date().getTimezoneOffset() * 60;
@@ -186,6 +186,31 @@ more.mood = [
   { id: newId(), mt: 1, start: now - 86400 - 10800, tags: ['irritable'], intensity: 'moderate', note: 'Fussy in the late afternoon' },
   { id: newId(), mt: 1, start: now - 86400 - 25200, tags: ['calm'] },
 ];
+// Temperature & Fever, Medications, Solids & Allergens, Pediatrician Visits
+more.temp = [
+  { id: newId(), mt: 1, start: now - 1800, tempC: 37.1, method: 'axillary', note: 'After nap' },
+  { id: newId(), mt: 1, start: now - 18000, tempC: 38.2, method: 'ear', note: 'Before paracetamol' },
+  { id: newId(), mt: 1, start: now - 86400, tempC: 36.8, method: 'axillary', note: '' },
+  { id: newId(), mt: 1, start: now - 2 * 86400, tempC: 36.9, method: 'forehead', note: '' },
+];
+more.meds = [
+  { id: newId(), mt: 1, start: now - 7200, name: 'Paracetamol', dose: '2.5 ml', intervalH: 6, note: 'For mild fever' },
+  { id: newId(), mt: 1, start: now - 28800, name: 'Probiotics', dose: '5 drops', intervalH: 24, note: 'Morning drops' },
+];
+more.solids = [
+  { id: newId(), mt: 1, start: now - 3600, food: 'Scrambled egg', category: 'protein', style: 'blw', reaction: 'loved', allergens: ['egg'], allergyWarn: 0, note: 'Ate happily' },
+  { id: newId(), mt: 1, start: now - 86400 - 5400, food: 'Carrot & pumpkin soup', category: 'veg', style: 'soup', reaction: 'ok', allergens: [], allergyWarn: 0, note: 'Smooth puree' },
+  { id: newId(), mt: 1, start: now - 2 * 86400 - 3600, food: 'Banana porridge', category: 'fruit', style: 'porridge', reaction: 'loved', allergens: ['milk', 'gluten'], allergyWarn: 0, note: '' },
+];
+more.visits = [
+  { id: newId(), mt: 1, start: now + 5 * 86400, doctor: 'Dr. Emily Carter', location: 'Family Clinic', notes: '', done: 0, questions: [{ text: 'Ask about evening reflux', done: 0 }, { text: 'Confirm Vitamin D & iron dose', done: 0 }, { text: 'Peanut introduction plan', done: 1 }] },
+];
+// Ensure latest nap ended ~80 min ago so the Wake Window card displays clearly
+if (naps.length > 0) {
+  naps[0].start = now - 8400;
+  naps[0].seconds = 3600;
+  naps.sort(function (a, b) { return b.start - a.start; });
+}
 marks = {};
 markSet('vac:gb2', b0 + 61); markSet('vac:gb3', b0 + 91); markSet('vac:gb4', b0 + 122);
 for (let d = 11; d >= 0; d--) {
@@ -231,7 +256,7 @@ return history.length;
 """
 
 profile = tempfile.mkdtemp(prefix='bc-shots-')
-chrome = subprocess.Popen([CHROME, '--headless=new', '--remote-debugging-port=%d' % PORT, '--user-data-dir=' + profile,
+chrome = subprocess.Popen([CHROME, '--headless=new', '--no-sandbox', '--remote-debugging-port=%d' % PORT, '--user-data-dir=' + profile,
                            '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--force-color-profile=srgb',
                            'about:blank'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
@@ -311,6 +336,14 @@ try:
     shot('21-vaccines', "pageId = 'reminders'; go(SCREEN_PAGE); const vc = document.querySelector('.vac-row'); if (vc && vc.closest('.page-card')) vc.closest('.page-card').scrollIntoView(); return 1;")
     shot('22-diary', "pageId = 'diary'; go(SCREEN_PAGE); return 1;")
     shot('23-report', "pageId = 'report'; go(SCREEN_PAGE); reportDays = 14; reportOpen(); return 1;")
+    shot('67-health-meds', "pageId = 'health'; go(SCREEN_PAGE); return 1;", 1.0)
+    shot('68-solids', "pageId = 'solids'; go(SCREEN_PAGE); return 1;", 1.0)
+    shot('69-timeline', "pageId = 'timeline'; go(SCREEN_PAGE); const tc = document.querySelectorAll('.tl-col'); if (tc.length) tc[tc.length - 1].click(); return 1;", 1.0)
+    shot('70-visits', "pageId = 'visits'; go(SCREEN_PAGE); return 1;", 1.0)
+    shot('71-night-oled', "config.auto_night = 2; config.night_oled = 1; config.one_hand = 1; applyTheme(); applyBrightness(); go(SCREEN_HOME); return 1;", 1.4)
+    ev("config.auto_night = 0; config.night_oled = 0; config.one_hand = 0; applyTheme(); applyBrightness(); return 1;")
+    shot('72-home-live-remote', "state.live_feed = { active: 1, paused: 0, side: SIDE_LEFT, start: clockNow() - 240, seconds: [240, 0], stint: 240, at: clockNow(), mt: Date.now(), device: 'other-phone' }; go(SCREEN_HOME); return 1;", 1.4)
+    ev("state.live_feed = null; return 1;")
     shot('24-settings-screen', "settingsTab = 'screen'; go(SCREEN_SETTINGS); return 1;")
     shot('25-settings-feeding', "settingsTab = 'feeds'; go(SCREEN_SETTINGS); return 1;")
     shot('53-settings-general', "settingsTab = 'general'; go(SCREEN_SETTINGS); return 1;")
@@ -366,6 +399,6 @@ try:
             time.sleep(3)
             image = ws.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 86}, session)['data']
             open(os.path.join(OUT, name + '.jpg'), 'wb').write(base64.b64decode(image))
-            print('shot', name)
+            print('shot', name, flush=True)
 finally:
     chrome.terminate()

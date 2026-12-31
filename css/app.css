@@ -6712,3 +6712,637 @@ body.night .bottle-vitd-badge {
   width: 12px;
   height: 12px;
 }
+
+/* ---- Care Plus: OLED night, One-hand mode, Live nap, Log filters, Health, Solids, Timeline, Wake windows, Visits, Stat deltas ---- */
+
+html.night-oled body,
+html.night-oled #app,
+html.night-oled #screen {
+  background: #000000;
+}
+
+html.night-oled .card,
+html.night-oled .log-row,
+html.night-oled .btn.soft,
+html.night-oled #nav {
+  border: 1px solid #1e1c28;
+  box-shadow: none;
+}
+
+html.night-oled .btn.primary {
+  box-shadow: none;
+}
+
+/* Live nap bar / pill */
+.feed-bar.is-nap {
+  background: #6c4ea8;
+  color: #ffffff;
+}
+
+.home-nap-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border-radius: 18px;
+  background: rgba(176, 124, 240, 0.16);
+  color: var(--text);
+}
+
+.home-nap-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.home-nap-info .body {
+  font-weight: 600;
+}
+
+/* One-hand quick bar */
+.home-quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.home-quick-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-quick-btn .icon,
+.home-quick-btn .icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+html.one-hand .screen.home {
+  display: flex;
+  flex-direction: column;
+}
+
+html.one-hand .screen.home .home-sides {
+  order: 20;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+html.one-hand .screen.home .home-quick-row {
+  order: 21;
+}
+
+html.one-hand .screen.home .chips {
+  order: 15;
+}
+
+html.one-hand .screen.home .home-tip,
+html.one-hand .screen.home .mum-daily {
+  order: 16;
+}
+
+/* Log search & date filter bar */
+.log-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.log-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.log-search-wrap .icon {
+  position: absolute;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.log-search-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px 6px 30px;
+  border: 1.5px solid var(--lip);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+.log-search-input:focus {
+  border-color: var(--primary);
+}
+
+.log-date-filter {
+  width: 118px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1.5px solid var(--lip);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.log-filter-clear {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+/* Health: Fever banner, temp badge, med countdowns */
+.fever-banner {
+  background: #ffe8e8;
+  border: 1.5px solid #e05252;
+  color: #7d1d1d;
+}
+
+.temp-live-badge {
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.temp-live-badge.is-fever {
+  background: #ffe4e4;
+  color: #b71c1c;
+}
+
+.temp-live-badge.is-sub {
+  background: #fff2dc;
+  color: #9a5b00;
+}
+
+.temp-live-badge.is-ok {
+  background: #e6f7ee;
+  color: #1f7a4c;
+}
+
+.is-fever-text {
+  color: #c93333 !important;
+  font-weight: 700;
+}
+
+.temp-row.fever {
+  border-left: 4px solid #e05252;
+}
+
+.med-cd-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--soft);
+}
+
+.med-cd-row:first-of-type {
+  border-top: 0;
+}
+
+.med-cd-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.med-cd-badge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.med-cd-badge.wait {
+  background: var(--soft);
+  color: var(--text);
+}
+
+.med-cd-badge.ready {
+  background: #d8f5e5;
+  color: #1c6b42;
+}
+
+.med-row-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.compact-list {
+  margin-top: 8px;
+  padding: 0;
+}
+
+/* Reusable chip picker rows in modals */
+.chip-pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.small-chip-btn {
+  min-height: 32px !important;
+  padding: 4px 10px !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.08) !important;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  cursor: pointer;
+}
+
+.check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+/* Solids & allergens */
+.allergen-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.allergen-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.allergen-pill.done {
+  background: #daf5e6;
+  color: #1d6b43;
+}
+
+.allergen-pill.warn {
+  background: #ffe2e2;
+  color: #b71c1c;
+}
+
+.solid-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+}
+
+.solid-row.has-warn {
+  border-left: 4px solid #e05252;
+}
+
+.solid-rx {
+  font-size: 22px;
+  line-height: 1.1;
+  flex: none;
+}
+
+.solid-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 24h Visual Routine Timeline */
+.tl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.tl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.tl-chip.on {
+  opacity: 1;
+  color: var(--text);
+}
+
+.tl-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.tl-wrap {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  margin-top: 6px;
+}
+
+.tl-axis {
+  position: relative;
+  width: 28px;
+  flex: none;
+  margin-top: 22px;
+  height: 300px;
+}
+
+.tl-hour-lbl {
+  position: absolute;
+  right: 2px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tl-days {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.tl-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.tl-col.on .tl-track {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.tl-day-lbl {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  height: 18px;
+  line-height: 18px;
+}
+
+.tl-track {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  border-radius: 10px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.tl-grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.tl-blk {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 4px;
+}
+
+.tl-blk.sleep {
+  left: 1px;
+  right: 1px;
+  background: rgba(176, 124, 240, 0.55);
+}
+
+.tl-blk.sleep.active {
+  background: rgba(176, 124, 240, 0.85);
+}
+
+.tl-blk.feed {
+  left: 3px;
+  right: 52%;
+  background: var(--primary);
+  min-height: 4px;
+}
+
+.tl-blk.bottle {
+  left: 50%;
+  right: 3px;
+  height: 6px;
+  background: #ffb84d;
+  border-radius: 3px;
+}
+
+.tl-marker {
+  position: absolute;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+
+.tl-marker.wet {
+  background: #52b2ff;
+}
+
+.tl-marker.dirty {
+  background: #a67846;
+}
+
+.tl-info {
+  margin-top: 10px;
+  text-align: center;
+  min-height: 18px;
+}
+
+/* Wake windows card */
+.wake-card {
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--lip);
+}
+
+.wake-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wake-bar {
+  height: 7px;
+  margin: 8px 0 6px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.wake-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #7fd99a;
+  transition: width 0.3s;
+}
+
+.wake-card.status-window .wake-bar i {
+  background: #ffb84d;
+}
+
+.wake-card.status-overdue .wake-bar i {
+  background: #e05252;
+}
+
+/* Pediatrician visits */
+.visit-countdown {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.visit-q-title {
+  margin-top: 10px;
+}
+
+.visit-q-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.visit-q-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.visit-q-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+  flex: none;
+}
+
+.visit-q-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.visit-q-text.done {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.visit-q-del {
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+.visit-q-add {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.visit-q-add .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.visit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.visit-row.is-done {
+  opacity: 0.65;
+}
+
+/* Weekly comparison deltas in Statistics */
+.stat-delta {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--soft);
+  color: var(--muted);
+}
+
+.stat-delta.up {
+  background: #daf5e6;
+  color: #1c6b42;
+}
+
+.stat-delta.down {
+  background: #ffe8dc;
+  color: #a14b1e;
+}
+
+.backup-btns {
+  flex-wrap: wrap;
+}

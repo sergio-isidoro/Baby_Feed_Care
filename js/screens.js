@@ -189,6 +189,20 @@ function homeTick() {
   const today = appToday();
   const napNow = state.nap_start !== 0 && epoch > state.nap_start ? epoch - state.nap_start : 0;
 
+  if (refs.napBanner) {
+    if (state.nap_start !== 0) {
+      const napRemote = Boolean(state.nap_device && state.nap_device !== feedDeviceId());
+
+      refs.napBanner.hidden = false;
+      refs.napTitle.textContent = napRemote
+        ? T('Sleeping now (other device)', 'A dormir (outro telemóvel)', 'Durmiendo (otro móvil)', 'Dort (autre appareil)', 'Schläft (anderes Gerät)', 'Dorme (altro dispositivo)')
+        : T('Sleeping now', 'A dormir agora', 'Durmiendo ahora', 'Dort en ce moment', 'Schläft gerade', 'Dorme adesso');
+      refs.napTime.textContent = clockFormatDuration(napNow);
+    } else {
+      refs.napBanner.hidden = true;
+    }
+  }
+
   refs.leftFeeds.textContent = String(today.leftFeeds);
   refs.rightFeeds.textContent = String(today.rightFeeds);
   refs.bottles.textContent = String(today.bottles);
@@ -463,6 +477,19 @@ function homeShow() {
   refs.lastSide = label(last, 'body', '');
   refs.ago = label(last, 'small muted last-ago', '');
 
+  const napBanner = add(root, el('div', 'home-nap-banner'));
+  const napInfo = add(napBanner, el('div', 'home-nap-info'));
+
+  refs.napBanner = napBanner;
+  refs.napTitle = label(napInfo, 'small muted', '');
+  refs.napTime = label(napInfo, 'body', '');
+  button(napBanner, 'primary small-chip-btn', T('Wake up', 'Acordar', 'Despertar', 'Réveiller', 'Aufwachen', 'Svegliato'), function () {
+    clickSound();
+    appNapToggle();
+    refresh();
+  });
+  napBanner.hidden = state.nap_start === 0;
+
   const sides = add(root, el('div', 'home-sides'));
   const feedingNow = feedActive();
   const activeSide = feedCurrentSide();
@@ -477,6 +504,18 @@ function homeShow() {
   const addLogButton = pop(buttonIcon(sides, 'soft home-action-btn', 'plus', T(`Add entry`, `Adicionar registo`, `Añadir registro`, `Ajouter un suivi`, `Eintrag hinzufügen`, `Aggiungi registro`), homeAddLogCb), 160);
 
   addLogButton.classList.add('body');
+
+  if (config.one_hand !== 0) {
+    const qRow = add(root, el('div', 'home-quick-row'));
+
+    buttonIcon(qRow, 'soft home-quick-btn', 'diaper', T('Diaper', 'Fralda', 'Pañal', 'Couche', 'Windel', 'Pannolino'), homeDiaperCb);
+    buttonIcon(qRow, 'soft home-quick-btn', 'bottle', T('Bottle', 'Biberão', 'Biberón', 'Biberon', 'Fläschchen', 'Biberon'), homeBottleCb);
+    buttonIcon(qRow, 'soft home-quick-btn', 'moon', state.nap_start !== 0 ? T('Wake up', 'Acordar', 'Despertar', 'Réveiller', 'Wach', 'Sveglio') : T('Nap', 'Sesta', 'Siesta', 'Sieste', 'Schlaf', 'Nanna'), function () {
+      clickSound();
+      appNapToggle();
+      refresh();
+    });
+  }
 
   const chips = add(root, el('div', 'chips'));
   const feeds = homeChip(chips);
@@ -1040,6 +1079,13 @@ function showFeeds(summary, list) {
 
   for (const entry of entries) {
     const entryDay = clockDayNumber(entry.start);
+    const searchBlob = entry.bottle !== null
+      ? `bottle biberão biberón biberon fläschchen ${entry.bottle.kind === 'formula' ? 'formula fórmula pre artificiale' : 'breast milk leite materno maternel muttermilch'} ${entry.bottle.ml}ml ${entry.bottle.vitd ? 'vit d' : ''} ${entry.bottle.note || ''}`
+      : `feed mamada toma tétée stillen poppata ${Math.floor((history[entry.index].left + history[entry.index].right) / 60)}min`;
+
+    if (!logFilterMatch(entryDay, searchBlob)) {
+      continue;
+    }
     const rowClass = prevDay !== null && entryDay !== prevDay ? 'day-gap' : '';
 
     prevDay = entryDay;
@@ -1094,8 +1140,17 @@ function showSleep(summary, list) {
 
   napNowLabel = null;
   if (state.nap_start !== 0) {
-    label(mid, 'small muted', T('Sleeping now', 'A dormir agora', 'Durmiendo ahora', 'Dort en ce moment', 'Schläft gerade', 'Dorme adesso'));
+    const napRemote = Boolean(state.nap_device && state.nap_device !== feedDeviceId());
+
+    label(mid, 'small muted', napRemote
+      ? T('Sleeping (other device)', 'A dormir (outro telemóvel)', 'Durmiendo (otro móvil)', 'Dort (autre appareil)', 'Schläft (anderes Gerät)', 'Dorme (altro dispositivo)')
+      : T('Sleeping now', 'A dormir agora', 'Durmiendo ahora', 'Dort en ce moment', 'Schläft gerade', 'Dorme adesso'));
     napNowLabel = label(mid, 'body', '');
+    button(mid, 'soft small-chip-btn', T('Wake up', 'Acordar', 'Despertar', 'Réveiller', 'Aufwachen', 'Svegliato'), function () {
+      clickSound();
+      appNapToggle();
+      refresh();
+    });
     floatUp(mid, 'art_zzz', 1, 'nap-zzz').style.cssText = 'position:absolute;left:84px;top:22px';
   } else if (state.last_nap_seconds !== 0) {
     label(mid, 'small muted', T('Last nap', 'Última sesta', 'Última siesta', 'Dernière sieste', 'Letztes Schläfchen', 'Ultima nanna'));
@@ -1103,6 +1158,9 @@ function showSleep(summary, list) {
   }
   chart(summary, SERIES_SLEEP);
 
+  if (state.nap_start === 0 && typeof renderWakeWindowCard === 'function') {
+    renderWakeWindowCard(list);
+  }
   add(logRow(list, 'add', homeSleepLogCb), el('span', 'small', T('+  Add sleep', '+  Adicionar sono', '+  Añadir sueño', '+  Ajouter un sommeil', '+  Schlaf eintragen', '+  Aggiungi sonno')));
 
   let prevDay = null;
@@ -1110,6 +1168,10 @@ function showSleep(summary, list) {
   for (let i = 0; i < naps.length; i++) {
     const record = naps[i];
     const entryDay = clockDayNumber(record.start);
+
+    if (!logFilterMatch(entryDay, `sleep nap sono sesta siesta sieste schlaf nanna ${clockFormatDuration(record.seconds)}`)) {
+      continue;
+    }
     const rowClass = prevDay !== null && entryDay !== prevDay ? 'nap day-gap' : 'nap';
 
     prevDay = entryDay;
@@ -1175,6 +1237,11 @@ function showDiapers(summary, list) {
     label(list, 'small muted log-section-title', T('Diaper log', 'Registo de fraldas', 'Registro de pañales', 'Journal des couches', 'Windelprotokoll', 'Registro pannolini'));
     for (const record of entries) {
       const entryDay = clockDayNumber(record.start);
+      const searchBlob = `${record.wet ? 'wet xixi pis pipi' : ''} ${record.dirty ? 'dirty coco cocó caca selles stuhl cacca' : ''} ${record.wet ? peeColorName(record.peeColor) : ''} ${record.dirty ? poopColorName(record.poopColor) : ''} ${record.note || ''}`;
+
+      if (!logFilterMatch(entryDay, searchBlob)) {
+        continue;
+      }
       const rowClass = prevDay !== null && entryDay !== prevDay ? 'diaper-entry day-gap' : 'diaper-entry';
 
       prevDay = entryDay;
@@ -1471,6 +1538,35 @@ function tabCb(tab) {
   };
 }
 
+let logSearch = '';
+let logDateFilter = '';
+
+function logFilterDayNumber() {
+  if (!logDateFilter) {
+    return null;
+  }
+  const m = String(logDateFilter).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+  if (!m) {
+    return null;
+  }
+  return dayNumberOf(Number(m[1]), Number(m[2]), Number(m[3]));
+}
+
+function logFilterMatch(dayNum, text) {
+  const fDay = logFilterDayNumber();
+
+  if (fDay !== null && dayNum !== fDay) {
+    return false;
+  }
+  const q = (logSearch || '').trim().toLowerCase();
+
+  if (!q) {
+    return true;
+  }
+  return String(text || '').toLowerCase().indexOf(q) >= 0;
+}
+
 function historyShow() {
   const root = screenRoot('log');
   const tabs = add(root, el('div', 'segment log-tabs'));
@@ -1494,7 +1590,60 @@ function historyShow() {
   add(vitdTabBtn, el('span', '', 'D'));
 
   const summary = card(root, 'log-summary', 0);
+  const filterBar = add(root, el('div', 'log-filter-bar'));
+  const searchWrap = add(filterBar, el('div', 'log-search-wrap'));
+
+  searchWrap.appendChild(icon('search'));
+  const searchIn = add(searchWrap, el('input', 'log-search-input'));
+
+  searchIn.type = 'search';
+  searchIn.value = logSearch;
+  searchIn.placeholder = T('Search notes, colour, food…', 'Pesquisar notas, cor, tipo…', 'Buscar notas, color…', 'Rechercher…', 'Suchen…', 'Cerca…');
+  const dateIn = add(filterBar, el('input', 'log-date-filter'));
+
+  dateIn.type = 'date';
+  dateIn.value = logDateFilter;
+  dateIn.setAttribute('aria-label', T('Filter by date', 'Filtrar por data', 'Filtrar por fecha', 'Filtrer par date', 'Nach Datum filtern', 'Filtra per data'));
+  const clearBtn = button(filterBar, 'soft log-filter-clear', '×', null);
+
+  clearBtn.hidden = !(logSearch || logDateFilter);
+  clearBtn.setAttribute('aria-label', T('Clear filters', 'Limpar filtros', 'Limpiar filtros', 'Effacer filtres', 'Filter löschen', 'Cancella filtri'));
+
   const list = pop(add(root, el('div', 'log-list')), 60);
+  const renderListOnly = function () {
+    list.textContent = '';
+    const tmpSummary = el('div', '');
+
+    if (logTab === TAB_DIAPERS) {
+      showDiapers(tmpSummary, list);
+    } else if (logTab === TAB_MOOD) {
+      showMood(tmpSummary, list);
+    } else if (logTab === TAB_SLEEP) {
+      showSleep(tmpSummary, list);
+    } else if (logTab === TAB_VITD) {
+      showVitd(tmpSummary, list);
+    } else {
+      showFeeds(tmpSummary, list);
+    }
+    clearBtn.hidden = !(logSearch || logDateFilter);
+  };
+
+  searchIn.addEventListener('input', function () {
+    logSearch = searchIn.value;
+    renderListOnly();
+  });
+  dateIn.addEventListener('change', function () {
+    logDateFilter = dateIn.value;
+    renderListOnly();
+  });
+  clearBtn.addEventListener('click', function () {
+    clickSound();
+    logSearch = '';
+    logDateFilter = '';
+    searchIn.value = '';
+    dateIn.value = '';
+    renderListOnly();
+  });
 
   napNowLabel = null;
   if (logTab === TAB_DIAPERS) {
@@ -1743,7 +1892,7 @@ function extrasShow() {
   refs.music = music;
 
   // ---- 2 & 3. Baby tracking, health, memories and reports (clean grouped menu lists)
-  const trackIds = ['milk', 'growth', 'reminders', 'stats'];
+  const trackIds = ['milk', 'health', 'solids', 'growth', 'timeline', 'visits', 'reminders', 'stats'];
   const memoryIds = ['diary', 'report', 'history'];
   const restIds = PAGE_ORDER.filter(function (id) {
     return trackIds.indexOf(id) < 0 && memoryIds.indexOf(id) < 0 && id !== 'game' && id !== 'medals';
@@ -2282,11 +2431,50 @@ function barChart(parent, days, series, format, tipFormat) {
   }
 }
 
-function statBox(grid, title, value) {
+function statBox(grid, title, value, delta) {
   const box = add(grid, el('div', 'stat'));
 
   label(box, 'small muted', title);
   label(box, 'large', value);
+  if (delta && delta.text) {
+    label(box, 'stat-delta ' + (delta.cls || 'flat'), delta.text);
+  }
+}
+
+function statPrevDays(days) {
+  if (!days || days.length === 0) {
+    return [];
+  }
+  const born = babyBornDay();
+  const len = days.length;
+  const end = days[0] - 1;
+  const start = Math.max(born, end - len + 1);
+
+  if (end < born) {
+    return [];
+  }
+  const out = [];
+
+  for (let d = start; d <= end; d++) {
+    out.push(d);
+  }
+  return out;
+}
+
+function statDeltaInfo(currAvg, prevAvg, suffix, unitIsDuration) {
+  if (prevAvg === null || prevAvg === undefined || !Number.isFinite(prevAvg) || !Number.isFinite(currAvg)) {
+    return null;
+  }
+  const diff = currAvg - prevAvg;
+
+  if (Math.abs(diff) < (unitIsDuration ? 60 : 0.05)) {
+    return { text: `= ${T('same', 'igual', 'igual', 'égal', 'gleich', 'uguale')}`, cls: 'flat' };
+  }
+  const arrow = diff > 0 ? '▲ +' : '▼ −';
+  const abs = Math.abs(diff);
+  const body = unitIsDuration ? clockFormatDuration(Math.round(abs)) : (suffix === 'ml' ? `${Math.round(abs)} ml` : abs.toFixed(1));
+
+  return { text: `${arrow}${body}${suffix && suffix !== 'ml' ? suffix : ''}`, cls: diff > 0 ? 'up' : 'down' };
 }
 
 function perDay(days, list, valueOf) {
@@ -2341,13 +2529,39 @@ function statsFeeds(root, days) {
   const activeDays = count.filter(function (value) {
     return value > 0;
   }).length || 1;
+  const prevDays = statPrevDays(days);
+  let prevFeedsPerDay = null;
+  let prevTimePerDay = null;
 
-  statBox(grid, T(`Feeds a day`, `Mamadas por dia`, `Tomas al día`, `Tétées par jour`, `Mahlzeiten pro Tag`, `Poppate al giorno`), (feeds.length / activeDays).toFixed(1));
+  if (prevDays.length > 0) {
+    const pStart = prevDays[0];
+    const pEnd = prevDays[prevDays.length - 1];
+    const pFeeds = history.filter(function (r) {
+      const d = clockDayNumber(r.start);
+
+      return d >= pStart && d <= pEnd;
+    });
+    const pTotal = pFeeds.reduce(function (s, r) { return s + r.left + r.right; }, 0);
+
+    prevFeedsPerDay = pFeeds.length / prevDays.length;
+    prevTimePerDay = pTotal / prevDays.length;
+  }
+  const leftMin = perDay(days, feeds, function (record) {
+    return record.left / 60;
+  });
+  const rightMin = perDay(days, feeds, function (record) {
+    return record.right / 60;
+  });
+  const lrLabel = function (i) {
+    return `${T('L', 'E', 'I', 'G', 'L', 'S')} ${Math.round(leftMin[i])}m · ${T('R', 'D', 'D', 'D', 'R', 'D')} ${Math.round(rightMin[i])}m`;
+  };
+
+  statBox(grid, T(`Feeds a day`, `Mamadas por dia`, `Tomas al día`, `Tétées par jour`, `Mahlzeiten pro Tag`, `Poppate al giorno`), (feeds.length / activeDays).toFixed(1), statDeltaInfo(feeds.length / activeDays, prevFeedsPerDay, '', false));
   statBox(grid, T(`Average feed`, `Duração média`, `Duración media`, `Durée moyenne`, `Ø Dauer`, `Durata media`), feeds.length ? clockFormatDuration(Math.round(total / feeds.length)) : '--');
   statBox(grid, T(`Time between feeds`, `Intervalo médio`, `Intervalo medio`, `Intervalle moyen`, `Ø Abstand`, `Intervallo medio`), gaps.length ? clockFormatDuration(Math.round(gaps.reduce(function (a, b) {
     return a + b;
   }, 0) / gaps.length)) : '--');
-  statBox(grid, T(`Feeding time a day`, `Tempo por dia`, `Tiempo al día`, `Temps par jour`, `Zeit pro Tag`, `Tempo al giorno`), clockFormatDuration(Math.round(total / activeDays)));
+  statBox(grid, T(`Feeding time a day`, `Tempo por dia`, `Tiempo al día`, `Temps par jour`, `Zeit pro Tag`, `Tempo al giorno`), clockFormatDuration(Math.round(total / activeDays)), statDeltaInfo(total / activeDays, prevTimePerDay, '', true));
 
   const balance = card(root, 'page-card', 60);
   const leftShare = total > 0 ? Math.round((left * 100) / total) : 50;
@@ -2370,7 +2584,7 @@ function statsFeeds(root, days) {
   barChart(chart, days, [{ values: count, color: 'var(--primary)' }], function (value) {
     return String(Math.round(value));
   }, function (i, day) {
-    return `${statDayLabel(day)} · ${count[i]}`;
+    return count[i] > 0 ? `${statDayLabel(day)} · ${count[i]} (${lrLabel(i)})` : `${statDayLabel(day)} · 0`;
   });
 
   const chart2 = card(root, 'page-card', 100);
@@ -2379,7 +2593,7 @@ function statsFeeds(root, days) {
   barChart(chart2, days, [{ values: minutes, color: '#ffb84d' }], function (value) {
     return String(Math.round(value));
   }, function (i, day) {
-    return `${statDayLabel(day)} · ${minutes[i] > 0 ? clockFormatDuration(Math.round(minutes[i] * 60)) : '0 min'}`;
+    return minutes[i] > 0 ? `${statDayLabel(day)} · ${clockFormatDuration(Math.round(minutes[i] * 60))} (${lrLabel(i)})` : `${statDayLabel(day)} · 0 min`;
   });
 }
 
@@ -2395,8 +2609,12 @@ function statsSleep(root, days) {
     return sum + record.seconds;
   }, 0);
   const grid = add(card(root, 'page-card', 40), el('div', 'stat-grid'));
+  const prevDays = statPrevDays(days);
+  const prevSleepAvg = prevDays.length > 0
+    ? naps.filter(function (r) { const d = clockDayNumber(r.start); return d >= prevDays[0] && d <= prevDays[prevDays.length - 1]; }).reduce(function (s, r) { return s + r.seconds; }, 0) / prevDays.length
+    : null;
 
-  statBox(grid, T(`Sleep a day`, `Sono por dia`, `Sueño al día`, `Sommeil par jour`, `Schlaf pro Tag`, `Sonno al giorno`), clockFormatDuration(Math.round(total / days.length)));
+  statBox(grid, T(`Sleep a day`, `Sono por dia`, `Sueño al día`, `Sommeil par jour`, `Schlaf pro Tag`, `Sonno al giorno`), clockFormatDuration(Math.round(total / days.length)), statDeltaInfo(total / days.length, prevSleepAvg, '', true));
   statBox(grid, T(`Longest nap`, `Sesta mais longa`, `Siesta más larga`, `Plus longue sieste`, `Längster Schlaf`, `Nanna più lunga`), list.length ? clockFormatDuration(Math.max(...list.map(function (record) {
     return record.seconds;
   }))) : '--');
@@ -2424,9 +2642,12 @@ function statsDiapers(root, days) {
     }, 0);
   };
   const grid = add(card(root, 'page-card', 40), el('div', 'stat-grid'));
+  const prevDays = statPrevDays(days);
+  const prevWetAvg = prevDays.length > 0 ? sum(prevDays.map(function (d) { return diaperCountsForDay(d).wet; })) / prevDays.length : null;
+  const prevDirtyAvg = prevDays.length > 0 ? sum(prevDays.map(function (d) { return diaperCountsForDay(d).dirty; })) / prevDays.length : null;
 
-  statBox(grid, T(`Wet a day`, `Xixi por dia`, `Pis al día`, `Pipi par jour`, `Nass pro Tag`, `Pipì al giorno`), (sum(wet) / days.length).toFixed(1));
-  statBox(grid, T(`Dirty a day`, `Cocó por dia`, `Caca al día`, `Selles par jour`, `Stuhl pro Tag`, `Cacca al giorno`), (sum(dirty) / days.length).toFixed(1));
+  statBox(grid, T(`Wet a day`, `Xixi por dia`, `Pis al día`, `Pipi par jour`, `Nass pro Tag`, `Pipì al giorno`), (sum(wet) / days.length).toFixed(1), statDeltaInfo(sum(wet) / days.length, prevWetAvg, '', false));
+  statBox(grid, T(`Dirty a day`, `Cocó por dia`, `Caca al día`, `Selles par jour`, `Stuhl pro Tag`, `Cacca al giorno`), (sum(dirty) / days.length).toFixed(1), statDeltaInfo(sum(dirty) / days.length, prevDirtyAvg, '', false));
 
   const chart = card(root, 'page-card', 60);
 
@@ -2464,9 +2685,16 @@ function statsMilk(root, days) {
     }, 0);
   };
   const grid = add(card(root, 'page-card', 40), el('div', 'stat-grid'));
+  const prevDays = statPrevDays(days);
+  const prevBottleAvg = prevDays.length > 0
+    ? moreList('bottles').filter(function (r) { const d = clockDayNumber(r.start); return d >= prevDays[0] && d <= prevDays[prevDays.length - 1]; }).reduce(function (s, r) { return s + (Number(r.ml) || 0); }, 0) / prevDays.length
+    : null;
+  const prevPumpAvg = prevDays.length > 0
+    ? moreList('pump').filter(function (r) { const d = clockDayNumber(r.start); return d >= prevDays[0] && d <= prevDays[prevDays.length - 1]; }).reduce(function (s, r) { return s + (Number(r.ml) || 0); }, 0) / prevDays.length
+    : null;
 
-  statBox(grid, T(`Bottles a day`, `Biberão por dia`, `Biberón al día`, `Biberon par jour`, `Fläschchen pro Tag`, `Biberon al giorno`), `${Math.round((sum(breastMl) + sum(formulaMl)) / days.length)} ml`);
-  statBox(grid, T(`Pumped a day`, `Extraído por dia`, `Extraído al día`, `Tiré par jour`, `Abgepumpt pro Tag`, `Tirato al giorno`), `${Math.round(sum(pumpMl) / days.length)} ml`);
+  statBox(grid, T(`Bottles a day`, `Biberão por dia`, `Biberón al día`, `Biberon par jour`, `Fläschchen pro Tag`, `Biberon al giorno`), `${Math.round((sum(breastMl) + sum(formulaMl)) / days.length)} ml`, statDeltaInfo((sum(breastMl) + sum(formulaMl)) / days.length, prevBottleAvg, 'ml', false));
+  statBox(grid, T(`Pumped a day`, `Extraído por dia`, `Extraído al día`, `Tiré par jour`, `Abgepumpt pro Tag`, `Tirato al giorno`), `${Math.round(sum(pumpMl) / days.length)} ml`, statDeltaInfo(sum(pumpMl) / days.length, prevPumpAvg, 'ml', false));
 
   const chart = card(root, 'page-card', 60);
 

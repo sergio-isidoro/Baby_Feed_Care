@@ -34,7 +34,16 @@ const fxEl = document.getElementById('fx');
 if (feedBarEl) {
   feedBarEl.addEventListener('click', function () {
     clickSound();
-    go(feedActive() ? SCREEN_SESSION : SCREEN_HOME);
+    if (feedActive()) {
+      go(SCREEN_SESSION);
+    } else if (feedRemoteLive() !== null) {
+      go(SCREEN_HOME);
+    } else if (state.nap_start !== 0) {
+      logTab = TAB_SLEEP;
+      go(SCREEN_HISTORY);
+    } else {
+      go(SCREEN_HOME);
+    }
   });
 }
 
@@ -84,6 +93,31 @@ const WEB_ART = {
     + '<circle cx="16" cy="20" r="9.2" fill="#ffd54f" stroke="#5b4366" stroke-width="1.6"/>'
     + '<circle cx="16" cy="20" r="6.5" fill="#ffe899" stroke="#e0a92b" stroke-width="1.1"/>'
     + '<path d="M16 14.8l1.45 3.1 3.35.42-2.48 2.32.64 3.34L16 22.3l-2.96 1.68.64-3.34-2.48-2.32 3.35-.42z" fill="#ff9f43" stroke="#5b4366" stroke-width="0.9" stroke-linejoin="round"/>'
+    + '</svg>'],
+  art_health: [32, 32, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    + '<rect x="5" y="9" width="22" height="17" rx="4" fill="#ffe0e8" stroke="#5b4366" stroke-width="1.6"/>'
+    + '<path d="M11 9V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" fill="none" stroke="#5b4366" stroke-width="1.6"/>'
+    + '<path d="M16 13v9M11.5 17.5h9" stroke="#ff5c8a" stroke-width="3.2" stroke-linecap="round"/>'
+    + '</svg>'],
+  art_solids: [32, 32, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    + '<path d="M4 16h24a12 11 0 0 1-24 0z" fill="#ffd9a0" stroke="#5b4366" stroke-width="1.6" stroke-linejoin="round"/>'
+    + '<path d="M6 16c0-4 4-6 10-6s10 2 10 6z" fill="#7fd99a" stroke="#5b4366" stroke-width="1.4"/>'
+    + '<circle cx="13" cy="12" r="3" fill="#ff8f6b" stroke="#5b4366" stroke-width="1.1"/>'
+    + '<circle cx="19" cy="11.5" r="2.6" fill="#ffe066" stroke="#5b4366" stroke-width="1.1"/>'
+    + '<path d="M10 27h12" stroke="#5b4366" stroke-width="1.8" stroke-linecap="round"/>'
+    + '</svg>'],
+  art_timeline: [32, 32, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    + '<rect x="4" y="5" width="24" height="22" rx="4" fill="#eaf2ff" stroke="#5b4366" stroke-width="1.6"/>'
+    + '<rect x="8" y="9" width="4" height="10" rx="2" fill="#b07cf0"/>'
+    + '<rect x="14" y="12" width="4" height="11" rx="2" fill="#ff7fa5"/>'
+    + '<rect x="20" y="8" width="4" height="7" rx="2" fill="#ffb84d"/>'
+    + '<circle cx="22" cy="20" r="2.3" fill="#7cc8ff"/>'
+    + '</svg>'],
+  art_visits: [32, 32, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    + '<rect x="4" y="6" width="24" height="21" rx="4" fill="#e6f7f1" stroke="#5b4366" stroke-width="1.6"/>'
+    + '<path d="M4 11h24" stroke="#5b4366" stroke-width="1.5"/>'
+    + '<path d="M10 4v4M22 4v4" stroke="#5b4366" stroke-width="2" stroke-linecap="round"/>'
+    + '<path d="M16 15v8M12 19h8" stroke="#46c39a" stroke-width="2.6" stroke-linecap="round"/>'
     + '</svg>'],
 };
 
@@ -169,6 +203,14 @@ function icon(name) {
     mood: '<circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/><path d="M8.5 14.6c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     clock: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     vitd: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
+    thermometer: '<path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="17.5" r="1.8"/><path d="M12 10v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    pill: '<rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.2l5.6 5.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    spoon: '<ellipse cx="12" cy="6.8" rx="3.8" ry="4.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11.4V21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    timeline: '<rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 8v8M12 10v7M16.5 7v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    visit: '<rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+    search: '<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    backup: '<path d="M12 3v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    onehand: '<rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 18h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
   const span = el('span', 'icon');
 
@@ -1529,7 +1571,17 @@ function applyTheme() {
 
   document.documentElement.lang = ['en-GB', 'pt-PT', 'es-ES', 'fr-FR', 'de-DE', 'it-IT'][langCurrent()] || 'pt-PT';
   nightNow = isNight();
-  if (nightNow) {
+  const oled = Boolean(nightNow && config.night_oled !== 0);
+
+  if (oled) {
+    const bg = '#000000';
+    const cardColor = '#0C0C10';
+
+    pal = {
+      bg: bg, card: cardColor, lip: '#16161E', primary: colorMix(theme.primary, bg, 175), soft: '#181622',
+      accent: '#D9B266', text: '#DED7E8', muted: '#867D96', onPrimary: bg,
+    };
+  } else if (nightNow) {
     const bg = '#1C1930';
     const cardColor = '#2E2947';
 
@@ -1543,6 +1595,9 @@ function applyTheme() {
       accent: '#FFC44D', text: theme.text, muted: theme.muted, onPrimary: '#FFFFFF',
     };
   }
+
+  document.documentElement.classList.toggle('night-oled', oled);
+  document.documentElement.classList.toggle('one-hand', Boolean(config.one_hand !== 0));
 
   root.setProperty('--bg', pal.bg);
   root.setProperty('--card', pal.card);
@@ -2216,6 +2271,7 @@ function appNapToggle() {
 
   if (state.nap_start === 0) {
     state.nap_start = now;
+    state.nap_device = feedDeviceId();
   } else {
     const seconds = now > state.nap_start ? now - state.nap_start : 0;
 
@@ -2224,9 +2280,11 @@ function appNapToggle() {
       state.last_nap_seconds = seconds;
     }
     state.nap_start = 0;
+    state.nap_device = '';
   }
-  state.nap_mt = Date.now();
+  state.nap_mt = Math.max(Date.now(), (state.nap_mt || 0) + 1);
   storeSaveState();
+  feedSyncImmediate();
 }
 
 function lullabyMelody() {
@@ -2458,10 +2516,12 @@ function feedBarUpdate() {
   }
   const localFeed = feedActive();
   const remoteFeed = !localFeed ? feedRemoteLive() : null;
-  const show = (localFeed && currentScreen !== SCREEN_SESSION && currentScreen !== SCREEN_LIGHT)
+  const activeNap = !localFeed && remoteFeed === null && state.nap_start !== 0;
+  const showFeed = (localFeed && currentScreen !== SCREEN_SESSION && currentScreen !== SCREEN_LIGHT)
     || (remoteFeed !== null && currentScreen !== SCREEN_HOME && currentScreen !== SCREEN_SESSION && currentScreen !== SCREEN_LIGHT);
+  const showNap = activeNap && currentScreen !== SCREEN_HOME && currentScreen !== SCREEN_LIGHT;
 
-  feedBarEl.hidden = !show || loginOpen || config.setup_done === 0;
+  feedBarEl.hidden = !(showFeed || showNap) || loginOpen || config.setup_done === 0;
   appEl.classList.toggle('has-feed-bar', !feedBarEl.hidden);
   if (feedBarEl.hidden) {
     return;
@@ -2475,6 +2535,21 @@ function feedBarUpdate() {
 
     feedBarNodes = { dot: dot, text: text, timer: timer, resume: resume };
   }
+  if (showNap) {
+    const napSec = Math.max(0, clockNow() - state.nap_start);
+    const napRemote = Boolean(state.nap_device && state.nap_device !== feedDeviceId());
+
+    feedBarEl.classList.add('is-nap');
+    feedBarEl.classList.remove('paused');
+    feedBarNodes.dot.classList.remove('paused');
+    feedBarNodes.text.textContent = napRemote
+      ? T('Sleeping (other device)', 'A dormir (outro telemóvel)', 'Durmiendo (otro móvil)', 'Dort (autre appareil)', 'Schläft (anderes Gerät)', 'Dorme (altro dispositivo)')
+      : T('Sleeping', 'A dormir', 'Durmiendo', 'Dort', 'Schläft', 'Dorme');
+    feedBarNodes.timer.textContent = clockFormatDuration(napSec);
+    feedBarNodes.resume.textContent = T('Open ›', 'Abrir ›', 'Abrir ›', 'Ouvrir ›', 'Öffnen ›', 'Apri ›');
+    return;
+  }
+  feedBarEl.classList.remove('is-nap');
   const paused = localFeed ? feedPaused() : remoteFeed.paused;
   const side = localFeed ? feedCurrentSide() : remoteFeed.side;
 

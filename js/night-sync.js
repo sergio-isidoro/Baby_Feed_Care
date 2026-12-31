@@ -227,6 +227,12 @@ let accountsAvailable = false;
 let serverFiles = phoneGet('server-files') === true;
 // The largest file it takes (api/ping "files_max"; 0 = not said)
 let serverFilesMax = Number(phoneGet('server-files-max')) || 0;
+let serverLive = false;
+let serverSse = false;
+let dataEtag = '';
+let liveEtag = '';
+let lastSyncedPayload = '';
+let sseSource = null;
 // The server's HTTPS port (0 = none): a secure page can keep the screen on (Wake Lock)
 let httpsPort = 0;
 // A secure address with a certificate every phone trusts (Let's Encrypt for <name>.duckdns.org): no install
@@ -264,12 +270,12 @@ function accountSave() {
   }
 }
 
-function apiCall(method, path, body, token) {
+function apiCall(method, path, body, token, extraHeaders) {
   const controller = window.AbortController ? new AbortController() : null;
   const timer = controller ? setTimeout(function () {
     controller.abort();
   }, API_TIMEOUT_MS) : null;
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, extraHeaders || {});
 
   const bearer = token !== undefined ? token : (account !== null ? account.token : '');
 
@@ -283,10 +289,14 @@ function apiCall(method, path, body, token) {
     cache: 'no-store',
     signal: controller ? controller.signal : undefined,
   }).then(function (response) {
+    if (response.status === 304) {
+      return { ok: true, status: 304, notModified: true, etag: response.headers.get('ETag') || '' };
+    }
     return response.json().catch(function () {
       return {};
     }).then(function (json) {
       json.status = response.status;
+      json.etag = response.headers.get('ETag') || '';
       return json;
     });
   }).finally(function () {
@@ -584,6 +594,11 @@ function accountsCheck() {
     pushKey = typeof reply.push === 'string' ? reply.push : '';
     if (reply.ok === true) {
       serverFilesSet(reply.files === true, reply.files_max);
+      serverLive = reply.live === true;
+      serverSse = reply.sse === true;
+      if (serverSse && account !== null && !account.offline) {
+        sseStart();
+      }
     }
     if (accountsAvailable) {
       return 'yes';
@@ -622,7 +637,7 @@ function babyPayload() {
     days: days,
     removed: removed,
     baby: baby,
-    nap: { start: state.nap_start, last: state.last_nap_seconds, mt: state.nap_mt || 0 },
+    nap: { start: state.nap_start, last: state.last_nap_seconds, mt: state.nap_mt || 0, device: state.nap_device || '' },
     live_feed: state.live_feed || null,
     more: serverFiles ? moreForSync() : more,
     marks: marks,
@@ -779,6 +794,7 @@ function babyMerge(remote) {
   }
   if (remote.nap && (remote.nap.mt || 0) > (state.nap_mt || 0)) {
     state.nap_start = remote.nap.start || 0;
+    state.nap_device = remote.nap.device || '';
     state.last_nap_seconds = remote.nap.last || 0;
     state.nap_mt = remote.nap.mt;
   }
@@ -937,9 +953,171 @@ function syncSoon() {
   syncTimer = setTimeout(syncNow, SYNC_DELAY_MS);
 }
 
+function applyLiveSlot(babyId, slot) {
+  if (!slot || typeof slot !== 'object') {
+    return;
+  }
+  const id = babyId || 'main';
+  let changed = false;
+
+  if (babies.order.indexOf(id) < 0) {
+    return;
+  }
+  applyingRemote = true;
+  try {
+    withBaby(id, function () {
+      if (slot.live_feed && typeof slot.live_feed === 'object') {
+        const theirLive = slot.live_feed;
+        const ourLive = state.live_feed && typeof state.live_feed === 'object' ? state.live_feed : null;
+        const ourLiveMt = Number(ourLive && ourLive.mt) || 0;
+        const theirMt = Number(theirLive.mt) || 0;
+        const localOwnsActive = feedActive() && theirLive.device && theirLive.device !== feedDeviceId();
+        const skewActiveWin = Boolean(
+          theirLive.active &&
+          !(ourLive && ourLive.active) &&
+          theirLive.device &&
+          ourLive &&
+          theirLive.device !== ourLive.device &&
+          Number(theirLive.start) > Number(ourLive.start || 0) &&
+          Math.abs(clockNow() - (Number(theirLive.at) || 0)) <= LIVE_FEED_STALE_S
+        );
+
+        if (!localOwnsActive && (theirMt > ourLiveMt || skewActiveWin)) {
+          state.live_feed = skewActiveWin && theirMt <= ourLiveMt
+            ? Object.assign({}, theirLive, { mt: ourLiveMt + 1 })
+            : theirLive;
+          changed = true;
+        }
+      }
+      if (slot.nap && typeof slot.nap === 'object' && (Number(slot.nap.mt) || 0) > (Number(state.nap_mt) || 0)) {
+        state.nap_start = Number(slot.nap.start) || 0;
+        state.nap_device = slot.nap.device || '';
+        state.last_nap_seconds = Number(slot.nap.last) || 0;
+        state.nap_mt = Number(slot.nap.mt) || 0;
+        changed = true;
+      }
+      if (changed) {
+        persist();
+      }
+    });
+  } finally {
+    applyingRemote = false;
+  }
+  if (changed) {
+    if (typeof feedBarUpdate === 'function') {
+      feedBarUpdate();
+    }
+    if (typeof bedsideUpdate === 'function') {
+      bedsideUpdate();
+    }
+    if (currentScreen === SCREEN_HOME && typeof homeTick === 'function' && homeRefs !== null && homeRefs.center && homeRefs.center.isConnected) {
+      homeTick();
+    }
+  }
+}
+
+function syncLivePush() {
+  if (!serverLive || account === null || account.offline) {
+    return syncNow();
+  }
+  return apiCall('PUT', 'api/live', {
+    baby: babies.active,
+    live_feed: state.live_feed || null,
+    nap: { start: state.nap_start, last: state.last_nap_seconds, mt: state.nap_mt || 0, device: state.nap_device || '' },
+  }).catch(noop);
+}
+
+function syncLivePoll() {
+  if (!serverLive || account === null || account.offline) {
+    return syncNow();
+  }
+  const hdr = liveEtag ? { 'If-None-Match': liveEtag } : {};
+
+  return apiCall('GET', 'api/live', undefined, undefined, hdr).then(function (reply) {
+    if (reply && reply.notModified) {
+      return null;
+    }
+    if (reply && reply.ok === true) {
+      if (reply.etag) {
+        liveEtag = reply.etag;
+      }
+      if (reply.babies && typeof reply.babies === 'object') {
+        for (const [bid, slot] of Object.entries(reply.babies)) {
+          applyLiveSlot(bid, slot);
+        }
+      }
+      if ((Number(reply.rev) || 0) > (Number(account.rev) || 0) || syncChangedSince(account.synced || 0) > 0) {
+        return syncNow();
+      }
+      return null;
+    }
+    if (reply && reply.status === 404) {
+      serverLive = false;
+      return syncNow();
+    }
+    return null;
+  }).catch(noop);
+}
+
+function sseStop() {
+  if (sseSource !== null) {
+    try {
+      sseSource.close();
+    } catch (e) {
+      // Ignore
+    }
+    sseSource = null;
+  }
+}
+
+function sseStart() {
+  if (!serverSse || typeof EventSource === 'undefined' || account === null || account.offline || !account.token) {
+    return;
+  }
+  if (sseSource !== null) {
+    return;
+  }
+  try {
+    sseSource = new EventSource('api/events?token=' + encodeURIComponent(account.token));
+    sseSource.addEventListener('sync', function (ev) {
+      if (!ev || !ev.data) {
+        return;
+      }
+      try {
+        const msg = JSON.parse(ev.data);
+
+        if (msg.babies && typeof msg.babies === 'object') {
+          for (const [bid, slot] of Object.entries(msg.babies)) {
+            applyLiveSlot(bid, slot);
+          }
+        } else if (msg.live_feed || msg.nap) {
+          applyLiveSlot(msg.baby || 'main', { live_feed: msg.live_feed, nap: msg.nap });
+        }
+        if (account !== null && (Number(msg.rev) || 0) > (Number(account.rev) || 0)) {
+          syncNow();
+        }
+      } catch (e) {
+        // Ignore bad event
+      }
+    });
+    sseSource.addEventListener('error', function () {
+      sseStop();
+    });
+  } catch (e) {
+    sseStop();
+  }
+}
+
 function syncPeriodicCb() {
   if (account !== null && document.visibilityState === 'visible') {
-    syncNow();
+    if (serverSse && !account.offline && sseSource === null) {
+      sseStart();
+    }
+    if (serverLive && !account.offline) {
+      syncLivePoll();
+    } else {
+      syncNow();
+    }
   }
 }
 
@@ -991,9 +1169,58 @@ function syncNow() {
 }
 
 function syncRound(attempt) {
-  return apiCall('GET', 'api/data').then(function (reply) {
+  const hdr = dataEtag ? { 'If-None-Match': dataEtag } : {};
+
+  return apiCall('GET', 'api/data', undefined, undefined, hdr).then(function (reply) {
+    if (reply && reply.notModified) {
+      const localCheck = JSON.stringify(syncPayload());
+
+      if (lastSyncedPayload && localCheck === lastSyncedPayload) {
+        return null;
+      }
+      return apiCall('GET', 'api/data').then(function (fresh) {
+        if (fresh.ok !== true) {
+          throw fresh;
+        }
+        if (fresh.etag) {
+          dataEtag = fresh.etag;
+        }
+        if (fresh.data) {
+          syncApply(fresh.data);
+        }
+        return photosUpload().then(function () {
+          const local = syncPayload();
+          const localStr = JSON.stringify(local);
+
+          if (fresh.data && localStr === JSON.stringify(fresh.data)) {
+            account.rev = fresh.rev;
+            lastSyncedPayload = localStr;
+            return null;
+          }
+          return apiCall('PUT', 'api/data', { rev: fresh.rev, data: local }).then(function (put) {
+            if (put.status === 409 && attempt < 4) {
+              dataEtag = '';
+              lastSyncedPayload = '';
+              return syncRound(attempt + 1);
+            }
+            if (put.ok !== true) {
+              throw put;
+            }
+            account.rev = put.rev;
+            lastSyncedPayload = localStr;
+            if (put.etag) {
+              dataEtag = put.etag;
+            }
+            return null;
+          });
+        });
+      });
+    }
     if (reply.ok !== true) {
       throw reply;
+    }
+    if (reply.etag) {
+      dataEtag = reply.etag;
     }
     if (reply.data) {
       syncApply(reply.data);
@@ -1001,13 +1228,17 @@ function syncRound(attempt) {
     // The small copies first, so the phones that read the new data can already fetch them
     return photosUpload().then(function () {
       const local = syncPayload();
+      const localStr = JSON.stringify(local);
 
-      if (reply.data && JSON.stringify(local) === JSON.stringify(reply.data)) {
+      if (reply.data && localStr === JSON.stringify(reply.data)) {
         account.rev = reply.rev;
+        lastSyncedPayload = localStr;
         return null;
       }
       return apiCall('PUT', 'api/data', { rev: reply.rev, data: local }).then(function (put) {
         if (put.status === 409 && attempt < 4) {
+          dataEtag = '';
+          lastSyncedPayload = '';
           // Another phone uploaded in between: read, merge and try again
           return syncRound(attempt + 1);
         }
@@ -1015,6 +1246,10 @@ function syncRound(attempt) {
           throw put;
         }
         account.rev = put.rev;
+        lastSyncedPayload = localStr;
+        if (put.etag) {
+          dataEtag = put.etag;
+        }
         return null;
       });
     });
@@ -1561,6 +1796,10 @@ function refreshSoon() {
 }
 
 function accountLost(message) {
+  sseStop();
+  dataEtag = '';
+  liveEtag = '';
+  lastSyncedPayload = '';
   lostUser = account !== null ? account.user : lostUser;
   account = null;
   accountSave();

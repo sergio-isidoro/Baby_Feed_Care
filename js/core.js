@@ -9,7 +9,7 @@ const NAP_LENGTH = 1500;
 const DAY_LENGTH = 400;
 const WEEK_DAYS = 7;
 // The other logs, synced like feeds and naps (each record: id, mt, start = epoch seconds)
-const MORE_LENGTH = { growth: 120, bottles: 600, diary: 60, pump: 400, diapers: 800, mood: 800, vitd: 400 };
+const MORE_LENGTH = { growth: 120, bottles: 600, diary: 60, pump: 400, diapers: 800, mood: 800, vitd: 400, temp: 400, meds: 400, solids: 600, visits: 120 };
 const APP_MIN_NAP_S = 60;
 const APP_MAX_FEED_MIN = 120;
 const SIDE_LEFT = 0;
@@ -114,6 +114,10 @@ function makeConfig() {
     country: 'PT',
     // Clock format: 0 = 24H, 1 = 12H AM/PM
     clock_12h: 0,
+    // Night pure OLED black (#000000), one-hand midnight quick mode, temperature unit (0 = °C, 1 = °F)
+    night_oled: 0,
+    one_hand: 0,
+    temp_unit: 0,
   };
 }
 
@@ -121,6 +125,7 @@ function makeState() {
   return {
     last_feed_end: 0,
     nap_start: 0,
+    nap_device: '',
     last_nap_seconds: 0,
     diaper_day: 0,
     last_side: SIDE_NONE,
@@ -307,7 +312,7 @@ function currentBlob() {
 
 const BABIES_KEY = 'baby-feed-care.babies';
 // Settings that belong to the phone and the parents, not to one baby: they follow on a switch
-const APP_KEYS = ['language', 'country', 'clock_12h', 'volume', 'buzzer_on', 'click_sound', 'brightness', 'auto_night', 'night_start', 'night_end', 'night_brightness', 'quiet_night', 'bedside_clock', 'sleep_s', 'fullscreen', 'keep_on', 'light_color', 'light_level', 'light_stars', 'sound_id', 'sound_min', 'lullaby_song', 'lullaby_min'];
+const APP_KEYS = ['language', 'country', 'clock_12h', 'night_oled', 'one_hand', 'temp_unit', 'volume', 'buzzer_on', 'click_sound', 'brightness', 'auto_night', 'night_start', 'night_end', 'night_brightness', 'quiet_night', 'bedside_clock', 'sleep_s', 'fullscreen', 'keep_on', 'light_color', 'light_level', 'light_stars', 'sound_id', 'sound_min', 'lullaby_song', 'lullaby_min'];
 // { active, order: [ids], data: { id: blob of the babies not on screen }, gone: { id: ms } }
 let babies = babiesEmpty();
 
@@ -1426,6 +1431,14 @@ function feedSyncImmediate() {
   }
 }
 
+function feedSyncLiveOnly() {
+  if (typeof syncLivePush === 'function') {
+    syncLivePush();
+  } else if (typeof syncNow === 'function') {
+    syncNow();
+  }
+}
+
 function feedLiveActiveFor(lf, list) {
   if (!lf || !lf.active) {
     return false;
@@ -1540,6 +1553,9 @@ function feedStart(side) {
   feedUpdateLive(true);
   feedSaveSession();
   feedSyncImmediate();
+  if (typeof feedMediaSessionUpdate === 'function') {
+    feedMediaSessionUpdate(true);
+  }
   feedDismissStaleAlert();
   if (typeof pushPlanUpdate === 'function') {
     pushPlanUpdate();
@@ -1559,6 +1575,9 @@ function feedSwap() {
   feedUpdateLive(true);
   feedSaveSession();
   feedSyncImmediate();
+  if (typeof feedMediaSessionUpdate === 'function') {
+    feedMediaSessionUpdate(true);
+  }
 }
 
 function feedTogglePause() {
@@ -1568,6 +1587,9 @@ function feedTogglePause() {
   feedUpdateLive(true);
   feedSaveSession();
   feedSyncImmediate();
+  if (typeof feedMediaSessionUpdate === 'function') {
+    feedMediaSessionUpdate(true);
+  }
 }
 
 function feedFinish() {
@@ -1579,6 +1601,9 @@ function feedFinish() {
   session.active = 0;
   feedUpdateLive(false);
   feedSaveSession();
+  if (typeof feedMediaSessionClear === 'function') {
+    feedMediaSessionClear();
+  }
 
   const total = feedTotalSeconds();
 
@@ -1722,7 +1747,10 @@ function feedTick() {
     if (now - Number((state.live_feed && state.live_feed.at) || 0) >= LIVE_FEED_SYNC_S) {
       feedUpdateLive(true);
       feedSaveSession();
-      feedSyncImmediate();
+      feedSyncLiveOnly();
+      if (typeof feedMediaSessionUpdate === 'function') {
+        feedMediaSessionUpdate(false);
+      }
     } else if (now - lastSave >= SAVE_PERIOD_S) {
       feedSaveSession();
     }

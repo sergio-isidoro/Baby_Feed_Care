@@ -19,6 +19,7 @@ import hashlib
 import hmac
 import json
 import os
+import queue
 import re
 import secrets
 import tempfile
@@ -134,6 +135,8 @@ class Accounts:
         self.folder = os.path.abspath(folder)
         self.lock = threading.Lock()
         self.failures = {}
+        self.live = {}
+        self.subscribers = {}
         os.makedirs(os.path.join(self.folder, 'data'), exist_ok=True)
         self.users_path = os.path.join(self.folder, 'users.json')
         self.sessions_path = os.path.join(self.folder, 'sessions.json')
@@ -308,6 +311,65 @@ class Accounts:
                 _write_json(self.sessions_path, sessions)
         return {}
 
+    def _live_entry(self, name):
+        entry = self.live.get(name)
+        if entry is None:
+            entry = {'live_rev': 0, 'babies': {}}
+            self.live[name] = entry
+        return entry
+
+    def _broadcast(self, name, payload):
+        subs = list(self.subscribers.get(name) or ())
+        for q in subs:
+            try:
+                q.put_nowait(payload)
+            except queue.Full:
+                pass
+
+    def subscribe_events(self, name):
+        q = queue.Queue(maxsize=32)
+        with self.lock:
+            self.subscribers.setdefault(name, set()).add(q)
+        return q
+
+    def unsubscribe_events(self, name, q):
+        with self.lock:
+            subs = self.subscribers.get(name)
+            if subs:
+                subs.discard(q)
+                if not subs:
+                    del self.subscribers[name]
+
+    def get_live(self, name):
+        with self.lock:
+            stored = _read_json(self._data_path(name), {'rev': 0, 'updated': 0, 'data': None})
+            entry = self._live_entry(name)
+            babies = {k: dict(v) for k, v in entry['babies'].items()}
+            if not babies and isinstance(stored.get('data'), dict):
+                d = stored['data']
+                babies['main'] = {'live_feed': d.get('live_feed'), 'nap': d.get('nap')}
+                twins = d.get('twins') if isinstance(d.get('twins'), dict) else {}
+                for tid, part in twins.items():
+                    if isinstance(part, dict):
+                        babies[tid] = {'live_feed': part.get('live_feed'), 'nap': part.get('nap')}
+            return {'rev': stored['rev'], 'live_rev': entry['live_rev'], 'babies': babies}
+
+    def put_live(self, name, baby_id, live_feed, nap):
+        bid = str(baby_id or 'main')[:32]
+        with self.lock:
+            stored = _read_json(self._data_path(name), {'rev': 0, 'updated': 0, 'data': None})
+            entry = self._live_entry(name)
+            entry['live_rev'] += 1
+            slot = entry['babies'].setdefault(bid, {})
+            if live_feed is not None and isinstance(live_feed, dict):
+                slot['live_feed'] = live_feed
+            if nap is not None and isinstance(nap, dict):
+                slot['nap'] = nap
+            ev = {'rev': stored['rev'], 'live_rev': entry['live_rev'], 'baby': bid,
+                  'live_feed': slot.get('live_feed'), 'nap': slot.get('nap')}
+            self._broadcast(name, ev)
+        return {'rev': ev['rev'], 'live_rev': ev['live_rev']}
+
     def get_data(self, name):
         with self.lock:
             stored = _read_json(self._data_path(name), {'rev': 0, 'updated': 0, 'data': None})
@@ -326,6 +388,15 @@ class Accounts:
                 raise ApiError(409, 'stale')
             stored = {'rev': stored['rev'] + 1, 'updated': _now_ms(), 'data': data}
             _write_json(path, stored)
+            entry = self._live_entry(name)
+            entry['live_rev'] += 1
+            entry['babies']['main'] = {'live_feed': data.get('live_feed'), 'nap': data.get('nap')}
+            twins = data.get('twins') if isinstance(data.get('twins'), dict) else {}
+            for tid, part in twins.items():
+                if isinstance(part, dict):
+                    entry['babies'][tid] = {'live_feed': part.get('live_feed'), 'nap': part.get('nap')}
+            self._broadcast(name, {'rev': stored['rev'], 'live_rev': entry['live_rev'],
+                                   'baby': 'main', 'live_feed': data.get('live_feed'), 'nap': data.get('nap')})
         return {'rev': stored['rev'], 'updated': stored['updated']}
 
     # ---- files (diary photos): one folder per account, never shared between accounts
