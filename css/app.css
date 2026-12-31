@@ -7390,6 +7390,17 @@ html.one-hand .screen.home .mum-daily {
   min-height: 56px;
 }
 
+.home-daily-stack {
+  grid-area: daily;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-daily-stack .home-daily {
+  margin: 0;
+}
+
 .home-daily.for-dad .home-daily-title {
   color: #4f92d6;
 }

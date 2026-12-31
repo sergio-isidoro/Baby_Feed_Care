@@ -509,14 +509,18 @@ def main():
         # 12b. Dad annual daily messages (default ON), wizard STEP_PARENT, single-dad mode & full revert
         dad_res = ws.eval(phone_a, """
             (() => {
-              // 1. Default dad_messages === 1 alternates Mum (even day) & Dad (odd day)
-              const evenDate = new Date(2026, 0, 1); // day 0 (even) -> Mum
-              const oddDate = new Date(2026, 0, 2);  // day 1 (odd)  -> Dad
+              // 1. Default dad_messages === 1 shows BOTH Mum and Dad daily cards on Home every day
               const dmDefault = config.dad_messages;
-              const mEven = dailyMessageFor(evenDate);
-              const mOdd = dailyMessageFor(oddDate);
+              config.dad_only = 0;
+              config.dad_messages = 1;
+              go(SCREEN_HOME);
+              const bothCards = Array.from(document.querySelectorAll('.home-daily'));
+              const bothTitles = bothCards.map(c => c.querySelector('.home-daily-title').textContent);
+              const bothTexts = bothCards.map(c => c.querySelector('.home-daily-text').textContent);
+
               config.dad_messages = 0;
-              const mOddOff = dailyMessageFor(oddDate);
+              go(SCREEN_HOME);
+              const offCards = Array.from(document.querySelectorAll('.home-daily'));
               config.dad_messages = 1;
 
               // 2. Wizard STEP_PARENT renders both Mum / Parents and Single Dad cards
@@ -528,6 +532,7 @@ def main():
               const historyBefore = history.length;
               config.dad_only = 1;
               go(SCREEN_HOME);
+              const dadCards = Array.from(document.querySelectorAll('.home-daily'));
               const homeDadTxt = document.body.innerText;
               const noSideBtns = document.querySelectorAll('.home-sides .btn.side').length === 0;
               const hasBottleBtn = Boolean(document.querySelector('.home-bottle-btn'));
@@ -551,12 +556,16 @@ def main():
               config.dad_only = 0;
               go(SCREEN_HOME);
               const revertedSides = document.querySelectorAll('.home-sides .btn.side').length;
+              const revertedCards = document.querySelectorAll('.home-daily').length;
               const historyAfter = history.length;
               return {
                 dmDefault,
-                evenIsMum: !mEven.forDad && mEven.title.includes('mum'),
-                oddIsDad: mOdd.forDad && mOdd.title.includes('dad'),
-                oddOffIsMum: !mOddOff.forDad,
+                bothCount: bothCards.length,
+                bothHasMumAndDad: bothTitles.some(t => t.includes('mum')) && bothTitles.some(t => t.includes('dad')),
+                bothDistinct: bothTexts.length === 2 && bothTexts[0] !== bothTexts[1],
+                offCount: offCards.length,
+                offIsMum: offCards.length === 1 && offCards[0].textContent.includes('mum'),
+                dadCount: dadCards.length,
                 hasParentStep,
                 noSideBtns,
                 hasBottleBtn,
@@ -568,16 +577,18 @@ def main():
                 statsNoFeedsTab,
                 extrasNoMilk,
                 revertedSides,
+                revertedCards,
                 historyPreserved: historyAfter === historyBefore && historyAfter > 0,
               };
             })()
         """, False)
-        assert dad_res['dmDefault'] == 1 and dad_res['evenIsMum'] and dad_res['oddIsDad'] and dad_res['oddOffIsMum'], f'Dad daily msg failed: {dad_res}'
+        assert dad_res['dmDefault'] == 1 and dad_res['bothCount'] == 2 and dad_res['bothHasMumAndDad'] and dad_res['bothDistinct'], f'Both daily cards failed: {dad_res}'
+        assert dad_res['offCount'] == 1 and dad_res['offIsMum'] and dad_res['dadCount'] == 1, f'Daily card toggle failed: {dad_res}'
         assert dad_res['hasParentStep'] and dad_res['noSideBtns'] and dad_res['hasBottleBtn'] and dad_res['homeHasDadMsg'], f'Dad mode UI failed: {dad_res}'
         assert dad_res['feedBlocked'] and dad_res['dadWelcomeTitle'] == 'Congratulations, dad!', f'Dad guard/welcome failed: {dad_res}'
         assert dad_res['menuHidesBreast'] and dad_res['logNoAddFeed'] and dad_res['statsNoFeedsTab'] and dad_res['extrasNoMilk'], f'Dad hiding failed: {dad_res}'
-        assert dad_res['revertedSides'] == 2 and dad_res['historyPreserved'], f'Revert to Mum failed: {dad_res}'
-        print('[PASS] 12b. Dad daily messages (default ON), STEP_PARENT wizard, single-dad mode & revert')
+        assert dad_res['revertedSides'] == 2 and dad_res['revertedCards'] == 2 and dad_res['historyPreserved'], f'Revert to Mum failed: {dad_res}'
+        print('[PASS] 12b. Both Mum & Dad daily cards (default ON), toggle off, STEP_PARENT wizard, single-dad mode & revert')
 
         # 13. Zero JS errors on both phones
         errors = []

@@ -285,17 +285,9 @@ function homeTick() {
     const tips = TL(...TIPS);
 
     refs.tip.textContent = tips[Math.floor(homeTickCount / TIP_PERIOD_S) % tips.length];
-    // Past midnight or parenting mode changed: refresh daily card title & text
+    // Past midnight or parenting mode changed: refresh daily card(s)
     if (refs.daily && homeTickCount % 30 === 0) {
-      const dm = dailyMessageFor();
-      const dailyTitle = refs.daily.parentNode ? refs.daily.parentNode.querySelector('.home-daily-title') : null;
-
-      if (dailyTitle && dailyTitle.textContent !== dm.title) {
-        dailyTitle.textContent = dm.title;
-      }
-      if (refs.daily.textContent !== dm.text) {
-        refs.daily.textContent = dm.text;
-      }
+      refs.daily.update();
     }
   }
   homeTickCount++;

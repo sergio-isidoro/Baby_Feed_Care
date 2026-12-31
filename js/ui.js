@@ -2937,18 +2937,10 @@ function dayOfYear(date) {
   return Math.round((Date.UTC(when.getFullYear(), when.getMonth(), when.getDate()) - Date.UTC(when.getFullYear(), 0, 1)) / 86400000);
 }
 
-function dailyMessageFor(date) {
+function mumDailyEntry(date) {
   const day = dayOfYear(date);
   const language = langCurrent();
-  const forDad = isDadOnly() || (Boolean(config && config.dad_messages !== 0) && day % 2 === 1);
 
-  if (forDad) {
-    return {
-      forDad: true,
-      title: T(`For you, dad 💙`, `Para ti, papá 💙`, `Para ti, papá 💙`, `Pour toi, papa 💙`, `Für dich, Papa 💙`, `Per te, papà 💙`),
-      text: `${DAD_DAILY_A[day % DAD_DAILY_A.length][language]} ${DAD_DAILY_B[day % DAD_DAILY_B.length][language]}`,
-    };
-  }
   return {
     forDad: false,
     title: T(`For you, mum 💗`, `Para ti, mamã 💗`, `Para ti, mamá 💗`, `Pour toi, maman 💗`, `Für dich, Mama 💗`, `Per te, mamma 💗`),
@@ -2956,15 +2948,62 @@ function dailyMessageFor(date) {
   };
 }
 
-function mumDailyText(date) {
-  return dailyMessageFor(date).text;
+function dadDailyEntry(date, offset) {
+  const day = dayOfYear(date);
+  const shift = Number(offset) || 0;
+  const language = langCurrent();
+
+  return {
+    forDad: true,
+    title: T(`For you, dad 💙`, `Para ti, papá 💙`, `Para ti, papá 💙`, `Pour toi, papa 💙`, `Für dich, Papa 💙`, `Per te, papà 💙`),
+    text: `${DAD_DAILY_A[(day + shift) % DAD_DAILY_A.length][language]} ${DAD_DAILY_B[(day + shift) % DAD_DAILY_B.length][language]}`,
+  };
 }
 
-// The card under the tips on Home (from the birth day on)
-function mumDailyCard(root) {
-  const msg = dailyMessageFor();
-  const box = add(root, el('div', 'home-daily' + (msg.forDad ? ' for-dad' : '')));
+function dailyMessagesList(date) {
+  if (isDadOnly()) {
+    return [dadDailyEntry(date, 0)];
+  }
+  if (config && config.dad_messages !== 0) {
+    return [mumDailyEntry(date), dadDailyEntry(date, 7)];
+  }
+  return [mumDailyEntry(date)];
+}
 
-  add(box, el('div', 'home-daily-title', msg.title));
-  return add(box, el('div', 'home-daily-text', msg.text));
+function dailyMessageFor(date) {
+  return dailyMessagesList(date)[0];
+}
+
+function mumDailyText(date) {
+  return dailyMessagesList(date).map(function (item) {
+    return item.text;
+  }).join(' ');
+}
+
+// The card(s) under the tips on Home (from the birth day on): Mum, Dad, or both
+function mumDailyCard(root) {
+  const wrap = add(root, el('div', 'home-daily-stack'));
+  let lastSig = '';
+
+  function update() {
+    const list = dailyMessagesList();
+    const sig = list.map(function (m) {
+      return `${m.forDad ? 1 : 0}|${m.title}|${m.text}`;
+    }).join('||');
+
+    if (sig === lastSig) {
+      return;
+    }
+    lastSig = sig;
+    wrap.textContent = '';
+    for (const msg of list) {
+      const box = add(wrap, el('div', 'home-daily' + (msg.forDad ? ' for-dad' : '')));
+
+      add(box, el('div', 'home-daily-title', msg.title));
+      add(box, el('div', 'home-daily-text', msg.text));
+    }
+  }
+
+  update();
+  return { wrap: wrap, update: update };
 }

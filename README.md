@@ -15,7 +15,7 @@ and icons. Any static web server can serve this folder directly.
 
 | Path | Contents |
 |---|---|
-| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v25`) |
+| `index.html`, `sw.js`, `manifest.json`, `icons/` | App shell, static PWA manifest & PNG icons (192/512/maskable), and offline/push service worker (`babycare-app-v26`) |
 | `css/fonts.css` | Embedded offline Fredoka `@font-face` rules |
 | `css/app.css`, `css/print.css` | UI styles (incl. pure OLED black night & one-hand mode) and single-page A4 print stylesheet |
 | `js/art.js` | Generated art and icons (`tools/gen_web_art.py`) |
@@ -178,8 +178,8 @@ Phone screenshots (390 × 844, English) with demo data: 4-month-old Lia and her 
   white with a cloud by day, purple with a moon at night.
 
 - **For mum, dad, and special moments**
-  - **Dad annual daily messages (`dad_messages`, default ON):** alternates heartfelt daily notes
-    between Mum and Dad (with **Father's Day** included by country) and can be toggled in
+  - **Dad annual daily messages (`dad_messages`, default ON):** shows **both** Mum and Dad daily
+    cards on Home every day (with **Father's Day** included by country) and can be toggled in
     **Settings → General**.
   - **Single male parenting mode (`dad_only`, asked on first setup & reversible anytime):** hides
     breastfeeding and pumping across Home, Log, Extras, Statistics, and the Doctor's Report,
