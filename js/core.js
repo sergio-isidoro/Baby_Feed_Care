@@ -1402,7 +1402,11 @@ function feedDeviceId() {
   return typeof deviceId === 'function' ? deviceId() : '';
 }
 
+const liveFeedSeenAt = {};
+
 function feedUpdateLive(activeFlag) {
+  const prevMt = Number(state.live_feed && state.live_feed.mt) || 0;
+
   state.live_feed = {
     active: activeFlag ? 1 : 0,
     paused: session.paused ? 1 : 0,
@@ -1411,9 +1415,15 @@ function feedUpdateLive(activeFlag) {
     seconds: [Math.round(session.seconds[SIDE_LEFT] || 0), Math.round(session.seconds[SIDE_RIGHT] || 0)],
     stint: Math.round(session.stint || 0),
     at: clockNow(),
-    mt: Date.now(),
+    mt: Math.max(Date.now(), prevMt + 1),
     device: feedDeviceId(),
   };
+}
+
+function feedSyncImmediate() {
+  if (typeof syncNow === 'function') {
+    syncNow();
+  }
 }
 
 function feedLiveActiveFor(lf, list) {
@@ -1427,7 +1437,7 @@ function feedLiveActiveFor(lf, list) {
   }
   const now = clockNow();
 
-  if (!lf.at || now - lf.at > LIVE_FEED_STALE_S) {
+  if (!lf.at || Math.abs(now - lf.at) > LIVE_FEED_STALE_S) {
     return false;
   }
   if (Array.isArray(list) && lf.start && list.some(function (record) {
@@ -1448,7 +1458,13 @@ function feedRemoteLive() {
     return null;
   }
   const now = clockNow();
-  const extra = lf.paused ? 0 : Math.max(0, Math.min(now - (lf.at || now), LIVE_FEED_STALE_S));
+  const seenKey = (lf.device || '') + ':' + (lf.mt || 0);
+
+  if (!liveFeedSeenAt[seenKey]) {
+    liveFeedSeenAt[seenKey] = now;
+  }
+  const skew = Math.abs(now - (lf.at || now));
+  const extra = lf.paused ? 0 : Math.max(0, Math.min(skew > 60 ? now - liveFeedSeenAt[seenKey] : now - (lf.at || now), LIVE_FEED_STALE_S));
   const secs = Array.isArray(lf.seconds) ? lf.seconds : [0, 0];
   const side = lf.side === SIDE_RIGHT ? SIDE_RIGHT : SIDE_LEFT;
   const left = Math.max(0, Number(secs[SIDE_LEFT]) || 0) + (side === SIDE_LEFT ? extra : 0);
@@ -1523,6 +1539,7 @@ function feedStart(side) {
   rememberSide(side);
   feedUpdateLive(true);
   feedSaveSession();
+  feedSyncImmediate();
   feedDismissStaleAlert();
   if (typeof pushPlanUpdate === 'function') {
     pushPlanUpdate();
@@ -1541,6 +1558,7 @@ function feedSwap() {
   rememberSide(session.side);
   feedUpdateLive(true);
   feedSaveSession();
+  feedSyncImmediate();
 }
 
 function feedTogglePause() {
@@ -1549,6 +1567,7 @@ function feedTogglePause() {
   session.last_tick = clockNow();
   feedUpdateLive(true);
   feedSaveSession();
+  feedSyncImmediate();
 }
 
 function feedFinish() {
@@ -1566,6 +1585,7 @@ function feedFinish() {
   if (total < MIN_RECORD_SECONDS) {
     state.last_side = session.previous_last_side;
     storeSaveState();
+    feedSyncImmediate();
     return;
   }
 
@@ -1581,6 +1601,7 @@ function feedFinish() {
   feedApplyLastEnd(Math.max(clockNow(), computeLastFeedEnd()));
   state.last_side = session.side;
   storeSaveState();
+  feedSyncImmediate();
   if (typeof pushPlanUpdate === 'function') {
     pushPlanUpdate();
   }
@@ -1701,6 +1722,7 @@ function feedTick() {
     if (now - Number((state.live_feed && state.live_feed.at) || 0) >= LIVE_FEED_SYNC_S) {
       feedUpdateLive(true);
       feedSaveSession();
+      feedSyncImmediate();
     } else if (now - lastSave >= SAVE_PERIOD_S) {
       feedSaveSession();
     }

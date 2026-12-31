@@ -217,7 +217,7 @@ function lightShow() {
 
 const ACCOUNT_KEY = 'baby-feed-care.account';
 const SYNC_DELAY_MS = 1500;
-const SYNC_PERIOD_MS = 20000;
+const SYNC_PERIOD_MS = 10000;
 const REMOVED_KEEP_MS = 90 * 86400000;
 const API_TIMEOUT_MS = 10000;
 
@@ -784,11 +784,24 @@ function babyMerge(remote) {
   }
   if (remote.live_feed && typeof remote.live_feed === 'object') {
     const theirLive = remote.live_feed;
-    const ourLiveMt = (state.live_feed && state.live_feed.mt) || 0;
+    const ourLive = state.live_feed && typeof state.live_feed === 'object' ? state.live_feed : null;
+    const ourLiveMt = Number(ourLive && ourLive.mt) || 0;
+    const theirMt = Number(theirLive.mt) || 0;
     const localOwnsActive = feedActive() && theirLive.device && theirLive.device !== feedDeviceId();
+    const skewActiveWin = Boolean(
+      theirLive.active &&
+      !(ourLive && ourLive.active) &&
+      theirLive.device &&
+      ourLive &&
+      theirLive.device !== ourLive.device &&
+      Number(theirLive.start) > Number(ourLive.start || 0) &&
+      Math.abs(clockNow() - (Number(theirLive.at) || 0)) <= LIVE_FEED_STALE_S
+    );
 
-    if (!localOwnsActive && (Number(theirLive.mt) || 0) > ourLiveMt) {
-      state.live_feed = theirLive;
+    if (!localOwnsActive && (theirMt > ourLiveMt || skewActiveWin)) {
+      state.live_feed = skewActiveWin && theirMt <= ourLiveMt
+        ? Object.assign({}, theirLive, { mt: ourLiveMt + 1 })
+        : theirLive;
     }
   }
   recomputeLastFeed();
@@ -799,10 +812,29 @@ function babyMerge(remote) {
 // the phone's data; every change has its own time, so the next sync that reaches the server sends
 // all of them (and takes the other phones' ones). A small pill says so meanwhile.
 
+let swReg = null;
+let swReloading = false;
+
 function offlineStart() {
   // The copy of the app for offline use lives in sw.js (served next to index.html)
   if (window.isSecureContext && 'serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch(noop);
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController && !swReloading && !feedActive()) {
+        swReloading = true;
+        location.reload();
+      }
+    });
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      swReg = reg;
+    }).catch(noop);
+  }
+}
+
+function offlineCheckUpdate() {
+  if (swReg && typeof swReg.update === 'function') {
+    swReg.update().catch(noop);
   }
 }
 
@@ -1453,6 +1485,12 @@ function syncApply(remote) {
   if ((state.last_feed_end || 0) > prevEnd && typeof pushCloseShown === 'function') {
     pushCloseShown();
   }
+  if (typeof feedBarUpdate === 'function') {
+    feedBarUpdate();
+  }
+  if (typeof bedsideUpdate === 'function') {
+    bedsideUpdate();
+  }
   if (!changed) {
     return;
   }
@@ -1472,6 +1510,9 @@ function syncApply(remote) {
     alertClose();
     wizardStart(false);
   } else {
+    if (currentScreen === SCREEN_HOME && typeof homeTick === 'function' && homeRefs !== null && homeRefs.center && homeRefs.center.isConnected) {
+      homeTick();
+    }
     refreshSoon();
   }
 }

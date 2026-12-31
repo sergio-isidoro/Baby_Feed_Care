@@ -1344,7 +1344,14 @@ function visibilityCb() {
   if (document.visibilityState === 'visible') {
     refreshAfterResume();
   } else {
-    persist();
+    if (feedActive()) {
+      feedTick();
+      feedUpdateLive(true);
+      persist();
+      syncNow();
+    } else {
+      persist();
+    }
     // No listening for the name while the app is not on screen
     hotwordStop();
   }
@@ -1360,6 +1367,13 @@ function refreshAfterResume() {
   triggerActivity();
   if (wantAwake()) {
     requestWakeLock();
+  }
+  if (feedActive()) {
+    feedTick();
+    feedUpdateLive(true);
+  }
+  if (typeof offlineCheckUpdate === 'function') {
+    offlineCheckUpdate();
   }
   if (account !== null && !account.offline) {
     syncHoldFeedAlerts(5000);
@@ -1461,6 +1475,7 @@ function appStart() {
   setInterval(sleepTimerCb, 500);
   setInterval(syncPeriodicCb, SYNC_PERIOD_MS);
   window.addEventListener('online', onlineCb);
+  window.addEventListener('focus', syncPeriodicCb);
   updateWakeLock();
   accountsCheck().then(function (answer) {
     if (account !== null) {
